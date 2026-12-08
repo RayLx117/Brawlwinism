@@ -18,7 +18,7 @@ const SPINE := [0.15, 0.35, 0.5]
 const LEN_UPPER_ARM := 17.0
 const LEN_FOREARM := 14.0      # elbow to the wrist
 const HAND_C := Vector2(0, 5.75)  # the fist's centre, in hand space
-const FIST_TIP := Vector2(0, 12)     # the knuckles, in hand space (the punch hitbox's tip)
+const FIST_TIP := Vector2(0, 13)     # the knuckles, in hand space (the punch hitbox's tip)
 const TOE_TIP := Vector2(14, 6)     # in foot space (the kick hitbox's tip)
 const LEN_UPPER_LEG := 17.0
 const LEN_LOWER_LEG := 12.0
@@ -169,7 +169,7 @@ const HURT := {
 	"hips": [[0, -2.0, 4.6, 4.5]],
 	"upper_arm": [[0.3, 6, 5.8, 10.5]],
 	"forearm": [[0, 6.5, 3.8, 8.0]],
-	"hand": [[0.2, 5.3, 6.2, 6.2]],
+	"hand": [[0.1, 5.6, 5.4, 6.2]],
 	"upper_leg": [[0, 6.5, 5.9, 10.5]],
 	"lower_leg": [[0, 5, 4.5, 8.8]],
 	"foot": [[5, 3.4, 10, 4.6]],

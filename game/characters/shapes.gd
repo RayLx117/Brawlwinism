@@ -8,7 +8,7 @@ extends RefCounted
 ##   shade = how far the dry-brush shadow band reaches in from the edge away from the light
 ##   hull  = points used for the bounding box
 
-const FIST := "M-4.14,-0.23 L-5.98,2.53 L-5.98,8.05 L-4.2,10.6 L-2,12.6 L0.2,11 L2.4,12.6 L4.6,10.6 L6.44,8.05 L6.26,2.07 L4.14,-0.23 Z"
+const FIST := "M-4.2,-0.4 L-5.4,2.4 L-5.4,8.4 L-4.4,10.2 L-2.6,11 L-1.6,14.6 L-0.4,11.4 L0.6,11.4 L2.2,11.2 L3.6,14.8 L4.4,10.6 L4.8,10.2 L5.5,8 L5.4,2.4 L4.2,-0.4"
 
 ## Rig v2 (2026-12-08): the original bulky chibi body and legs, slim arms, and more joints: a wrist (the hand is its own part)
 ## and a three-piece spine (chest > abdomen > hips). The chest has its own ink edge; the abdomen flows into the hips with no seam.
@@ -50,10 +50,13 @@ const SRC := {
 		"deco": "M3.7,3 L1.1,6.5 L3.5,7.5 Z",
 		"shade": 3.0,
 	},
-	"hand": {   # the fist, pivot at the wrist; its centre is HAND_C = (0, 5.75). Plain (shading only); the striking face is
-	            # two shallow knuckle points
-		"fill": "M-2.76,-2.3 L2.76,-2.3 L4.14,-0.23 L6.26,2.07 L6.44,8.05 L4.6,10.6 L2.4,12.6 L0.2,11 L-2,12.6 L-4.2,10.6 L-5.98,8.05 L-5.98,2.53 L-4.14,-0.23 Z",
+	"hand": {   # the fist, pivot at the wrist; its centre is HAND_C = (0, 5.75). A compact, squared-off fist, shading marks, and
+	            # two sharp solid-ink knuckle spikes on the striking face (Knuckles-inspired)
+		"fill": "M-2.4,-2.3 L2.4,-2.3 L4.2,-0.4 L5.4,2.4 L5.5,8 L4.8,10.2 L4.4,10.6 L3.6,14.8 L2.2,11.2 L0.6,11.4 L-0.4,11.4 L-1.6,14.6 L-2.6,11 L-4.4,10.2 L-5.4,8.4 L-5.4,2.4 L-4.2,-0.4 Z",
 		"ink": FIST,
+		"deco": "M4.7,10.3 L3.6,14.8 L1.9,11.1 Z M0,11.4 L-1.6,14.6 L-2.9,10.9 Z M-5.2,3.2 L-2.6,5.4 L-5,7.4 Z",
+		"thin": "M-4.4,8.6 L-2,9.2 M3.2,1.6 L4.8,3.4",
+		"thin_w": 1.4,
 		"shade": 1.3,
 	},
 	"upper_leg": {

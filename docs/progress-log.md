@@ -31,7 +31,11 @@ What's done and what's next, newest first. Details and file references for each 
       ink accents on the arms, heavier dry-brush shading on arms and legs.
 - [~] Rig v2.3 (Ray: upper arm looked like a stick; hands: no markings besides shading, knuckles as 2 shallow spikes): the upper
       arm has a broad rounded shoulder (deltoid) tapering to the elbow; the fist is plain (shading only) and its striking face is
-      two shallow points (FIST_TIP 0,12). Previews updated. Waiting for Ray.
+      two shallow points (FIST_TIP 0,12).
+- [~] Rig v2.4 (Ray: hands ugly, less puffy, spikier, Knuckles-inspired; no thumb line, shading marks instead): a compact
+      squared fist with two sharp solid-ink knuckle spikes on the striking face, a shading accent and two hatch marks.
+      Previews: rig-v2-jab.png, rig-v2-before-after.png, rig-v2-closeup-4k.png (rendered at 4K: `--resolution 3840x2160`, Xvfb
+      screen 3840x2160; slow, so only a few frames). Waiting for Ray.
 - Next: WAITING for Ray's feedback on the rig preview. Don't animate anything else until Ray okays the model; then the movement
   and hitbox overhaul, one section at a time.
 
