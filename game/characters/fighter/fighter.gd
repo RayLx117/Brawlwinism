@@ -1,0 +1,229 @@
+extends RefCounted
+## One fighter: its state (a plain Dictionary, so the whole game can be saved, restored and hashed for rollback) and everything
+## it does in a frame from its input packet. Both players run exactly this code; only where their packets come from differs.
+## Hits aren't applied here: each step only builds this frame's live hitbox (f.hit); combat.gd then applies everyone's hits
+## together, so neither player's attack lands first.
+##
+## States (f.st):
+##   free       standing, walking, running, crouching, or in the air (jumps, fast fall, wall slide)
+##   dash       the ground dash                 airdash    the 8-way air dash (no gravity)
+##   slide      down out of a run or a dash     attack     an attack (f.move, frame f.mt)
+##   land       landing lag after an aerial     parry      the parry window        parrylock   a missed parry
+##   parried    stunned by someone's parry      hitstun    hit by a combo hit      ragdoll     launched by a kill blow
+##   dead       knocked out, waiting to drop back in
+
+const T = preload("res://core/tuning.gd")
+const In = preload("res://netcode/input.gd")
+const Rig = preload("res://characters/rig.gd")
+const Poses = preload("res://animations/poses.gd")
+const Moves = preload("res://weapons/fists/moves.gd")
+const Stage = preload("res://stages/stage.gd")
+const Ragdoll = preload("res://animations/ragdoll.gd")
+const State = preload("res://characters/fighter/state.gd")
+const Dash = preload("res://characters/fighter/dash.gd")
+const Attack = preload("res://characters/fighter/attack.gd")
+const Jump = preload("res://characters/fighter/jump.gd")
+const Move = preload("res://characters/fighter/move.gd")
+const Body = preload("res://characters/fighter/body.gd")
+const Anim = preload("res://animations/fighter_anim.gd")
+const KO = preload("res://characters/fighter/ko.gd")
+
+const RESPAWN := [0, 72]      # frames a KO keeps each fighter out (the player drops straight back in, the bot after 1.2 s)
+
+
+static func create(id: int, map: Dictionary) -> Dictionary:
+	var sp: Array = map.spawns[id]
+	var f := {
+		"id": id, "x": float(sp[0]), "y": float(map.floor[2]), "vx": 0.0, "vy": 0.0, "facing": int(sp[1]), "ground": true,
+		"home": [float(map.homes[id][0]), float(map.homes[id][1])], "respawn": RESPAWN[mini(id, RESPAWN.size() - 1)],
+		"st": "free", "st_t": 0, "time": 54 * id,
+		# attacks
+		"move": "", "mt": 0, "mhit": [], "mfrom": {}, "queued": false, "chain": 0, "since_atk": 999, "lunged": false, "hopped": false,
+		"floated": false,
+		# movement
+		"walk_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,
+		"dash_v": Vector2.ZERO, "dash_t": 0, "dash_cd": 0, "airdash_cd": 0, "airdash_ready": 0, "since_dash": 999, "carry": false,
+		"slide_t": 0, "slide_k": 0.0, "slide_hold": false, "slide_y": 0.0, "crouch_k": 0.0, "fastfall": false, "flip": 0,
+		"land_t": 0, "squash": 0,
+		"wall_touch": false, "wall_slide": false, "wall_t": 0.0, "wall_coyote": 0, "wall_x": 0.0, "wall_y": 0.0,
+		# defence and damage
+		"parry_t": 0, "parry_ok": false, "parry_cd": 0, "parry_ready": 0,
+		"stun": 0, "hurt": 0, "hurt_kind": 0, "knocked": false, "damage": 0.0, "combo": 0, "rag": {}, "dead": 0,
+		# body
+		"pose": Poses.idle(54 * id * T.DT), "run": 0.0, "rot": 0.0, "stretch": 1.0, "push_arm": "fa",
+		"R": {}, "R_prev": {}, "hit": [], "box": Rect2(),
+	}
+	f.R = Body.build_rig(f)
+	f.R_prev = f.R
+	return f
+
+# ================================================================ the step
+static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
+	var map := Stage.get_map(sim.map_id)
+	f.R_prev = f.R
+	f.hit = []
+	f.time += 1
+	if f.st == "dead":
+		f.dead -= 1
+		if f.dead > 0:
+			return
+		KO.respawn(sim, f)
+	_timers(sim, f)
+	if f.st == "ragdoll":
+		Ragdoll.step(sim, f, map)
+		_finish(sim, f, map)
+		return
+
+	var locked: bool = f.st in ["hitstun", "parried", "parry", "parrylock", "land"]
+	var dir := 0 if locked else In.dir_x(inp)
+	var down := not locked and In.held(inp, In.DOWN)
+	var up := not locked and In.held(inp, In.UP)
+	if f.knocked and dir != 0:
+		f.knocked = false   # steering again after a hit
+	if not locked:
+		if In.pressed(inp, In.JUMP):
+			f.jbuf = T.F(T.JUMP_BUFFER)
+		if In.pressed(inp, In.ATTACK):
+			f.abuf = State.ATTACK_BUFFER
+	else:
+		f.jbuf = 0
+		f.abuf = 0
+		f.dbuf = 0
+
+	# ---- Shift: a dash with a direction, a parry without one. Both cancel a normal attack.
+	if not locked and f.st != "airdash" and In.pressed(inp, In.SHIFT):
+		if f.ground:
+			if dir != 0:
+				Dash.try_dash(sim, f, Vector2(dir, 0))
+			else:
+				Dash.try_parry(sim, f)
+		else:
+			var a := In.aim(inp)
+			if a.length() > 0.1:
+				Dash.try_dash(sim, f, a.normalized())
+			else:
+				Dash.try_parry(sim, f)
+	elif f.dbuf > 0 and f.st in ["free", "attack", "slide"]:
+		Dash.try_dash(sim, f, f.dbuf_v, true)
+
+	# ---- the state's own logic
+	match f.st:
+		"dash":
+			f.dash_t -= 1
+			if down and f.ground:
+				Dash.start_slide(sim, f, int(signf(f.dash_v.x)))
+			elif f.dash_t <= 0:
+				State.set_state(f, "free")
+				f.vx = f.dash_v.x * T.DASH_END_SPEED
+				f.walk_t = T.F(T.WALK_TIME)   # you come out of it running
+		"airdash":
+			f.dash_t -= 1
+			if f.dash_t <= 0:
+				State.set_state(f, "free")
+				if absf(f.dash_v.x) > 0.1:
+					f.vx = f.dash_v.x * T.AIR_DASH_EXIT
+					f.carry = true
+				else:
+					f.vx *= 0.5
+				f.vy = f.dash_v.y * T.AIR_DASH_EXIT * 0.6
+		"slide":
+			f.slide_t -= 1
+			if not f.ground or f.slide_t <= 0:
+				State.set_state(f, "free")
+		"land":
+			f.land_t -= 1
+			if f.land_t <= 0:
+				State.set_state(f, "free")
+		"parry":
+			f.parry_t -= 1
+			if f.parry_t <= 0:
+				if f.parry_ok:
+					State.set_state(f, "free")
+				else:
+					State.set_state(f, "parrylock")
+					f.land_t = T.F(T.PARRY_MISS_LOCK)
+		"parrylock":
+			f.land_t -= 1
+			if f.land_t <= 0:
+				State.set_state(f, "free")
+		"parried", "hitstun":
+			f.stun -= 1
+			if f.stun <= 0:
+				State.set_state(f, "free")
+		"attack":
+			Attack.tick(sim, f, dir, down)
+
+	# ---- free: slides, crouching, attacks out of movement
+	if f.st == "free" and f.ground:
+		var running: bool = absf(f.vx) >= T.SLIDE_MIN_ENTRY * T.RUN_SPEED and dir == int(signf(f.vx))
+		var out_of_dash: bool = f.since_dash <= T.F(T.DASH_GRACE) and absf(f.vx) > 200.0
+		if (In.pressed(inp, In.DOWN) and running) or (down and out_of_dash):
+			Dash.start_slide(sim, f, int(signf(f.vx)))
+	var crouching: bool = f.st == "free" and f.ground and down and absf(f.vx) < 200.0
+	f.crouch_k += ((1.0 if crouching else 0.0) - f.crouch_k) * (1.0 - exp(-18.0 * T.DT))
+	if f.abuf > 0 and f.st in ["free", "dash", "slide"]:
+		var ctx := {
+			"ground": f.ground, "slide": f.st == "slide", "dir": dir, "up": up, "down": down,
+			"dash": f.ground and (f.st == "dash" or f.since_dash <= T.F(T.DASH_GRACE)),
+			"crouch": f.crouch_k > 0.5 and down,
+			"chain": f.chain if f.since_atk <= State.COMBO_GAP else 0,
+		}
+		Attack.start(sim, f, Moves.pick(ctx), dir)
+
+	# ---- jumping
+	Jump.jump(sim, f, inp, dir)
+
+	# ---- fast fall: down in the air, once near the top of the jump or coming down
+	if f.st == "free" and not f.ground and down and not f.fastfall and f.vy > T.FAST_FALL_FROM:
+		f.fastfall = true
+		f.vy = maxf(f.vy, T.FAST_FALL_KICK)
+		f.flip = 0
+		State.event(sim, "fastfall", f)
+
+	Move.move(sim, f, map, dir)
+	_finish(sim, f, map)
+
+
+# ================================================================ timers
+static func _timers(sim: Dictionary, f: Dictionary) -> void:
+	f.st_t += 1
+	f.since_dash += 1
+	f.since_atk += 1
+	f.jbuf = maxi(0, f.jbuf - 1)
+	f.abuf = maxi(0, f.abuf - 1)
+	f.dbuf = maxi(0, f.dbuf - 1)
+	f.dash_cd = maxi(0, f.dash_cd - 1)
+	f.hurt = maxi(0, f.hurt - 1)
+	f.squash = maxi(0, f.squash - 1)
+	f.coyote = T.F(T.COYOTE) if f.ground else maxi(0, f.coyote - 1)
+	f.wall_coyote = maxi(0, f.wall_coyote - 1)
+	f.parry_ready = maxi(0, f.parry_ready - 1)
+	f.airdash_ready = maxi(0, f.airdash_ready - 1)
+	if f.parry_cd > 0 and f.st != "parry":
+		f.parry_cd -= 1
+		if f.parry_cd == 0:
+			f.parry_ready = State.PARRY_READY
+	if f.airdash_cd > 0:
+		f.airdash_cd -= 1
+		if f.airdash_cd == 0:
+			f.airdash_ready = State.PARRY_READY
+
+# ================================================================ the body: animation, rig, walls, hitboxes
+static func _finish(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
+	if f.st != "ragdoll":
+		Anim.animate(f)
+	f.slide_k += ((1.0 if f.st == "slide" or f.slide_hold else 0.0) - f.slide_k) * (1.0 - exp(-22.0 * T.DT))
+	f.R = Body.build_rig(f)
+	if f.st == "ragdoll":
+		Ragdoll.collide(sim, f, map)
+	else:
+		Body.keep_off_walls(f, map)
+	f.box = Rig.bounds(f.R)
+	if f.st == "attack":
+		Attack.hitbox(f)
+	if Stage.off_screen(map, Vector2(f.x, f.y - 50.0)):
+		KO.ko(sim, f)
+
+## kept here for callers outside the fighter (combat, sim)
+static func build_rig(f: Dictionary) -> Dictionary:
+	return Body.build_rig(f)

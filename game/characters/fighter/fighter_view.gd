@@ -7,7 +7,7 @@ const Rig = preload("res://characters/rig.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
 const Ink = preload("res://art/ink.gd")
 const Tex = preload("res://art/textures.gd")
-const Goo = preload("res://characters/goo.gd")
+const Goo = preload("res://characters/fighter/goo.gd")
 const Stage = preload("res://stages/stage.gd")
 
 const S := Rig.S

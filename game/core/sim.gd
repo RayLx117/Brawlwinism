@@ -4,7 +4,7 @@ extends RefCounted
 ## thing, which is what rollback netcode is built on: save() / restore() / checksum() are all it needs.
 ## sim.events lists what happened this frame (hits, jumps, KOs...) for the views and sounds; it is output, not state.
 
-const Fighter = preload("res://characters/fighter.gd")
+const Fighter = preload("res://characters/fighter/fighter.gd")
 const Combat = preload("res://hitboxes/combat.gd")
 const Stage = preload("res://stages/stage.gd")
 

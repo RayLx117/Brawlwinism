@@ -9,7 +9,7 @@ const T = preload("res://core/tuning.gd")
 const Bot = preload("res://characters/bot.gd")
 const Controls = preload("res://ui/controls.gd")
 const StageView = preload("res://stages/stage_view.gd")
-const FighterView = preload("res://characters/fighter_view.gd")
+const FighterView = preload("res://characters/fighter/fighter_view.gd")
 
 const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch the game slows rather than jumping)
 

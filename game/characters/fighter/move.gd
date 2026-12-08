@@ -1,0 +1,174 @@
+extends RefCounted
+## Moving: walk and run, air control, dashes and slides in motion, gravity, wall slide, landing and floor collision.
+
+const T = preload("res://core/tuning.gd")
+const Moves = preload("res://weapons/fists/moves.gd")
+const Stage = preload("res://stages/stage.gd")
+const State = preload("res://characters/fighter/state.gd")
+
+
+static func toward(v: float, target: float, rate: float) -> float:
+	return maxf(target, v - rate) if v > target else minf(target, v + rate)
+
+
+static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> void:
+	var dt := T.DT
+	# ---- horizontal
+	match f.st:
+		"dash":
+			var u := 1.0 - float(f.dash_t) / State.F_DASH
+			f.vx = f.dash_v.x * lerpf(T.DASH_SPEED, T.DASH_END_SPEED, u)
+		"airdash":
+			var u := 1.0 - float(f.dash_t) / State.F_AIR_DASH
+			var sp := lerpf(T.AIR_DASH_SPEED, T.AIR_DASH_EXIT, u)
+			f.vx = f.dash_v.x * sp
+			f.vy = f.dash_v.y * sp
+		"slide":
+			f.vx = signf(f.vx) * maxf(T.SLIDE_END_SPEED, absf(f.vx) - State.SLIDE_DECEL * dt)
+		"parry", "parrylock":
+			f.vx = 0.0 if f.ground else toward(f.vx, 0.0, 900.0 * dt)
+		"parried":
+			f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * 0.5 * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt)
+		"hitstun":
+			f.vx = toward(f.vx, 0.0, T.KNOCK_FRICTION * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt)
+		"land":
+			f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)
+		"attack":
+			var mv: Dictionary = Moves.MOVES[f.move]
+			if f.ground:
+				if mv.get("slide", false):
+					f.vx = signf(f.vx) * maxf(0.0, absf(f.vx) - State.SLIDE_DECEL * dt)
+				elif mv.has("lunge") and f.mt >= mv.lunge[0] and f.mt < mv.lunge[0] + mv.lunge[1] and f.mhit.is_empty():
+					f.vx = f.facing * maxf(f.vx * f.facing, float(mv.lunge[2]))   # stepping into it
+				else:
+					f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)   # ground attacks plant you
+			else:
+				air_control(f, dir, false)
+		_:
+			if f.knocked and dir == 0:   # knocked about with no control: sliding to a stop / drifting through the air
+				f.vx = toward(f.vx, 0.0, T.KNOCK_FRICTION * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt)
+			elif f.ground:
+				if f.crouch_k > 0.5:
+					f.vx = toward(f.vx, dir * T.CROUCH_SPEED, (T.GROUND_FRICTION if absf(f.vx) > T.CROUCH_SPEED else T.CROUCH_ACCEL) * dt)
+					if dir != 0:
+						f.facing = dir
+				elif dir != 0:
+					f.walk_t += 1
+					var top := T.WALK_SPEED if f.walk_t < T.F(T.WALK_TIME) else T.RUN_SPEED
+					var sp: float = f.vx * dir
+					if sp < 0.0:
+						f.vx += dir * T.GROUND_TURN * dt   # skid and turn
+					elif sp <= top:
+						f.vx = dir * minf(top, sp + T.GROUND_ACCEL * dt)
+					else:
+						f.vx = dir * maxf(top, sp - T.GROUND_FRICTION * dt)
+					f.facing = dir
+				else:
+					f.walk_t = 0
+					f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)
+			else:
+				air_control(f, dir, true)
+
+	# ---- vertical
+	if not f.ground and f.st != "airdash":
+		var g := T.GRAVITY
+		if f.st == "attack":
+			var mv: Dictionary = Moves.MOVES[f.move]
+			if mv.has("grav"):
+				if f.mt < mv.startup:
+					g *= mv.grav[0]
+				elif f.mt < mv.startup + mv.active:
+					g *= mv.grav[1]
+		f.vy = minf(T.FAST_FALL if f.fastfall else T.MAX_FALL, f.vy + g * dt)
+	if f.flip > 0:
+		f.flip -= 1
+
+	# ---- the wall slide: airborne, falling, pressed to a wall and not pushing away
+	f.wall_slide = f.st == "free" and not f.ground and f.wall_touch and f.vy >= 0.0 and dir >= 0 and not f.fastfall and not f.knocked
+	if f.wall_slide:
+		f.wall_t += dt
+		var vmax := minf(T.WALL_SLIDE_MAX, T.WALL_SLIDE_V0 + T.WALL_SLIDE_ACC * f.wall_t)
+		if f.vy > vmax:
+			f.vy = maxf(vmax, f.vy - T.WALL_SLIDE_BRAKE * dt)   # a fast fall onto the wall is caught over a moment
+		f.vx = 60.0
+		f.facing = 1
+		f.carry = false
+		f.flip = 0
+		f.jumps = T.AIR_JUMPS   # the wall gives back the double jump, and the air dash once it's off cooldown
+		if f.airdash_cd <= 0:
+			f.airdashes = T.AIR_DASHES
+	if not f.ground and f.wall_touch:
+		f.wall_coyote = T.F(T.WALL_GRIP)
+
+	# ---- integrate and collide
+	var prev_x: float = f.x
+	var prev_y: float = f.y
+	f.x += f.vx * dt
+	f.y += f.vy * dt
+	var floor_y: float = map.floor[2]
+	if f.x > map.wall - 6.0:
+		f.x = map.wall - 6.0
+		f.vx = minf(f.vx, 0.0)
+	if f.y > floor_y + Stage.CLIFF_GRACE and prev_x <= map.floor[0] - 6.0 and f.x > map.floor[0] - 6.0:
+		f.x = map.floor[0] - 6.0   # below the floor line, the cliff face under the open edge is a wall too
+		f.vx = minf(f.vx, 0.0)
+	var over := Stage.over_floor(map, f.x)
+	if not f.ground and f.vy >= 0.0 and prev_y <= floor_y and f.y >= floor_y and over:
+		land(sim, f, floor_y)
+	if f.ground and not over:
+		f.ground = false
+	if f.ground:
+		f.jumps = T.AIR_JUMPS
+		f.airdashes = T.AIR_DASHES
+		f.wall_t = 0.0
+		f.wall_slide = false
+		f.fastfall = false
+	elif f.vy < -100.0:
+		f.fastfall = false
+
+	f.run += absf(f.vx) * dt * (0.055 + 0.022 * sprint_k(f))   # the legs turn over faster than the body travels
+
+
+static func air_control(f: Dictionary, dir: int, can_turn: bool) -> void:
+	var dt := T.DT
+	if dir != 0:
+		var sp: float = f.vx * dir
+		if sp < 0.0:
+			f.carry = false   # pushing back against an air dash's carry breaks it
+		if sp > T.AIR_SPEED:
+			f.vx = dir * maxf(T.AIR_SPEED, sp - (T.CARRY_DRAG if f.carry else T.AIR_FRICTION) * dt)
+		else:
+			f.vx = dir * minf(T.AIR_SPEED, sp + T.AIR_ACCEL * dt)
+		if can_turn:
+			f.facing = dir
+	else:
+		f.vx = toward(f.vx, 0.0, (T.CARRY_DRAG if f.carry else T.AIR_FRICTION) * dt)
+
+
+static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
+	var impact: float = f.vy
+	f.y = floor_y
+	f.vy = 0.0
+	f.ground = true
+	f.flip = 0
+	f.carry = false
+	f.fastfall = false
+	match f.st:
+		"attack":
+			var mv: Dictionary = Moves.MOVES[f.move]
+			if mv.air:   # landing cuts an aerial short, with a little landing lag
+				State.set_state(f, "land")
+				f.land_t = int(mv.get("land", 4))
+		"airdash":   # an air dash into the floor carries on as a ground dash
+			f.st = "dash"
+			f.dash_v = Vector2(signf(f.vx) if absf(f.vx) > 1.0 else float(f.facing), 0.0)
+			f.dash_t = mini(f.dash_t, State.F_DASH)
+		"hitstun":
+			f.stun = maxi(f.stun, 7)   # knocked down onto the floor: a beat before they can act
+		"free":
+			f.squash = State.LAND_SQUASH
+	State.event(sim, "land", f, { "v": impact })
+
+
+static func sprint_k(f: Dictionary) -> float:
+	return clampf((absf(f.vx) - 150.0) / (T.RUN_SPEED - 150.0), 0.0, 1.0)

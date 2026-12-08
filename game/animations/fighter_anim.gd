@@ -1,0 +1,128 @@
+extends RefCounted
+## A fighter's animation: the pose each state wants, attack key tracks, and whole-body spins.
+
+const T = preload("res://core/tuning.gd")
+const Rig = preload("res://characters/rig.gd")
+const Poses = preload("res://animations/poses.gd")
+const Moves = preload("res://weapons/fists/moves.gd")
+const State = preload("res://characters/fighter/state.gd")
+const Move = preload("res://characters/fighter/move.gd")
+
+
+static func base_pose(f: Dictionary) -> Dictionary:
+	var secs: float = f.time * T.DT
+	if f.ground:
+		var k := minf(1.0, absf(f.vx) / 90.0)
+		var target := Poses.mix(Poses.idle(secs), Poses.mix(Poses.walk(f.run), Poses.sprint(f.run), Move.sprint_k(f)), k)
+		if f.crouch_k > 0.01:
+			var cw := minf(1.0, absf(f.vx) / T.CROUCH_SPEED)
+			var cwalk := Poses.walk(f.run * 1.6)
+			cwalk.tl = 0.55
+			cwalk.hd = -0.38
+			target = Poses.mix(target, Poses.mix(Poses.idle(secs, 1.0), cwalk, 0.28 * cw), f.crouch_k)
+		return target
+	return Poses.mix(Poses.JUMP, Poses.FALL, clampf((f.vy + 250.0) / 500.0, 0.0, 1.0))
+
+
+static func animate(f: Dictionary) -> void:
+	var dt := T.DT
+	var secs: float = f.time * T.DT
+	var target := base_pose(f)
+	var rate := 20.0 + 25.0 * Move.sprint_k(f)
+	match f.st:
+		"free":
+			if f.fastfall and not f.ground:
+				target = Poses.FASTFALL
+			if f.wall_slide:   # the faster the slide, the more the trailing foot digs in and the head ducks
+				var k := minf(1.0, f.vy / 600.0)
+				target = Poses.WALLSLIDE.duplicate()
+				target.hd += 0.25 * k
+				target.tl += 0.08 * k
+			if f.flip > 0:
+				var e := 1.0 - float(f.flip) / T.F(T.FLIP_TIME)
+				target = Poses.mix(target, Poses.TUCK, sin(PI * minf(1.0, e * 1.15)))
+			if f.squash > 0 and f.ground:
+				target = Poses.mix(target, Poses.idle(secs, 0.8), float(f.squash) / State.LAND_SQUASH)
+		"dash":
+			target = Poses.DASH
+			rate = 40.0
+		"airdash":
+			target = Poses.AIRDASH
+			rate = 40.0
+		"slide":
+			target = Poses.SLIDE
+			rate = 30.0
+		"land":
+			target = Poses.mix(target, Poses.idle(secs, 0.8), minf(1.0, f.land_t / 4.0))
+			rate = 30.0
+		"parry":
+			target = Poses.parry(target, f.st_t * T.DT)
+			rate = 75.0
+		"parrylock":
+			target = Poses.over(target, Poses.XGUARD)
+			target.tl = 0.02
+			target.hd = 0.2
+		"parried":
+			target = Poses.parried(target, f.st_t * T.DT)
+		"hitstun":
+			if f.hurt > 0:
+				var hk: Dictionary = Poses.LAUNCH if f.hurt_kind == 1 else Poses.RECOIL
+				target = Poses.mix(target, Poses.over(target, hk), minf(1.0, f.hurt / 7.0))
+				rate = 45.0
+			else:
+				target = Poses.mix(target, Poses.over(target, Poses.DAZED), 0.7)
+		"attack":
+			animate_attack(f, target)
+			spin(f)
+			return
+	var k := 1.0 - exp(-rate * dt)
+	for key in Rig.KEYS:
+		var d: float = target[key] - f.pose[key]
+		if key in ["fa1", "ba1", "fl1", "bl1"]:
+			d = wrapf(d, -PI, PI)   # swing back the short way round after an over-the-top swing
+		f.pose[key] += d * k
+	f.stretch += (1.0 - f.stretch) * (1.0 - exp(-14.0 * dt))
+	spin(f)
+
+
+## an attack's body: keyed exactly through the wind-up and the strike, then eased back to the stance through the recovery
+static func animate_attack(f: Dictionary, base: Dictionary) -> void:
+	var mv: Dictionary = Moves.MOVES[f.move]
+	var tracks: Dictionary = Moves.TRACKS[f.move]
+	var t: int = f.mt
+	if mv.get("crouch", false):
+		base = Poses.idle(f.time * T.DT, 1.0)
+	if mv.get("slide", false) and f.ground:
+		base = Poses.SLIDE
+	if t < Moves.keys_end(mv):
+		for key in Rig.KEYS:
+			if tracks.has(key):
+				f.pose[key] = Moves.track_value(tracks[key], t, f.mfrom[key])
+			else:
+				f.pose[key] += (base[key] - f.pose[key]) * (1.0 - exp(-20.0 * T.DT))
+		if tracks.has("st"):
+			f.stretch = Moves.track_value(tracks.st, t, f.mfrom.st)
+		return
+	var k := 1.0 - exp(-float(mv.rec) * T.DT)
+	for key in Rig.KEYS:
+		var d: float = base[key] - f.pose[key]
+		if key in ["fa1", "ba1", "fl1", "bl1"]:
+			d = wrapf(d, -PI, PI)
+		f.pose[key] += d * k
+	f.stretch += (1.0 - f.stretch) * (1.0 - exp(-14.0 * T.DT))
+
+
+## whole-body turns: the somersault on the double jump, lining up with an air dash; otherwise settling upright
+static func spin(f: Dictionary) -> void:
+	var dt := T.DT
+	if f.st == "free" and f.flip > 0:
+		var e := 1.0 - float(f.flip) / T.F(T.FLIP_TIME)
+		f.rot = TAU * (1.0 - pow(1.0 - e, 2.2))
+	elif f.st == "airdash":
+		var dv: Vector2 = f.dash_v
+		var aim := atan2(dv.y, dv.x * f.facing if absf(dv.x) > 0.1 else 0.0001) + PI / 2.0
+		f.rot += (aim - f.rot) * (1.0 - exp(-40.0 * dt))
+	else:
+		f.rot = wrapf(f.rot, -PI, PI) * exp(-14.0 * dt)
+		if absf(f.rot) < 0.002:
+			f.rot = 0.0

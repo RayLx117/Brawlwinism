@@ -1,0 +1,74 @@
+extends RefCounted
+## Shift: the ground dash, the 8-way air dash, the parry; and the slide.
+
+const T = preload("res://core/tuning.gd")
+const State = preload("res://characters/fighter/state.gd")
+
+
+static func try_dash(sim: Dictionary, f: Dictionary, v: Vector2, buffered := false) -> void:
+	if f.st in ["dash", "land"] and not buffered:   # too soon: remember it and fire when ready
+		f.dbuf = State.DASH_BUFFER
+		f.dbuf_v = v
+		return
+	if not (f.st in ["free", "attack", "slide"]):
+		return
+	if f.ground:
+		if f.dash_cd > 0:
+			f.dbuf = 0 if buffered else State.DASH_BUFFER
+			f.dbuf_v = v
+			return
+		State.set_state(f, "dash")
+		f.dash_t = State.F_DASH
+		f.dash_v = Vector2(signf(v.x), 0.0)
+		f.facing = int(f.dash_v.x)
+		f.dash_cd = T.F(T.DASH_COOLDOWN)
+		f.since_dash = 0
+		f.dbuf = 0
+		f.chain = 0
+		State.event(sim, "dash", f)
+		return
+	if f.airdashes <= 0:
+		return
+	if f.airdash_cd > 0:
+		f.dbuf = 0 if buffered else State.DASH_BUFFER
+		f.dbuf_v = v
+		return
+	State.set_state(f, "airdash")
+	f.dash_t = State.F_AIR_DASH
+	f.dash_v = v
+	f.airdashes -= 1
+	f.airdash_cd = T.F(T.AIR_DASH_COOLDOWN)
+	f.since_dash = 0
+	f.dbuf = 0
+	f.flip = 0
+	f.fastfall = false
+	f.carry = false
+	f.chain = 0
+	if absf(v.x) > 0.2:
+		f.facing = int(signf(v.x))
+	State.event(sim, "airdash", f, { "dir": v })
+
+
+static func try_parry(sim: Dictionary, f: Dictionary) -> void:
+	if f.parry_cd > 0 or not (f.st in ["free", "attack", "dash", "slide"]):
+		return
+	State.set_state(f, "parry")
+	f.parry_t = T.F(T.PARRY_WINDOW)
+	f.parry_ok = false
+	f.parry_cd = T.F(T.PARRY_COOLDOWN)
+	f.chain = 0
+	f.abuf = 0
+	if f.ground:
+		f.vx = 0.0
+	State.event(sim, "parry", f)
+
+
+static func start_slide(sim: Dictionary, f: Dictionary, d: int) -> void:
+	if d == 0:
+		d = f.facing
+	State.set_state(f, "slide")
+	f.slide_t = State.F_SLIDE
+	f.facing = d
+	f.vx = d * T.SLIDE_SPEED
+	f.chain = 0
+	State.event(sim, "slide", f)
