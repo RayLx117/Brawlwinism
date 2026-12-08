@@ -2,14 +2,14 @@
 
 This is the living plan for rebuilding Brawlwinism in Godot. Read it first when picking the work up (after a context reset or in a
 new session, on any machine): it says what is done, what is next, and the rules the code follows. Update it as things land.
-All Godot work happens on the **`godot` branch** (main still has only the prototype docs until Ray says to publish).
+All Godot work happens on the **`test` branch** (it was `godot` until 2026-12-08; main still has only the prototype until Ray says "push to main").
 
 **Status (2026-12-08, end of the first Godot session):** the game runs in Godot. Two fighters (you and the training bot) on the
 Practice stage, with the full fist moveset, movement (walk/run, jumps, double jump, short hop, fast fall, dash, 8-way air dash,
 slide, wall slide), parry, combo hitstun, kill-blow ragdolls, KO from the blast zones and respawn. The sim is deterministic and
 rollback-ready (save, restore, checksum all tested). The fighters and the stage are drawn like the prototype: ink outlines,
 watercolour stain, dry-brush shading, the liquid-ink goo border with the head crest, a contact shadow, graph paper and board-formed
-concrete. Not there yet: effects, HUD, sounds, the sword, menus, more tests, tuning by feel. Each push to `godot` publishes a
+concrete. Not there yet: effects, HUD, sounds, the sword, menus, more tests, tuning by feel. Each push to `test` publishes a
 test build to Ray's auto-updating .exe.
 
 ## Start here: next steps, in order
@@ -17,32 +17,32 @@ test build to Ray's auto-updating .exe.
 When Ray asks to continue (or "what's left?"), work down this list. Tick items off here as they land, and keep the
 "Rules the code follows" below.
 
-1. **Check the latest build.** `gh run list --repo RayLx117/Brawlwinism --branch godot --limit 3`. The first pushes of the core
+1. **Check the latest build.** `gh run list --repo RayLx117/Brawlwinism --branch test --limit 3`. The first pushes of the core
    (commit eb17188 and the handoff commit after it) are also the first test of the fixed old-pack cleanup in
    `.github/workflows/build.yml`. If a run failed: `gh run view <id> --log-failed`.
 2. **Finish matching the prototype's look.** Compare side by side every time: a prototype screenshot (Playwright, 1280 x 720,
    `window.__step(1/60, 30)`) next to a Godot one (`tests/capture.gd`), fighters cropped and upscaled 3x.
-   - Stain fill (`view/textures.gd` `stain`) is lighter and patchier than the prototype's `stainTexture` (index.html, near line
+   - Stain fill (`art/textures.gd` `stain`) is lighter and patchier than the prototype's `stainTexture` (index.html, near line
      98); the red fighter reads pale pink instead of terracotta. Port the prototype function more literally and compare the
      textures themselves.
-   - Stage (`view/stage_view.gd` vs the prototype's `buildBackdrop`): the 20 px minor grid lines don't show (the prototype's do);
+   - Stage (`stages/stage_view.gd` vs the prototype's `buildBackdrop`): the 20 px minor grid lines don't show (the prototype's do);
      the "Practice" title should be bold italic with a visible brush underline; the Godot ground has diagonal hatching and
      perspective joint lines the prototype doesn't show; the prototype has a thick ink edge down the floor's open end (x 150) and
      down the wall's face. Check each against the prototype's code, not just the picture.
-   - Goo border (`view/goo.gd`; core, liquid, crest, lag and slosh are ported). Still to port: drips forming on it and falling
+   - Goo border (`characters/fighter/goo.gd`; core, liquid, crest, lag and slosh are ported). Still to port: drips forming on it and falling
      off, beads shed off the crest, flings at speed (prototype `dripsUpdate`, `startDrip`, `shedCrest`, `fling`, drops landing as
      motes); the red damage goo rising from the feet to the head, full only at 150% (prototype `botInk` red band and `redLevel`,
      the line work turning red as the tide passes it); the can't-be-hit shimmer (`drawShimmer`); the parry's white wash over the
      whole fighter including the border, without overlaps stacking brighter (`drawParryTint`; a CanvasGroup per fighter does it).
    - The air dash's spinning ink drill (`drawDrill`), the dazed dots while stunned, the swing "swoosh" trail.
-3. **Effects** (a new `view/fx.gd`, driven only by sim events): ink motes, impact bursts scaled by hit strength, kill-blow
+3. **Effects** (a new `fx/fx_view.gd`, driven only by sim events): ink motes, impact bursts scaled by hit strength, kill-blow
    telegraph motes gathering on the striking limb, dust on landing and jumping, dash streaks, directional screen shake (bigger on
    kills), the parry's yellow "cling" spark. Rules: no hitstop, no glows or digital gradients, ink and paper only.
 4. **HUD and round flow:** the portrait HUD (head-and-shoulders bust in a dry-brush ring, damage % in big italic over the bottom
    of the circle; see docs/hud-and-feedback.md and previews/preview-portraits.png), the KO splash from the edge the fighter left
    by, respawn visuals. The sim already handles KO and respawn timing (`Fighter.RESPAWN`).
 5. **Sounds** (real recorded CC0 sounds, never synth or bleeps). Put them in `game/audio/` with every source in
-   `game/audio/CREDITS.md`; a `view/audio.gd` plays them from sim events with small pitch and volume variation. Sources already
+   `game/audio/CREDITS.md`; a `audio/audio_view.gd` plays them from sim events with small pitch and volume variation. Sources already
    found (all CC0):
    - Kenney "Impact Sounds" and "RPG Audio" (kenney.nl, or the GitHub mirrors `Boyquotes/kenney-impact-sounds-for-godot` and
      `Boyquotes/kenney-rpg-audio-for-godot`): punches, body hits, footsteps, landings, cloth and whooshes.
@@ -58,11 +58,11 @@ When Ray asks to continue (or "what's left?"), work down this list. Tick items o
    - the up-air can't juggle forever;
    - a long rollback test: random inputs with hits, save, run, restore, replay, same checksum (`test_sim.gd` has the short one).
 7. **Tune the feel** (Brawlhalla-lean, see "Movement targets"): play it (or Ray plays the test .exe) and tune `core/tuning.gd` and
-   `core/moves.gd`. Record the final numbers in docs/controls-and-mechanics.md and docs/moveset.md.
+   `weapons/fists/moves.gd`. Record the final numbers in docs/controls-and-mechanics.md and docs/moveset.md.
 8. **The sword moveset:** rising slash, overhead, dash stab, sword spin, plunge stab and the pull-out kick (the prototype's sword
    moves in `MOVES`, the held katana `drawHeldSword`, Ray's ink katana in reference/sword-ink.png). Build it on the same standard.
 9. **docs/combat-standard.md:** the ruleset for every future move and weapon. It is written up for now in the header comment of
-   `game/core/moves.gd` (fields, timing, hitboxes, keys and easings, feel); move it into the doc, together with the "Rules Ray
+   `game/weapons/fists/moves.gd` (fields, timing, hitboxes, keys and easings, feel); move it into the doc, together with the "Rules Ray
    set" in CLAUDE.md.
 10. **Practice and pause menu:** Esc pauses, with hitboxes, the bot's mode, volume and the update channel. Already working: H
     toggles hitboxes, P switches the bot between dummy and parry, F11 toggles fullscreen.
@@ -85,33 +85,7 @@ When Ray asks to continue (or "what's left?"), work down this list. Tick items o
 
 ## Where things are
 
-```
-game/                     the Godot project (open game/project.godot in Godot 4.7.2)
-  boot/launcher.*         the updater: baked into the .exe, never changes with updates (see "Updates")
-  main.tscn / main.gd     the game's entry scene (started by the launcher): runs the sim at 60 Hz, feeds the views
-  core/                   the simulation: deterministic, no nodes, no drawing
-    tuning.gd             movement numbers (Ray tunes these)
-    moves.gd              the move table and the combat standard (frame data, keyframe tracks, hitboxes); pick() chooses a move
-    fighter.gd            the fighter state machine: movement, attacks, parry, hitstun, ragdoll, KO, respawn
-    combat.gd             hits from all fighters collected first, then applied (trades work); knockback, parry, kills
-    ragdoll.gd            the limp body after a kill blow (sim state, seeded RNG)
-    rig.gd / shapes.gd    the skeleton (bones from a pose) and the body-part shapes taken from the prototype
-    poses.gd              idle, walk, sprint and every movement pose
-    stage.gd              maps: floor, wall, open edge, solids, blast zones, spawns
-    sim.gd                the whole game state as one Dictionary: create, step, save, restore, checksum
-    input.gd / bot.gd     input packets; the training bot (dummy / parry)
-  view/                   drawing, effects, HUD, audio: reads the sim, never changes it
-    fighter_view.gd       the fighters: stain fill, brush outline, dry-brush shading, interpolation, hit flash and shake
-    goo.gd                the liquid-ink border (core + liquid layers, head crest, lag, slosh)
-    stage_view.gd         graph paper and the board-formed concrete floor and wall
-    ink.gd / textures.gd  ink colours, brush paths, robust polygon fill; stain and dry-brush textures
-    controls.gd           keyboard, mouse and controller into input packets
-  audio/                  recorded CC0 sounds (audio/CREDITS.md lists every source); empty so far
-  fonts/                  Gelasio (OFL): a Georgia-metric serif for the italic ink typography
-  tests/                  headless tests (run_all.gd: test_boot, test_shapes, test_sim), drive.gd helpers, capture.gd
-.github/workflows/build.yml   builds + publishes every push to main (live) and godot/test (test)
-index.html                the HTML prototype: the reference for features and numbers not yet ported
-```
+The folder map is in CLAUDE.md ("Folder map"); keep it up to date there.
 
 ## Running and testing
 
@@ -142,9 +116,9 @@ Everywhere:
 2. **Rollback-ready (for online P2P with rollback netcode).** The game advances only in fixed 1/60 s steps; each step reads only
    the fighters' input packets (never the keyboard); both fighters run the same code; every bit of state that affects the outcome
    lives in the Sim and is covered by save/load/hash; randomness that affects gameplay comes from the Sim's seeded RNG.
-   Cosmetic effects and sounds live in view/ and never feed back into the sim.
+   Cosmetic effects and sounds live in view files and never feed back into the sim.
 3. **Numbers in tables.** Movement and combat numbers live in core/tuning.gd and the move table, so Ray can tune them.
-4. **Sim / view split.** core/ never touches nodes or drawing; view/ never changes game state. The sim reports what happened
+4. **Sim / view split.** Sim files never touch nodes or drawing; view files (`*_view.gd`, `goo.gd`, `art/`, `ui/`) never change game state. The sim reports what happened
    (hits, jumps, landings…) as events that the view turns into effects and sound.
 5. **Show results.** After any visual change: screenshots / frame sheets, looked at before calling it done.
 
@@ -170,7 +144,7 @@ Everywhere:
   `https://github.com/RayLx117/Brawlwinism/releases/download/<channel>-latest/version.json`, downloads the pack it names if its
   version is newer than what the computer has, checks its SHA-256, mounts it with `ProjectSettings.load_resource_pack(…, true)`
   and starts `res://main.tscn`. Offline or on any failure it starts the newest pack it has, or the game inside the .exe.
-- Channels: `test` (pushes to the `godot` / `test` branches) and `live` (pushes to main). The launcher defaults to `test`;
+- Channels: `test` (pushes to the `test` branch) and `live` (pushes to main). The launcher defaults to `test`;
   C on the launcher screen switches. Stored in `user://update/state.json` (Windows: `%APPDATA%\Brawlwinism\update`).
 - Ray's download: https://github.com/RayLx117/Brawlwinism/releases/download/test-latest/Brawlwinism.exe
 - A pack only runs on the engine it was built with: `version.json` names the engine, and on a mismatch the launcher asks for a
