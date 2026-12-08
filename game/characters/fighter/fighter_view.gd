@@ -205,9 +205,28 @@ func _draw_part(part: Dictionary, part_id: String, m: Transform2D, back: bool, t
 		draw_colored_polygon(d, ink)
 	for t in part.thin:
 		draw_polyline(t, ink, part.thin_w, true)
+	for b in part.bristle:
+		_bristle(b, ink)
 	if wash > 0.0:
 		var w := lit.duplicate()
 		draw_colored_polygon(w, Color(1, 1, 1, wash))
+
+
+## one dry-brush shading stroke: a few fine hairs side by side, each a little shorter than the last, so the tail splinters
+## (fixed offsets, so the stroke never flickers)
+const HAIRS := [   # [side offset, start cut, tail cut, width] in rig units
+	[-1.35, 0.1, 0.0, 0.34], [-0.7, 0.0, 0.18, 0.3], [0.0, 0.05, 0.02, 0.36], [0.7, 0.0, 0.3, 0.28], [1.35, 0.15, 0.5, 0.24]]
+
+
+func _bristle(pts: PackedVector2Array, ink: Color) -> void:
+	var a := pts[0]
+	var b := pts[pts.size() - 1]
+	var d := b - a
+	var n := Vector2(-d.y, d.x).normalized()
+	var c := Color(ink, 0.85)
+	for h in HAIRS:
+		var o: Vector2 = n * float(h[0])
+		draw_line(a.lerp(b, float(h[1])) + o * 0.6, a.lerp(b, 1.0 - float(h[2])) + o, c, float(h[3]), true)
 
 
 static func _shift(poly: PackedVector2Array, d: Vector2) -> PackedVector2Array:

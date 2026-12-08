@@ -35,7 +35,11 @@ What's done and what's next, newest first. Details and file references for each 
 - [~] Rig v2.4 (Ray: hands ugly, less puffy, spikier, Knuckles-inspired; no thumb line, shading marks instead): a compact
       squared fist with two sharp solid-ink knuckle spikes on the striking face, a shading accent and two hatch marks.
       Previews: rig-v2-jab.png, rig-v2-before-after.png, rig-v2-closeup-4k.png (rendered at 4K: `--resolution 3840x2160`, Xvfb
-      screen 3840x2160; slow, so only a few frames). Waiting for Ray.
+      screen 3840x2160; slow, so only a few frames).
+- [~] Rig v2.5 (Ray: dislikes the blocky solid marks; likes thin bristle-brush lines for shading): every solid "deco" mark on the
+      body is now a "bristle" stroke (shapes.gd), drawn by fighter_view.gd `_bristle` as five fine hairs side by side with
+      staggered ends so the tail splinters. Only the knuckle spikes stay solid ink (they're shape, not marking). Rule for later
+      art: shading marks are bristle hairlines, never solid blocks. Waiting for Ray.
 - Next: WAITING for Ray's feedback on the rig preview. Don't animate anything else until Ray okays the model; then the movement
   and hitbox overhaul, one section at a time.
 
