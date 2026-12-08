@@ -4,6 +4,30 @@ The game is called **Brawlwinism** (it was "Ink Fighter" while it was a prototyp
 
 This package was carried over from a claude.ai project on 2026-11-20, at prototype version v44. Read this file first. The `docs/` folder has the full detail.
 
+## Ray's standing rules (2026-12-08; these win over anything below)
+
+1. Plan first: a short plan for every task (plan mode), and wait for Ray's okay before coding.
+2. Small sections, one piece at a time; commit after each step.
+3. Keep CLAUDE.md short: the folder map, these rules, key decisions. (This file still holds the old prototype guide; slimming it
+   down is a planned step.)
+4. Find code through the folder map, not by scanning the whole project.
+5. Keep the progress log (`docs/progress-log.md`: done and next) so a new session picks up where the last one stopped.
+6. Cards are data-driven: each card its own small data file, not custom code.
+7. Remind Ray to /clear between tasks.
+8. All changes go to the dev branch (today: `godot`) and the test EXE, which updates in place.
+9. The test build has its own name and its own save and settings folder.
+10. Only on "push to main": merge dev into main, tag a version number, and update the main EXE in its own spot.
+
+Overhaul order: (11) folders by system (characters, weapons, animations, hitboxes, cards, stages, UI, netcode), small files, one
+job each; (12) folder map in this file; (13) main and dev branches with both EXEs; (14) port the core game to Godot, movement and
+a fight running; (15) overhaul movement and hitboxes one section at a time; (16) rig the character (joints, slimmer proportions,
+same art style), then stop and show Ray a jab preview before animating anything else.
+
+Key decisions (Ray's answers): no hitstop (modes with more than 2 players), "punchier" instead; hits direct, clear and somewhat
+telegraphed; animations with a real fighting feel; movement leans Brawlhalla (fixed-distance dashes, strong air control, little
+momentum stacking, short walk-to-run); real recorded sounds, never bit/synth; the new combat system is the ruleset for every
+future weapon and move; Godot 4.7.2; ink splash effects can wait, feel first; an online mode later (built rollback-ready now).
+
 ## Now: rebuilding in Godot (since 2026-12-08)
 
 Ray asked to rebuild the game in **Godot 4.7.2** and make it feel like a full, polished real game (punchy Brawlhalla-like
