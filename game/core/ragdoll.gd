@@ -1,0 +1,175 @@
+extends RefCounted
+## Kill blows: the body goes limp and flies with the hit, keeping its momentum, bouncing off the floor and the wall, then rights
+## itself mid-air or gets up off the floor. Damage only goes up (to 150%): the more damaged, the longer the ragdoll lasts
+## (0.2 s undamaged, 1.5 s at max) and the harder kill blows launch you. Deaths come only from leaving the screen.
+
+const T = preload("res://core/tuning.gd")
+const Rig = preload("res://core/rig.gd")
+const Poses = preload("res://core/poses.gd")
+const Stage = preload("res://core/stage.gd")
+
+const MAX_DAMAGE := 150.0
+const LAUNCH_GROW := 1.755   # how much damage adds to knockback: at max damage, launches are 1 + this times as strong
+const GETUP := 0.45          # seconds to roll upright off the floor
+const MAX_FALL := 1600.0
+
+
+static func rag_time(damage: float) -> float:
+	return 0.2 + 1.3 * pow(minf(1.0, damage / MAX_DAMAGE), 1.2)
+
+
+static func launch_scale(damage: float) -> float:
+	return 1.0 + LAUNCH_GROW * pow(minf(1.0, damage / MAX_DAMAGE), 1.1)
+
+
+## sim rng: a 32-bit xorshift, part of the game state (so rollback replays it exactly). Returns 0..1
+static func rand(sim: Dictionary) -> float:
+	var x: int = sim.rng
+	x ^= (x << 13) & 0xFFFFFFFF
+	x ^= x >> 17
+	x ^= (x << 5) & 0xFFFFFFFF
+	sim.rng = x
+	return float(x) / 4294967296.0
+
+
+static func _kick_joints(sim: Dictionary, f: Dictionary, amt: float) -> void:
+	for k in Rig.KEYS:
+		if k != "dx" and k != "sp":
+			f.rag.pv[k] = float(f.rag.pv.get(k, 0.0)) + (rand(sim) - 0.5) * amt
+
+
+static func start(sim: Dictionary, f: Dictionary, vx: float, vy: float, av: float, secs: float, down: bool) -> void:
+	f.merge({ "st": "ragdoll", "st_t": 0, "move": "", "dash_t": 0, "slide_hold": false, "wall_slide": false, "flip": 0,
+		"carry": false, "stun": 0, "parry_t": 0, "fastfall": false, "land_t": 0, "hurt": 0, "knocked": false, "chain": 0,
+		"push_arm": "fa", "hit": [] }, true)
+	f.rag = { "t": 0, "av": av, "pv": {}, "phase": "air", "left": T.F(secs), "down": down, "flat": NAN, "gt": 0 }
+	_kick_joints(sim, f, 16.0)
+	f.vx = vx
+	f.vy = vy
+	f.ground = false
+
+
+static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
+	var dt := T.DT
+	var g: Dictionary = f.rag
+	g.t += 1
+	g.left -= 1
+	if g.phase == "ground" and not Stage.over_floor(map, f.x):
+		g.phase = "air"   # slid off the edge
+	if g.left <= 0 and ((g.phase == "air" and not g.down) or g.phase == "ground"):
+		g.phase = "recover" if g.phase == "air" else "getup"
+		g.gt = 0
+	if g.phase == "recover":   # snap upright mid-air and fall normally from there
+		f.vy = minf(T.MAX_FALL, f.vy + T.GRAVITY * dt)
+		f.x += f.vx * dt
+		f.y += f.vy * dt
+		f.vx *= pow(0.3, dt)
+		var k := 1.0 - exp(-28.0 * dt)
+		f.rot = wrapf(f.rot, -PI, PI) * (1.0 - k)
+		_ease_pose(f, Poses.mix(Poses.JUMP, Poses.FALL, clampf((f.vy + 250.0) / 500.0, 0.0, 1.0)), k)
+		if absf(f.rot) < 0.08:
+			f.rot = 0.0
+			f.rag = {}
+			f.st = "free"
+			f.st_t = 0
+			f.knocked = true   # drifting till they steer
+			if Stage.over_floor(map, f.x) and f.y > map.floor[2] and f.y <= map.floor[2] + 8.0:
+				f.y = map.floor[2]   # (righted just under the floor line: back on top, so the landing catches it)
+		return
+	if g.phase == "getup":   # roll upright and settle back into the stance
+		g.gt += 1
+		var k := 1.0 - exp(-14.0 * dt)
+		f.rot = wrapf(f.rot, -PI, PI) * (1.0 - k)
+		_ease_pose(f, Poses.idle(f.time * dt), k)
+		f.vx = 0.0
+		f.vy = 0.0
+		if g.gt >= T.F(GETUP):
+			f.rag = {}
+			f.st = "free"
+			f.st_t = 0
+			f.rot = 0.0
+			f.y = map.floor[2]
+			f.ground = true
+		return
+	# flying: momentum is kept, only gravity acts
+	f.vy = minf(MAX_FALL, f.vy + T.GRAVITY * dt)
+	f.x += f.vx * dt
+	f.y += f.vy * dt
+	var sp := Vector2(f.vx, f.vy).length()
+	if g.phase == "ground":   # skidding along the floor: barely any friction while limp (a knockdown slams down and stays put)
+		var fr := 1100.0 if g.down else 260.0
+		f.vx = maxf(0.0, f.vx - fr * dt) if f.vx > 0.0 else minf(0.0, f.vx + fr * dt)
+		var flat := roundf((f.rot - PI / 2.0) / PI) * PI + PI / 2.0
+		g.av += ((flat - f.rot) * 60.0 - g.av * 9.0) * dt
+	elif g.down:   # knockdown: swept a quarter turn onto the back and held there till it lands
+		if is_nan(g.flat):
+			g.flat = f.rot + signf(g.av if g.av != 0.0 else -1.0) * PI / 2.0
+		g.av += ((g.flat - f.rot) * 70.0 - g.av * 11.0) * dt
+	else:   # the spin follows the flight: faster the faster you're going, tumbling backwards over the hit
+		var away: float = f.vx * f.facing
+		var want := (signf(away) if away != 0.0 else -1.0) * minf(16.0, 3.0 + sp / 120.0)
+		g.av += (want - g.av) * (1.0 - exp(-3.0 * dt))
+	f.rot += g.av * dt
+	# limbs: floppy springs toward a sprawl, flung back against the direction of travel at speed
+	var stream := minf(1.0, sp / 900.0)
+	for q in Rig.KEYS:
+		if q == "dx" or q == "sp":
+			f.pose[q] *= 1.0 - minf(1.0, 10.0 * dt)
+			continue
+		var tgt: float = Poses.LIMP[q]
+		if q == "fa1" or q == "ba1":
+			tgt += -1.6 * stream
+		elif q == "fl1" or q == "bl1":
+			tgt += 0.5 * stream
+		var v: float = g.pv.get(q, 0.0)
+		var acc: float = 55.0 * (tgt - f.pose[q]) - 4.5 * v
+		v += acc * dt
+		g.pv[q] = v
+		f.pose[q] += v * dt
+
+
+static func _ease_pose(f: Dictionary, target: Dictionary, k: float) -> void:
+	for q in Rig.KEYS:
+		f.pose[q] += (target[q] - f.pose[q]) * k
+
+
+## after the rig is built: bounce off the wall and the floor, and keep the lowest point on the floor once it settles
+static func collide(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
+	var g: Dictionary = f.rag
+	if g.is_empty() or g.phase == "recover":
+		return
+	var box := Rig.bounds(f.R)
+	var moved := false
+	if g.phase != "getup" and box.end.x > map.wall:
+		f.x -= box.end.x - map.wall
+		moved = true
+		if f.vx > 0.0:
+			_impact(sim, f, Vector2(map.wall, box.get_center().y), Vector2(-1, 0), f.vx)
+			f.vx = -f.vx * 0.82
+	if Stage.over_floor(map, f.x):
+		var pen: float = box.end.y - map.floor[2]
+		if g.phase == "getup":
+			f.y -= pen
+			moved = true
+		elif pen > 0.0:
+			f.y -= pen
+			moved = true
+			if f.vy > 0.0:
+				if f.vy > (700.0 if g.down else 220.0):
+					_impact(sim, f, Vector2(f.x, map.floor[2]), Vector2(0, -1), f.vy)
+					f.vy = -f.vy * 0.62
+					g.phase = "air"
+				else:
+					f.vy = 0.0
+					if g.phase != "ground":
+						sim.events.append({ "type": "thud", "f": f.id, "x": f.x, "y": map.floor[2] })
+					g.phase = "ground"
+	if moved:
+		f.R = Rig.build(f.x, f.y, f.facing, f.pose, f.rot)
+
+
+## a bounce: a fresh jolt through the limbs, and the view splashes ink there
+static func _impact(sim: Dictionary, f: Dictionary, at: Vector2, n: Vector2, v: float) -> void:
+	_kick_joints(sim, f, 8.0 + v / 60.0)
+	f.rag.av = f.rag.av * 0.6 + (rand(sim) - 0.5) * 4.0
+	sim.events.append({ "type": "bounce", "f": f.id, "x": at.x, "y": at.y, "n": n, "v": v })

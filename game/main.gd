@@ -1,7 +1,28 @@
 extends Node2D
-## Placeholder game entry while the core is being rebuilt. The launcher starts res://main.tscn after mounting the newest pack.
+## The game root. The launcher starts res://main.tscn after mounting the newest content pack.
+## Runs the sim in fixed 1/60 s frames (core/sim.gd) from one input packet per fighter (yours from view/controls.gd, the bot's
+## from core/bot.gd) and hands each frame's events to the views. On a 60 Hz screen it steps exactly once per drawn frame (lowest
+## latency); on any other refresh rate it keeps time with an accumulator and the views interpolate between frames.
+
+const Sim = preload("res://core/sim.gd")
+const T = preload("res://core/tuning.gd")
+const Bot = preload("res://core/bot.gd")
+const Controls = preload("res://view/controls.gd")
+const StageView = preload("res://view/stage_view.gd")
+const FighterView = preload("res://view/fighter_view.gd")
+
+const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch the game slows rather than jumping)
 
 var build := {}
+var sim := {}
+var bot := Bot.new()
+var controls: Node
+var world: Node2D
+var stage_view: Node2D
+var fighter_view: Node2D
+var acc := 0.0
+var lockstep := false
+var paused := false
 
 
 func _ready() -> void:
@@ -9,12 +30,55 @@ func _ready() -> void:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://build.json"))
 		if typeof(d) == TYPE_DICTIONARY:
 			build = d
-	print("game: started build ", build.get("version", "?"), " (", build.get("channel", "?"), ")")
-	queue_redraw()
+	print("game: started build %d (%s)" % [int(build.get("version", 0)), build.get("channel", "?")])
+	var hz := DisplayServer.screen_get_refresh_rate()
+	lockstep = hz > 58.0 and hz < 62.0
+	sim = Sim.create()
+	controls = Controls.new()
+	add_child(controls)
+	world = Node2D.new()
+	add_child(world)
+	stage_view = StageView.new()
+	world.add_child(stage_view)
+	fighter_view = FighterView.new()
+	fighter_view.sim = sim
+	world.add_child(fighter_view)
 
 
-func _draw() -> void:
-	draw_rect(Rect2(0, 0, 1280, 720), Color(0.953, 0.925, 0.867))
-	var f := ThemeDB.fallback_font
-	draw_string(f, Vector2(40, 60), "Brawlwinism (Godot)", HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(0.082, 0.071, 0.059))
-	draw_string(f, Vector2(40, 700), "build %s · %s · %s" % [build.get("version", "?"), build.get("channel", "?"), build.get("commit", "?")], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.082, 0.071, 0.059, 0.5))
+func _process(delta: float) -> void:
+	var ui: Dictionary = controls.take_ui()
+	if ui.has("boxes"):
+		fighter_view.show_boxes = not fighter_view.show_boxes
+	if ui.has("botmode"):
+		bot.mode = "dummy" if bot.mode == "parry" else "parry"
+	if ui.has("fullscreen"):
+		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if paused:
+		return
+	acc += minf(delta, 0.25)
+	var steps := 0
+	if lockstep:   # one frame per drawn frame, absorbing small timing drift
+		steps = 1
+		acc -= T.DT
+		if acc > T.DT * 0.75:
+			steps = 2
+			acc -= T.DT
+		elif acc < -T.DT * 0.75:
+			steps = 0
+			acc += T.DT
+	else:
+		while acc >= T.DT and steps < MAX_STEPS:
+			acc -= T.DT
+			steps += 1
+		if steps == MAX_STEPS:
+			acc = 0.0
+	for i in steps:
+		_frame()
+	fighter_view.alpha = 1.0 if lockstep else clampf(acc / T.DT, 0.0, 1.0)
+
+
+func _frame() -> void:
+	var inputs := [controls.packet(), bot.think(sim, 1)]
+	Sim.step(sim, inputs)
+	fighter_view.on_events(sim.events)

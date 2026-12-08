@@ -106,6 +106,9 @@ jobs:
           gh release upload "$TAG" dist/Brawlwinism.exe --clobber
           gh release upload "$TAG" dist/version.json --clobber
           # old packs on this channel are no longer referenced by version.json: remove them
-          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -E "^game-$CHANNEL-[0-9]+\.pck$" | grep -vx "$PCK" | while read -r a; do
-            gh release delete-asset "$TAG" "$a" --yes || true
+          # (a loop, not grep: grep exits 1 when there is nothing to delete, which pipefail would turn into a failed build)
+          for a in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do
+            case "$a" in
+              "game-$CHANNEL-"*.pck) if [ "$a" != "$PCK" ]; then gh release delete-asset "$TAG" "$a" --yes || true; fi ;;
+            esac
           done

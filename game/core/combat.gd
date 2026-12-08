@@ -1,0 +1,101 @@
+extends RefCounted
+## Hits. Every fighter's live hitbox is checked against where everyone is this frame, and only then are the hits applied, so
+## neither player's attack lands first: a trade is a trade, whoever is player 1 (no host advantage online).
+##   - a hit on someone in their parry window is parried: the attacker is stunned (1.5 s) and the parry recharges at once;
+##   - a combo hit: fixed hitstun, knocked back a little (more the more damaged they are), popped up if the move pops;
+##   - a kill blow: they ragdoll, launched harder the more damaged they are.
+## Ragdolled or knocked-out fighters can't be hit.
+
+const T = preload("res://core/tuning.gd")
+const Rig = preload("res://core/rig.gd")
+const Moves = preload("res://core/moves.gd")
+const Ragdoll = preload("res://core/ragdoll.gd")
+
+const SAMPLE := 3.0   # px between test points along a hit capsule
+
+
+static func can_be_hit(f: Dictionary) -> bool:
+	return not (f.st in ["ragdoll", "dead"])
+
+
+static func resolve(sim: Dictionary) -> void:
+	var hits := []
+	for a in sim.fighters:
+		if a.hit.is_empty():
+			continue
+		for b in sim.fighters:
+			if b.id == a.id or b.id in a.mhit or not can_be_hit(b):
+				continue
+			var pt = hit_point(a, b)
+			if pt != null:
+				hits.append([a, b, pt, a.move])
+	for h in hits:   # (all found first: a trade lands both ways, even though the first hit stops the other's attack)
+		land(sim, h[0], h[1], h[2], h[3])
+
+
+## where a's hitbox first touches b's hurtboxes (tip first), or null
+static func hit_point(a: Dictionary, b: Dictionary):
+	var shapes := Rig.hurt_shapes(b.R)
+	var mv: Dictionary = Moves.MOVES[a.move]
+	var front: bool = mv.get("front", false)
+	for c in a.hit:
+		var p0: Vector2 = c[0]
+		var p1: Vector2 = c[1]
+		var n := maxi(1, ceili(p0.distance_to(p1) / SAMPLE))
+		for i in n + 1:
+			var q := p0.lerp(p1, float(i) / n)
+			if front and (q.x - a.x) * a.facing < -6.0:
+				continue
+			if Rig.hurt_hit(shapes, q, c[2]):
+				return q
+	return null
+
+
+static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, move: String) -> void:
+	var mv: Dictionary = Moves.MOVES[move]
+	a.mhit.append(b.id)
+	if b.st == "parry":   # parried: the attacker is knocked off balance, the parry recharges at once
+		a.st = "parried"
+		a.st_t = 0
+		a.move = ""
+		a.slide_hold = false
+		a.push_arm = "fa"
+		a.since_atk = 999
+		a.chain = 0
+		a.stun = T.F(T.PARRY_STUN)
+		a.vx = -a.facing * 220.0
+		a.hit = []
+		b.parry_ok = true
+		b.parry_cd = 0
+		b.parry_ready = 18
+		b.combo = 0
+		sim.events.append({ "type": "parried", "f": b.id, "by": a.id, "x": pt.x, "y": pt.y, "move": mv.name })
+		return
+	# contact soaks up the lunge, so you don't carry on through them (a slide kick slides on under them)
+	a.vx *= float(mv.get("keep", 0.7 if mv.air else 0.3))
+	var was_stunned: bool = b.st == "hitstun" or not b.ground
+	b.combo = b.combo + 1 if was_stunned else 1
+	var ls := 1.0 + (Ragdoll.launch_scale(b.damage) - 1.0) * float(mv.get("lsk", 1.0))   # from the damage they had going in
+	var kd: int = a.facing
+	if mv.get("two_sided", false):
+		kd = int(signf(b.x - a.x)) if b.x != a.x else a.facing
+	b.damage = minf(Ragdoll.MAX_DAMAGE, b.damage + mv.dmg)
+	var kill: bool = mv.get("kill", false)
+	var launch := Vector2.ZERO
+	if kill:
+		launch = Vector2(kd * mv.kb * ls, -mv.pop * ls)
+		Ragdoll.start(sim, b, launch.x, launch.y, float(mv.get("spin", -7.5)), Ragdoll.rag_time(b.damage), mv.get("down", false))
+	else:
+		b.merge({ "st": "hitstun", "st_t": 0, "move": "", "slide_hold": false, "push_arm": "fa", "dash_t": 0, "flip": 0,
+			"fastfall": false, "carry": false, "parry_t": 0, "chain": 0, "hit": [] }, true)
+		b.stun = int(mv.stun)
+		b.hurt = 14
+		b.hurt_kind = 1 if mv.pop > 200.0 else 0
+		b.knocked = true
+		b.vx = kd * mv.kb * (1.0 + 0.4 * (ls - 1.0))
+		if mv.pop != 0.0:
+			b.vy = -mv.pop * (1.0 + 0.3 * (ls - 1.0))
+			b.ground = false
+		launch = Vector2(b.vx, b.vy)
+	sim.events.append({ "type": "hit", "f": b.id, "by": a.id, "x": pt.x, "y": pt.y, "move": move, "kill": kill,
+		"dmg": mv.dmg, "damage": b.damage, "combo": b.combo, "dir": kd, "launch": launch, "weight": int(mv.get("weight", 0)) })

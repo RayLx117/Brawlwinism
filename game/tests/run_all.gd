@@ -6,9 +6,23 @@ extends SceneTree
 var failures := 0
 var checks := 0
 var current := ""
+var log := ErrLog.new()
+
+
+## any engine or script error while a test runs fails it (a script error doesn't stop GDScript, so it has to be caught here)
+class ErrLog extends Logger:
+	var errors := 0
+	var first := ""
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool,
+			_error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		errors += 1
+		if first == "":
+			first = "%s (%s:%d %s)" % [rationale if rationale != "" else code, file, line, function]
 
 
 func _initialize() -> void:
+	OS.add_logger(log)
 	var only := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("only="):
@@ -22,8 +36,17 @@ func _initialize() -> void:
 	for f in files:
 		current = f.get_basename()
 		var before := failures
+		log.errors = 0
+		log.first = ""
 		var s = load("res://tests/" + f).new()
+		if s == null:
+			failures += 1
+			print("FAIL %s (did not load)" % current)
+			continue
 		s.run(self)
+		if log.errors > 0:
+			failures += 1
+			printerr("  FAIL [%s] %d engine/script errors, first: %s" % [current, log.errors, log.first])
 		print("%s %s" % ["PASS" if failures == before else "FAIL", current])
 	print("%d checks, %d failed, %d ms" % [checks, failures, Time.get_ticks_msec() - t0])
 	quit(1 if failures > 0 else 0)
