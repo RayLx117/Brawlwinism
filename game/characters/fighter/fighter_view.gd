@@ -204,7 +204,7 @@ func _draw_part(part: Dictionary, part_id: String, m: Transform2D, back: bool, t
 	for d in part.deco:
 		draw_colored_polygon(d, ink)
 	for t in part.thin:
-		draw_polyline(t, ink, 1.5, true)
+		draw_polyline(t, ink, part.thin_w, true)
 	if wash > 0.0:
 		var w := lit.duplicate()
 		draw_colored_polygon(w, Color(1, 1, 1, wash))

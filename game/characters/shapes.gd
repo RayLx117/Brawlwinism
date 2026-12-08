@@ -8,7 +8,7 @@ extends RefCounted
 ##   shade = how far the dry-brush shadow band reaches in from the edge away from the light
 ##   hull  = points used for the bounding box
 
-const FIST := "M-3.6,-0.2 L-5.2,2.2 L-5.2,7 L-3.2,9.4 L3.6,9.4 L5.6,7 L5.44,1.8 L3.6,-0.2 Z"
+const FIST := "M-4.14,-0.23 L-5.98,2.53 L-5.98,8.05 L-3.68,10.81 L-2.3,10.81 L-1.26,13.57 L-0.34,10.81 L1.38,10.81 L2.42,13.57 L3.33,10.81 L4.14,10.81 L6.44,8.05 L6.26,2.07 L4.14,-0.23 Z"
 
 ## Rig v2 (2026-12-08): the original bulky chibi body and legs, slim arms, and more joints: a wrist (the hand is its own part)
 ## and a three-piece spine (chest > abdomen > hips). The chest has its own ink edge; the abdomen flows into the hips with no seam.
@@ -40,29 +40,35 @@ const SRC := {
 	"upper_arm": {   # a solid shoulder and bicep, tapering to the elbow; shoulder cap on top
 		"fill": "M-4,0 L0,-4.4 L4,0 L4.6,6.5 L3.5,17 L-3.5,17 L-4.4,7 Z",
 		"ink": "M-4,0 L0,-4.4 L4,0 M-4,0 L-4.4,7 L-3.5,17 M4,0 L4.6,6.5 L3.5,17",
-		"shade": 2.0,
+		"deco": "M-4.3,7.5 L-1.4,10.5 L-3.9,12.5 Z",
+		"shade": 3.2,
 	},
 	"forearm": {   # a little leaner than the upper arm, no spikes: elbow cap to the wrist (the hand hangs from 0,14)
 		"fill": "M-3.4,0 L-1.9,-3.4 L1.9,-3.4 L3.4,0 L3.9,5.5 L2.9,15.5 L-2.9,15.5 L-3.8,6 Z",
 		"ink": "M-3.4,0 L-1.9,-3.4 L1.9,-3.4 L3.4,0 M-3.4,0 L-3.8,6 L-2.9,15.5 M3.4,0 L3.9,5.5 L2.9,15.5",
-		"shade": 2.0,
+		"deco": "M3.7,3 L1.1,6.5 L3.5,7.5 Z",
+		"shade": 3.0,
 	},
-	"hand": {   # the fist, pivot at the wrist; its centre is HAND_C = (0, 5)
-		"fill": "M-2.4,-2 L2.4,-2 L3.6,-0.2 L5.44,1.8 L5.6,7 L3.6,9.4 L-3.2,9.4 L-5.2,7 L-5.2,2.2 L-3.6,-0.2 Z",
+	"hand": {   # the fist, pivot at the wrist; its centre is HAND_C = (0, 5.75). Two little knuckle spikes on the striking face,
+	            # the fingers' curl line across the fist, the gaps between the fingers, and the thumb
+		"fill": "M-2.76,-2.3 L2.76,-2.3 L4.14,-0.23 L6.26,2.07 L6.44,8.05 L4.14,10.81 L3.33,10.81 L2.42,13.57 L1.38,10.81 L-0.34,10.81 L-1.26,13.57 L-2.3,10.81 L-3.68,10.81 L-5.98,8.05 L-5.98,2.53 L-4.14,-0.23 Z",
 		"ink": FIST,
-		"deco": "M-5.2,2.2 L-1.2,4.2 L-0.4,1.8 L-2,3.4 Z",
-		"thin": "M-5.04,5 L-0.8,5.8 L0.4,3 M-2,9.24 L-2,7 M0.8,9.24 L0.8,7 M3.44,9.24 L3.44,7",
-		"shade": 2.0,
+		"deco": "M-5.98,2.53 L-1.38,4.83 L-0.46,2.07 L-2.3,3.91 Z",
+		"thin": "M-5.8,5.75 L-0.92,6.67 L0.46,3.45 M-5.52,7.59 L6.09,7.36 M-2.99,10.7 L-2.99,7.59 M0.52,10.7 L0.52,7.47 M3.79,10.7 L3.79,7.47",
+		"thin_w": 1.4,
+		"shade": 1.3,
 	},
 	"upper_leg": {
 		"fill": "M-5.5,0 L0,-5.5 L5.5,0 L6.2,8 L4.3,17 L-4.3,17 L-6.4,8 Z",
 		"ink": "M-5.5,0 L-6.4,8 L-4.3,17 M5.5,0 L6.2,8 L4.3,17",
 		"deco": "M-6.2,6 L-2.4,9.5 L-5.8,11 Z",
+		"shade": 3.4,
 	},
 	"lower_leg": {   # shin: knee cap on top, open at the ankle so it pours into the foot
 		"fill": "M-4.4,0 L-2.4,-4 L2.4,-4 L4.4,0 L4.3,8 L3.4,13.5 L-3.4,13.5 L-4.8,8 Z",
 		"ink": "M3.9,10.5 L4.3,8 L4.4,0 L2.4,-4 L-2.4,-4 L-4.4,0 L-4.8,8 L-4.2,10.5",
 		"deco": "M4.1,4 L0.6,7.5 L4,8.5 Z",
+		"shade": 3.2,
 	},
 	"foot": {   # pivot at the ankle so the sole can stay flat while the knee bends
 		"fill": "M-4.3,-2.5 L3.9,-2.5 L5.3,1 L16,8 L-4.5,8 L-6.2,4.5 L-4.9,0.5 Z",
@@ -83,6 +89,7 @@ static func build() -> Dictionary:
 			"deco": parse(s.get("deco", "")).map(func(sp): return sp[0]),
 			"thin": parse(s.get("thin", "")).map(func(sp): return sp[0]),
 			"shade": float(s.get("shade", 2.5)),
+			"thin_w": float(s.get("thin_w", 1.5)),
 		}
 		part.hull = part.fill
 		out[k] = part
