@@ -28,7 +28,10 @@ What's done and what's next, newest first. Details and file references for each 
       front of the hips/abdomen (its thigh flows out of the belly), the back leg behind.
 - [~] Rig v2.2 (Ray: finger lines, 2 little knuckle spikes, more shading on the limbs): the fist is 15% bigger so its detail
       reads (two knuckle spikes on the striking face, a finger curl line, finger gaps, the thumb; lighter shading on the hand),
-      ink accents on the arms, heavier dry-brush shading on arms and legs. Previews updated. Waiting for Ray.
+      ink accents on the arms, heavier dry-brush shading on arms and legs.
+- [~] Rig v2.3 (Ray: upper arm looked like a stick; hands: no markings besides shading, knuckles as 2 shallow spikes): the upper
+      arm has a broad rounded shoulder (deltoid) tapering to the elbow; the fist is plain (shading only) and its striking face is
+      two shallow points (FIST_TIP 0,12). Previews updated. Waiting for Ray.
 - Next: WAITING for Ray's feedback on the rig preview. Don't animate anything else until Ray okays the model; then the movement
   and hitbox overhaul, one section at a time.
 

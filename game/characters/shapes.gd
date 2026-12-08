@@ -8,7 +8,7 @@ extends RefCounted
 ##   shade = how far the dry-brush shadow band reaches in from the edge away from the light
 ##   hull  = points used for the bounding box
 
-const FIST := "M-4.14,-0.23 L-5.98,2.53 L-5.98,8.05 L-3.68,10.81 L-2.3,10.81 L-1.26,13.57 L-0.34,10.81 L1.38,10.81 L2.42,13.57 L3.33,10.81 L4.14,10.81 L6.44,8.05 L6.26,2.07 L4.14,-0.23 Z"
+const FIST := "M-4.14,-0.23 L-5.98,2.53 L-5.98,8.05 L-4.2,10.6 L-2,12.6 L0.2,11 L2.4,12.6 L4.6,10.6 L6.44,8.05 L6.26,2.07 L4.14,-0.23 Z"
 
 ## Rig v2 (2026-12-08): the original bulky chibi body and legs, slim arms, and more joints: a wrist (the hand is its own part)
 ## and a three-piece spine (chest > abdomen > hips). The chest has its own ink edge; the abdomen flows into the hips with no seam.
@@ -37,10 +37,11 @@ const SRC := {
 		"thin": "M14.5,-11 L5,-14.5 M14,-27.5 L9,-17.5",
 		"shade": 3.8,
 	},
-	"upper_arm": {   # a solid shoulder and bicep, tapering to the elbow; shoulder cap on top
-		"fill": "M-4,0 L0,-4.4 L4,0 L4.6,6.5 L3.5,17 L-3.5,17 L-4.4,7 Z",
-		"ink": "M-4,0 L0,-4.4 L4,0 M-4,0 L-4.4,7 L-3.5,17 M4,0 L4.6,6.5 L3.5,17",
-		"deco": "M-4.3,7.5 L-1.4,10.5 L-3.9,12.5 Z",
+	"upper_arm": {   # a fighter's arm: a broad, rounded shoulder (deltoid) swelling out, tapering to the elbow
+		"fill": "M-5,0 L-1.8,-5.2 L2.6,-5.2 L5.8,-1.2 L6.2,4.5 L4.6,10.5 L3.5,17 L-3.5,17 L-4.5,10.5 L-5.6,4 Z",
+		"ink": "M-5,0 L-1.8,-5.2 L2.6,-5.2 L5.8,-1.2 L6.2,4.5 L4.6,10.5 L3.5,17 M-5,0 L-5.6,4 L-4.5,10.5 L-3.5,17",
+		"deco": "M-5.3,6 L-2.2,9.5 L-4.6,11.5 Z",
+		"thin": "M5.2,6.8 L1.6,7.6",
 		"shade": 3.2,
 	},
 	"forearm": {   # a little leaner than the upper arm, no spikes: elbow cap to the wrist (the hand hangs from 0,14)
@@ -49,13 +50,10 @@ const SRC := {
 		"deco": "M3.7,3 L1.1,6.5 L3.5,7.5 Z",
 		"shade": 3.0,
 	},
-	"hand": {   # the fist, pivot at the wrist; its centre is HAND_C = (0, 5.75). Two little knuckle spikes on the striking face,
-	            # the fingers' curl line across the fist, the gaps between the fingers, and the thumb
-		"fill": "M-2.76,-2.3 L2.76,-2.3 L4.14,-0.23 L6.26,2.07 L6.44,8.05 L4.14,10.81 L3.33,10.81 L2.42,13.57 L1.38,10.81 L-0.34,10.81 L-1.26,13.57 L-2.3,10.81 L-3.68,10.81 L-5.98,8.05 L-5.98,2.53 L-4.14,-0.23 Z",
+	"hand": {   # the fist, pivot at the wrist; its centre is HAND_C = (0, 5.75). Plain (shading only); the striking face is
+	            # two shallow knuckle points
+		"fill": "M-2.76,-2.3 L2.76,-2.3 L4.14,-0.23 L6.26,2.07 L6.44,8.05 L4.6,10.6 L2.4,12.6 L0.2,11 L-2,12.6 L-4.2,10.6 L-5.98,8.05 L-5.98,2.53 L-4.14,-0.23 Z",
 		"ink": FIST,
-		"deco": "M-5.98,2.53 L-1.38,4.83 L-0.46,2.07 L-2.3,3.91 Z",
-		"thin": "M-5.8,5.75 L-0.92,6.67 L0.46,3.45 M-5.52,7.59 L6.09,7.36 M-2.99,10.7 L-2.99,7.59 M0.52,10.7 L0.52,7.47 M3.79,10.7 L3.79,7.47",
-		"thin_w": 1.4,
 		"shade": 1.3,
 	},
 	"upper_leg": {
