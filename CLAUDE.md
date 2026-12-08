@@ -8,9 +8,10 @@ This package was carried over from a claude.ai project on 2026-11-20, at prototy
 
 Ray asked to rebuild the game in **Godot 4.7.2** and make it feel like a full, polished real game (punchy Brawlhalla-like
 combat, overhauled movement and attacks, real sounds). The Godot project is `game/`; the HTML prototype (`index.html`) stays as
-the reference for features and numbers until each one is ported. **Read `docs/godot-plan.md` first**: it has the plan, the
-progress checklist, how to run and test Godot here, and the rules the Godot code follows (update-safe: no `class_name`, no
-autoloads; rollback-ready sim/view split). Ray tests through an auto-updating .exe: every push to `godot`/`test` publishes a
+the reference for features and numbers until each one is ported. All Godot work is on the **`godot` branch**.
+**Read `docs/godot-plan.md` first**: its "Start here" list has the current status and every next step in order (pick up from
+there when Ray says "continue"), then the plan, how to run and test Godot (cloud or Ray's Windows desktop), lessons from bugs
+already hit, and the rules the Godot code follows (update-safe: no `class_name`, no autoloads; rollback-ready sim/view split). Ray tests through an auto-updating .exe: every push to `godot`/`test` publishes a
 `test` build and every push to main a `live` build (`.github/workflows/build.yml`), so only push what builds and passes the tests.
 The ink splash effects can wait; feel comes first. The sections below describe the prototype.
 
