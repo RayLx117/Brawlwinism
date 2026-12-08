@@ -104,8 +104,8 @@ static func hitbox(f: Dictionary) -> void:
 static func limb_chain(R: Dictionary, limb: String, n: int) -> Array:
 	var pts := []
 	if limb[1] == "a":
-		pts = [R[limb + "_lo"] * Vector2(0, 22), R[limb + "_lo"].origin, R[limb + "_up"].origin]
+		pts = [R[limb + "_lo"] * Rig.FIST_TIP, R[limb + "_lo"].origin, R[limb + "_up"].origin]
 	else:
 		var s := limb[0]
-		pts = [R[s + "l_ft"] * Vector2(14, 6), R[s + "l_ft"].origin, R[s + "l_lo"].origin, R[s + "l_up"].origin]
+		pts = [R[s + "l_ft"] * Rig.TOE_TIP, R[s + "l_ft"].origin, R[s + "l_lo"].origin, R[s + "l_up"].origin]
 	return pts.slice(0, n)

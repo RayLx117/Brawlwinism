@@ -152,6 +152,7 @@ func _draw_fighter(f: Dictionary) -> void:
 		if side[0] == "b" and kick_front:
 			continue
 		order.append_array([[side[0] + "l_up", "upper_leg", side[1]], [side[0] + "l_ft", "foot", side[1]], [side[0] + "l_lo", "lower_leg", side[1]]])
+	order.append(["pelvis", "pelvis", false])
 	order.append(["torso", "torso", false])
 	if kick_front:
 		order.append_array([["bl_up", "upper_leg", false], ["bl_ft", "foot", false], ["bl_lo", "lower_leg", false]])

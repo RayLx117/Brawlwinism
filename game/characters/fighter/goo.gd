@@ -21,7 +21,7 @@ const LAG_CAP := 5.0    # rig units the liquid may trail by, at most
 const SLOSH_CAP := 6.0  # rig units the ink's weight may drift
 
 # the parts in the border: [bone, part]
-const INST := [["torso", "torso"], ["head", "head"], ["fa_up", "upper_arm"], ["fa_lo", "forearm"], ["ba_up", "upper_arm"],
+const INST := [["torso", "torso"], ["pelvis", "pelvis"], ["head", "head"], ["fa_up", "upper_arm"], ["fa_lo", "forearm"], ["ba_up", "upper_arm"],
 	["ba_lo", "forearm"], ["fl_up", "upper_leg"], ["fl_lo", "lower_leg"], ["fl_ft", "foot"], ["bl_up", "upper_leg"],
 	["bl_lo", "lower_leg"], ["bl_ft", "foot"]]
 
@@ -84,7 +84,7 @@ static func _ring_src(poly_in: PackedVector2Array, crest: bool) -> Dictionary:
 	cw.resize(n)
 	if crest:   # 1 at the top-back of the skull, falling to 0 toward the brow and the chin
 		for i in n:
-			var u := pts[i] - Vector2(5, -17)
+			var u := pts[i] - Vector2(4.2, -14.3)
 			cw[i] = maxf(0.0, u.normalized().dot(Vector2(-0.62, -0.78))) if u.length() > 0.0001 else 0.0
 	return { "n": n, "pts": pts, "soft": soft, "arc": arc, "perim": s, "crest": cw if crest else null,
 		"k1": TAU * maxf(2.0, roundf(s / 13.0)) / s, "k2": TAU * maxf(3.0, roundf(s / 5.5)) / s }

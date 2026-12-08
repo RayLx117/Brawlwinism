@@ -9,16 +9,24 @@ const Tuning = preload("res://core/tuning.gd")
 const S := Tuning.S
 
 const KEYS := ["tl", "hd", "fa1", "fa2", "ba1", "ba2", "fl1", "fl2", "bl1", "bl2", "ff", "bf", "dx", "sp"]
-const LEN_UPPER_ARM := 17.0
-const LEN_FOREARM := 19.0      # elbow to the fist's centre
-const LEN_UPPER_LEG := 17.0
-const LEN_LOWER_LEG := 12.0
-const FIST_C := Vector2(0, 19)
-const SOLE := [Vector2(-5, 8), Vector2(16, 8)]                    # heel, toe (foot space)
-const SOLE_TIP := [Vector2(-5, 8), Vector2(16, 8), Vector2(21, 6)]   # plus the pointed toe, for the slide
-const SHOULDER := Vector2(1, -21)   # in torso space
-const NECK := Vector2(0, -25)
-const BELLY := Vector2(0, -22)      # whole-body turns pivot here (root space)
+const LEN_UPPER_ARM := 18.0
+const LEN_FOREARM := 20.0      # elbow to the fist's centre
+const LEN_UPPER_LEG := 21.0
+const LEN_LOWER_LEG := 18.0
+const FIST_C := Vector2(0, 20)
+const FIST_TIP := Vector2(0, 23)    # the knuckles, in forearm space (the punch hitbox's tip)
+const TOE_TIP := Vector2(12, 5)     # in foot space (the kick hitbox's tip)
+const SOLE := [Vector2(-4.25, 6.8), Vector2(13.6, 6.8)]                         # heel, toe (foot space)
+const SOLE_TIP := [Vector2(-4.25, 6.8), Vector2(13.6, 6.8), Vector2(17.8, 5.1)]   # plus the pointed toe, for the slide
+const SHOULDER := Vector2(1, -27)   # in torso space
+const NECK := Vector2(0, -31)
+const HIP := Vector2(1.5, 3)        # each hip in pelvis space (x mirrored for the back leg)
+const PELVIS_LEAN := 0.3            # the pelvis turns with this share of the torso's lean (the waist joint takes the rest)
+const BELLY := Vector2(0, -16)      # whole-body turns pivot here (root space)
+## Poses and moves give leg IK targets in the old chibi rig's units (legs 17 + 12 long); they're scaled to the new legs, so every
+## pose keeps its shape.
+const LEG_K := (LEN_UPPER_LEG + LEN_LOWER_LEG) / 29.0
+const ARM_K := (LEN_UPPER_ARM + LEN_FOREARM) / 36.0
 
 # ---- part shapes (rig units). fill = closed silhouette; ink = the brush outline (open where parts flow into each other);
 # deco = solid ink marks; thin = fine lines. From the prototype (index.html SRC), refined in shapes.gd.
@@ -56,9 +64,10 @@ static func build(x: float, y: float, facing: int, q: Dictionary, rot := 0.0, sl
 		root = root * Transform2D(0, BELLY) * Transform2D(rot, Vector2.ZERO) * Transform2D(0, -BELLY)
 	var legs := _legs(root, q, stretch_b)
 	var torso := root * Transform2D(q.tl, Vector2.ZERO)
+	var pelvis := root * Transform2D(q.tl * PELVIS_LEAN, Vector2.ZERO)
 	var head := torso * Transform2D(q.hd, NECK)
 	var r := {
-		"torso": torso, "head": head, "centre": centre, "slide_y": slide_y,
+		"torso": torso, "pelvis": pelvis, "head": head, "centre": centre, "slide_y": slide_y,
 		"fl_up": legs.f_up, "fl_lo": legs.f_lo, "fl_ft": legs.f_ft,
 		"bl_up": legs.b_up, "bl_lo": legs.b_lo, "bl_ft": legs.b_ft,
 	}
@@ -72,9 +81,11 @@ static func build(x: float, y: float, facing: int, q: Dictionary, rot := 0.0, sl
 
 static func _legs(m0: Transform2D, q: Dictionary, stretch_b: float) -> Dictionary:
 	var out := {}
-	for leg in [["f", 1.5, q.fl1, q.fl2, q.ff], ["b", -1.5, q.bl1, q.bl2, q.bf]]:
+	var lean: float = q.tl * PELVIS_LEAN
+	for leg in [["f", 1.0, q.fl1, q.fl2, q.ff], ["b", -1.0, q.bl1, q.bl2, q.bf]]:
 		var st: float = stretch_b if leg[0] == "b" else 1.0   # a kick at full extension stretches the rear leg a touch past its length
-		var up: Transform2D = m0 * Transform2D(leg[2], Vector2(leg[1], -1))
+		var hip := Vector2(HIP.x * leg[1], HIP.y).rotated(lean)   # the hip rides on the pelvis; the leg's angle stays in body space
+		var up: Transform2D = m0 * Transform2D(leg[2], hip)
 		var lo: Transform2D = up * Transform2D(leg[3], Vector2(0, LEN_UPPER_LEG * st))
 		var ft: Transform2D = lo * Transform2D(leg[4] - leg[2] - leg[3], Vector2(0, LEN_LOWER_LEG * st))
 		if st != 1.0:
@@ -99,7 +110,7 @@ static func bounds(r: Dictionary) -> Rect2:
 			x0 = minf(x0, w.x); y0 = minf(y0, w.y); x1 = maxf(x1, w.x); y1 = maxf(y1, w.y)
 	return Rect2(x0, y0, x1 - x0, y1 - y0)
 
-const BONE_PARTS := { "torso": "torso", "head": "head", "fa_up": "upper_arm", "fa_lo": "forearm", "ba_up": "upper_arm",
+const BONE_PARTS := { "torso": "torso", "pelvis": "pelvis", "head": "head", "fa_up": "upper_arm", "fa_lo": "forearm", "ba_up": "upper_arm",
 	"ba_lo": "forearm", "fl_up": "upper_leg", "fl_lo": "lower_leg", "fl_ft": "foot", "bl_up": "upper_leg", "bl_lo": "lower_leg",
 	"bl_ft": "foot" }
 
@@ -107,6 +118,8 @@ const BONE_PARTS := { "torso": "torso", "head": "head", "fa_up": "upper_arm", "f
 # ---------------------------------------------------------------- IK
 ## two-bone leg IK: hip -> ankle target (rig units, body frame), knee bends forward. Returns [hip angle, knee angle]
 static func leg_ik(tx: float, ty: float) -> Vector2:
+	tx *= LEG_K
+	ty *= LEG_K
 	var l1 := LEN_UPPER_LEG
 	var l2 := LEN_LOWER_LEG
 	var d := minf(l1 + l2 - 0.05, Vector2(tx, ty).length())
@@ -122,12 +135,13 @@ static func leg_ik(tx: float, ty: float) -> Vector2:
 ## the front of the upper arm), whatever way the arm points. dir: 0 = down, −π/2 = forward, ±π = up; ext = share of full reach.
 ## tl = the torso's lean (the returned upper-arm angle is against the torso). Returns [upper arm, elbow]
 static func arm_ik_dir(tl: float, dir: float, ext: float) -> Vector2:
-	var reach := (LEN_UPPER_ARM + LEN_FOREARM) * clampf(ext, 0.05, 1.0)
+	var reach := 36.0 * clampf(ext, 0.05, 1.0)   # (old-rig units, like arm_ik's targets)
 	return arm_ik(tl, Vector2(-sin(dir), cos(dir)) * reach)
 
 
 ## same, to a target point (rig units, body frame, from the shoulder; +x = forward, +y = down)
 static func arm_ik(tl: float, t: Vector2) -> Vector2:
+	t *= ARM_K
 	var l1 := LEN_UPPER_ARM
 	var l2 := LEN_FOREARM
 	var d := clampf(t.length(), absf(l1 - l2) + 0.01, l1 + l2 - 0.01)
@@ -146,13 +160,14 @@ static func arm_ik(tl: float, t: Vector2) -> Vector2:
 # ---------------------------------------------------------------- hurtboxes
 ## ovals riding each part, in that part's own space: [cx, cy, rx, ry]
 const HURT := {
-	"head": [[2, -20, 11.5, 15.5], [14.5, -15, 6, 5]],
-	"torso": [[0.5, -18, 11, 9.5], [0, -5.5, 6, 6.5]],
-	"upper_arm": [[0, 6.5, 4.4, 10]],
-	"forearm": [[0, 7, 4.4, 8.5], [0.2, 19.5, 6.6, 6.6]],
-	"upper_leg": [[0, 6.5, 5.9, 10.5]],
-	"lower_leg": [[0, 5, 4.5, 8.8]],
-	"foot": [[5, 3.4, 10, 4.6]],
+	"head": [[1.7, -16.8, 9.7, 13.0], [12.2, -12.6, 5.0, 4.2]],
+	"torso": [[0.5, -22.5, 9.0, 10.5], [0, -6.5, 5.0, 7.5]],
+	"pelvis": [[0, 2.5, 6.3, 4.8]],
+	"upper_arm": [[0, 8.5, 3.4, 10.5]],
+	"forearm": [[0, 7.5, 3.4, 8.5], [0.2, 20, 5.4, 5.4]],
+	"upper_leg": [[0, 9.5, 4.6, 12.0]],
+	"lower_leg": [[0, 7.5, 3.6, 11.0]],
+	"foot": [[4.2, 2.9, 8.5, 3.9]],
 }
 
 

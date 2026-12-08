@@ -18,7 +18,13 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] 13. Test build is "Brawlwinism Test" (Brawlwinism-Test.exe, own save/settings folder), main is "Brawlwinism"
       (Brawlwinism.exe); each .exe stays on its own channel (the launcher's C switch is gone); live builds are tagged v<n>.
       The old test Brawlwinism.exe still updates, but Ray should switch to Brawlwinism-Test.exe.
-- Next: rig the character (joints, slimmer proportions, same style), then a jab preview; stop and show Ray.
+- [~] Rig v1 (slimmer, jointed): limbs about 3/4 as thick, legs 21 + 18 (were 17 + 12), arms 18 + 20, helm and fists smaller,
+      a new pelvis joint (turns with 30% of the torso lean; hips ride on it). Poses and moves keep their shapes: leg/arm IK targets
+      are scaled from the old rig's units (`Rig.LEG_K`, `ARM_K`). Hurtboxes refitted; hitbox tips are `Rig.FIST_TIP` / `TOE_TIP`.
+      Preview: previews/rig-v1-jab.png and previews/rig-v1-before-after.png. New tools: game/tests/frames.gd (frame-by-frame
+      capture with scripted input) and game/tests/sheet.py (contact sheet).
+- Next: WAITING for Ray's feedback on the rig preview. Don't animate anything else until Ray okays the model; then the movement
+  and hitbox overhaul, one section at a time.
 
 ## 2026-12-08: state at the end of the first Godot session
 
