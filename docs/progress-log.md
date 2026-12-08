@@ -24,6 +24,8 @@ What's done and what's next, newest first. Details and file references for each 
       bends ch/ab/hp). The chest has its own ink edge (Ray: "a separate line look"); the abdomen reaches down over the hips so
       they flow as one piece (the hips only tilt the legs). New keys default to 0, so every pose and move looks as before.
       Preview: previews/rig-v2-jab.png, previews/rig-v2-before-after.png.
+- [~] Rig v2.1 (Ray: slim arms looked goofy): arms bulkier, the upper arm bulkier than the forearm; the front leg is drawn in
+      front of the hips/abdomen (its thigh flows out of the belly), the back leg behind. Previews updated. Waiting for Ray.
 - Next: WAITING for Ray's feedback on the rig preview. Don't animate anything else until Ray okays the model; then the movement
   and hitbox overhaul, one section at a time.
 

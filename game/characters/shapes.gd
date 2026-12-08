@@ -37,14 +37,14 @@ const SRC := {
 		"thin": "M14.5,-11 L5,-14.5 M14,-27.5 L9,-17.5",
 		"shade": 3.8,
 	},
-	"upper_arm": {   # slim; shoulder cap on top
-		"fill": "M-3,0 L0,-3.4 L3,0 L3.5,7.5 L2.7,17 L-2.7,17 L-3.5,7.5 Z",
-		"ink": "M-3,0 L0,-3.4 L3,0 M-3,0 L-3.5,7.5 L-2.7,17 M3,0 L3.5,7.5 L2.7,17",
+	"upper_arm": {   # a solid shoulder and bicep, tapering to the elbow; shoulder cap on top
+		"fill": "M-4,0 L0,-4.4 L4,0 L4.6,6.5 L3.5,17 L-3.5,17 L-4.4,7 Z",
+		"ink": "M-4,0 L0,-4.4 L4,0 M-4,0 L-4.4,7 L-3.5,17 M4,0 L4.6,6.5 L3.5,17",
 		"shade": 2.0,
 	},
-	"forearm": {   # slim, no spikes: elbow cap to the wrist (the hand hangs from 0,14)
-		"fill": "M-2.8,0 L-1.6,-3 L1.6,-3 L2.8,0 L3.2,7 L2.5,15.5 L-2.5,15.5 L-3.4,7 Z",
-		"ink": "M-2.8,0 L-1.6,-3 L1.6,-3 L2.8,0 M-2.8,0 L-3.4,7 L-2.5,15.5 M2.8,0 L3.2,7 L2.5,15.5",
+	"forearm": {   # a little leaner than the upper arm, no spikes: elbow cap to the wrist (the hand hangs from 0,14)
+		"fill": "M-3.4,0 L-1.9,-3.4 L1.9,-3.4 L3.4,0 L3.9,5.5 L2.9,15.5 L-2.9,15.5 L-3.8,6 Z",
+		"ink": "M-3.4,0 L-1.9,-3.4 L1.9,-3.4 L3.4,0 M-3.4,0 L-3.8,6 L-2.9,15.5 M3.4,0 L3.9,5.5 L2.9,15.5",
 		"shade": 2.0,
 	},
 	"hand": {   # the fist, pivot at the wrist; its centre is HAND_C = (0, 5)

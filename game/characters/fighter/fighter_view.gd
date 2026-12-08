@@ -148,11 +148,11 @@ func _draw_fighter(f: Dictionary) -> void:
 	var order := []   # [bone, part, back]
 	if not cross_front:
 		order.append_array([["ba_up", "upper_arm", true], ["ba_lo", "forearm", true], ["ba_hd", "hand", true]])
-	for side in [["b", true], ["f", false]]:
-		if side[0] == "b" and kick_front:
-			continue
-		order.append_array([[side[0] + "l_up", "upper_leg", side[1]], [side[0] + "l_ft", "foot", side[1]], [side[0] + "l_lo", "lower_leg", side[1]]])
+	if not kick_front:
+		order.append_array([["bl_up", "upper_leg", true], ["bl_ft", "foot", true], ["bl_lo", "lower_leg", true]])
 	order.append_array([["hips", "hips", false], ["abdomen", "abdomen", false], ["chest", "chest", false]])
+	# the front leg sits in front of the hips: its thigh overlaps the abdomen's lower edge
+	order.append_array([["fl_up", "upper_leg", false], ["fl_ft", "foot", false], ["fl_lo", "lower_leg", false]])
 	if kick_front:
 		order.append_array([["bl_up", "upper_leg", false], ["bl_ft", "foot", false], ["bl_lo", "lower_leg", false]])
 	order.append(["head", "head", false])
