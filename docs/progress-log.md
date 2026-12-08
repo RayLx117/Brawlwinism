@@ -18,11 +18,12 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] 13. Test build is "Brawlwinism Test" (Brawlwinism-Test.exe, own save/settings folder), main is "Brawlwinism"
       (Brawlwinism.exe); each .exe stays on its own channel (the launcher's C switch is gone); live builds are tagged v<n>.
       The old test Brawlwinism.exe still updates, but Ray should switch to Brawlwinism-Test.exe.
-- [~] Rig v1 (slimmer, jointed): limbs about 3/4 as thick, legs 21 + 18 (were 17 + 12), arms 18 + 20, helm and fists smaller,
-      a new pelvis joint (turns with 30% of the torso lean; hips ride on it). Poses and moves keep their shapes: leg/arm IK targets
-      are scaled from the old rig's units (`Rig.LEG_K`, `ARM_K`). Hurtboxes refitted; hitbox tips are `Rig.FIST_TIP` / `TOE_TIP`.
-      Preview: previews/rig-v1-jab.png and previews/rig-v1-before-after.png. New tools: game/tests/frames.gd (frame-by-frame
-      capture with scripted input) and game/tests/sheet.py (contact sheet).
+- [x] Rig v1 (slim and tall) shown to Ray: rejected ("doesn't look good"). Keep the old dimensions.
+- [~] Rig v2: the original bulky body, head and legs (old lengths), slim arms with no forearm spikes, and more joints: a wrist
+      (the hand is its own part, keys fa3/ba3) and a three-piece spine, chest > abdomen > hips (tl shared 0.15/0.35/0.5, extra
+      bends ch/ab/hp). The chest has its own ink edge (Ray: "a separate line look"); the abdomen reaches down over the hips so
+      they flow as one piece (the hips only tilt the legs). New keys default to 0, so every pose and move looks as before.
+      Preview: previews/rig-v2-jab.png, previews/rig-v2-before-after.png.
 - Next: WAITING for Ray's feedback on the rig preview. Don't animate anything else until Ray okays the model; then the movement
   and hitbox overhaul, one section at a time.
 

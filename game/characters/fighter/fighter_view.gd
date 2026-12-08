@@ -1,6 +1,6 @@
 extends Node2D
 ## Draws the fighters from the sim (never changes it): every part as a brush outline, a watercolour stain fill nudged toward the
-## light, and dry-brush shading on the side away from the light, in the prototype's order (back arm, legs, torso, head, front arm).
+## light, and dry-brush shading on the side away from the light, in the prototype's order (back arm, legs, hips > abdomen > chest, head, front arm).
 ## Between sim frames the bones are interpolated, so motion stays smooth on any refresh rate.
 
 const Rig = preload("res://characters/rig.gd")
@@ -17,7 +17,7 @@ const TILE := 82.0           # rig units per tile of the stain texture
 const BACK_TINT := Color(0.8, 0.77, 0.74)   # parts on the far side of the body are a shade darker
 const FLASH_FRAMES := 5      # a hit: the body flashes...
 const SHAKE_FRAMES := 9      # ...and shudders
-const BRUSH_ANGLE := { "torso": -62.0, "head": 24.0, "foot": 4.0 }   # degrees: the bristles' direction in each part (limbs 90)
+const BRUSH_ANGLE := { "chest": -62.0, "abdomen": -62.0, "hips": -62.0, "head": 24.0, "foot": 4.0 }   # degrees: the bristles' direction in each part (limbs 90)
 const BRUSH_TILE := 38.4     # rig units per tile of the dry-brush texture
 const WASH := 0.22           # the soft ink wash under the bristles
 
@@ -147,19 +147,18 @@ func _draw_fighter(f: Dictionary) -> void:
 		wash = maxf(wash, 0.85 * fx.flash / FLASH_FRAMES)
 	var order := []   # [bone, part, back]
 	if not cross_front:
-		order.append_array([["ba_up", "upper_arm", true], ["ba_lo", "forearm", true]])
+		order.append_array([["ba_up", "upper_arm", true], ["ba_lo", "forearm", true], ["ba_hd", "hand", true]])
 	for side in [["b", true], ["f", false]]:
 		if side[0] == "b" and kick_front:
 			continue
 		order.append_array([[side[0] + "l_up", "upper_leg", side[1]], [side[0] + "l_ft", "foot", side[1]], [side[0] + "l_lo", "lower_leg", side[1]]])
-	order.append(["pelvis", "pelvis", false])
-	order.append(["torso", "torso", false])
+	order.append_array([["hips", "hips", false], ["abdomen", "abdomen", false], ["chest", "chest", false]])
 	if kick_front:
 		order.append_array([["bl_up", "upper_leg", false], ["bl_ft", "foot", false], ["bl_lo", "lower_leg", false]])
 	order.append(["head", "head", false])
 	if cross_front:
-		order.append_array([["ba_up", "upper_arm", false], ["ba_lo", "forearm", false]])
-	order.append_array([["fa_up", "upper_arm", false], ["fa_lo", "forearm", false]])
+		order.append_array([["ba_up", "upper_arm", false], ["ba_lo", "forearm", false], ["ba_hd", "hand", false]])
+	order.append_array([["fa_up", "upper_arm", false], ["fa_lo", "forearm", false], ["fa_hd", "hand", false]])
 	_goo[f.id].draw(self, B, _drawn[f.id][1], ink)   # the liquid-ink border, under the parts
 	for o in order:
 		var tex: Texture2D = st[1] if o[1] == "head" else st[0]

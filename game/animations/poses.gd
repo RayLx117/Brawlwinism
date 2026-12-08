@@ -39,21 +39,21 @@ static func idle(t: float, deep := 0.0) -> Dictionary:
 	var d := 26.0 - 2.8 * b * (1.0 - deep * 0.6) - 14.5 * deep   # hip-to-ankle height
 	var f := Rig.leg_ik(8.5, d)             # front foot ahead, knee over the toes
 	var k := Rig.leg_ik(-12.5, d)           # back foot braced behind
-	return {
+	return make({
 		"tl": 0.15 + 0.05 * bl + 0.42 * deep, "hd": -0.08 - 0.05 * bl - 0.3 * deep,
 		"fa1": -0.72 + 0.08 * bl, "fa2": -1.6 - 0.14 * bl, "ba1": -0.2 + 0.07 * bl, "ba2": -2.05 - 0.1 * bl,
 		"fl1": f.x, "fl2": f.y, "bl1": k.x, "bl2": k.y, "ff": 0.0, "bf": 0.0, "dx": 0.0, "sp": 0.0,
-	}
+	})
 
 
 ## first steps: an upright, guarded walk (p = stride phase, radians)
 static func walk(p: float) -> Dictionary:
 	var f := _walk_leg(p)
 	var b := _walk_leg(p + PI)
-	return {
+	return make({
 		"tl": 0.12, "hd": -0.1, "fa1": -0.65 + 0.28 * sin(p), "fa2": -1.7, "ba1": -0.2 - 0.28 * sin(p), "ba2": -2.0,
 		"fl1": f.x, "fl2": f.y, "bl1": b.x, "bl2": b.y, "ff": f.z, "bf": b.z, "dx": 0.0, "sp": 0.0,
-	}
+	})
 
 
 static func _walk_leg(q: float) -> Vector3:
@@ -65,11 +65,11 @@ static func _walk_leg(q: float) -> Vector3:
 static func sprint(p: float) -> Dictionary:
 	var f := _sprint_leg(p)
 	var b := _sprint_leg(p + PI)
-	return {
+	return make({
 		"tl": 0.62 + 0.03 * sin(2.0 * p), "hd": -0.42,
 		"fa1": 0.62 + 0.1 * sin(p), "fa2": -0.12, "ba1": 0.8 - 0.1 * sin(p), "ba2": -0.08,
 		"fl1": f.x, "fl2": f.y, "bl1": b.x, "bl2": b.y, "ff": f.z, "bf": b.z, "dx": 0.0, "sp": 0.0,
-	}
+	})
 
 
 static func _sprint_leg(q: float) -> Vector3:
