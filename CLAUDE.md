@@ -4,6 +4,16 @@ The game is called **Brawlwinism** (it was "Ink Fighter" while it was a prototyp
 
 This package was carried over from a claude.ai project on 2026-11-20, at prototype version v44. Read this file first. The `docs/` folder has the full detail.
 
+## Now: rebuilding in Godot (since 2026-12-08)
+
+Ray asked to rebuild the game in **Godot 4.7.2** and make it feel like a full, polished real game (punchy Brawlhalla-like
+combat, overhauled movement and attacks, real sounds). The Godot project is `game/`; the HTML prototype (`index.html`) stays as
+the reference for features and numbers until each one is ported. **Read `docs/godot-plan.md` first**: it has the plan, the
+progress checklist, how to run and test Godot here, and the rules the Godot code follows (update-safe: no `class_name`, no
+autoloads; rollback-ready sim/view split). Ray tests through an auto-updating .exe: every push to `godot`/`test` publishes a
+`test` build and every push to main a `live` build (`.github/workflows/build.yml`), so only push what builds and passes the tests.
+The ink splash effects can wait; feel comes first. The sections below describe the prototype.
+
 ## How Ray likes to work
 
 - **Build only what Ray asks for.** Don't add features, mechanics or UI on your own. Ray designs the game step by step.
@@ -116,5 +126,5 @@ HUD: there is a round portrait for each fighter in play, bottom centre. Each one
 
 - Keep existing behaviour intact when changing something else. Many mechanics have specific numbers Ray asked for; they're recorded in `docs/`.
 - When Ray says "remove" or "forget" an idea, remove it fully. Don't leave toggles or remnants.
-- Keep everything in `index.html` unless Ray asks to split it up or move to an engine.
+- Prototype: keep everything in `index.html`. Godot: the layout in `docs/godot-plan.md`.
 - New visuals must fit the ink-and-paper style: brush strokes made with `brushPath`, stain fills, ink motes and drops. Don't use glows, gradients that look digital, or flat vector UI.

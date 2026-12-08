@@ -1,0 +1,40 @@
+; Brawlwinism (Godot 4.7.2).
+; Settings here are baked into the .exe and never change with a content update (an update only swaps the game pack), so the
+; game sets up everything else it needs (input map, window, timing) from code at startup: see main.gd.
+
+config_version=5
+
+[application]
+
+config/name="Brawlwinism"
+config/description="An ink-on-paper platform fighter."
+run/main_scene="res://boot/launcher.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Brawlwinism"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.953, 0.925, 0.867, 1)
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[gui]
+
+theme/custom_font="res://fonts/Gelasio.ttf"
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=8
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_2d=2
+environment/defaults/default_clear_color=Color(0.953, 0.925, 0.867, 1)

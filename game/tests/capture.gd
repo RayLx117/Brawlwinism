@@ -1,0 +1,30 @@
+extends SceneTree
+## Screenshot tool (tests and previews, never shipped): loads a scene, lets it run some frames, saves the window as a PNG.
+##   xvfb-run godot --path game --rendering-driver opengl3 --audio-driver Dummy --script res://tests/capture.gd -- \
+##     scene=res://boot/launcher.tscn frames=30 out=/tmp/shot.png [every=N count=K] (every/count: save K frames, N apart)
+
+var args := {}
+var frame := 0
+var saved := 0
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	var scene: PackedScene = load(args.get("scene", "res://main.tscn"))
+	root.add_child(scene.instantiate())
+
+
+func _process(_delta: float) -> bool:
+	frame += 1
+	var first := int(args.get("frames", "20"))
+	var every := int(args.get("every", "0"))
+	var count := int(args.get("count", "1"))
+	if frame >= first and (every <= 0 or (frame - first) % every == 0) and saved < count:
+		var out: String = args.get("out", "/tmp/shot.png")
+		if count > 1:
+			out = out.get_basename() + "_%03d.png" % saved
+		root.get_viewport().get_texture().get_image().save_png(out)
+		saved += 1
+	return saved >= count
