@@ -26,7 +26,7 @@ continue with <step description>?"
 **Overhaul order:**
 - ✅ Folders by system, small files, one job each.
 - ✅ Folder map in this file.
-- ⬜ Main and test branches, each with its own .exe (test build: own name and save folder; version tags on main).
+- ✅ Main and test branches, each with its own .exe.
 - ✅ Core game ported to Godot (movement and a fight running).
 - Rig the character (joints, slimmer proportions, same art style), then stop and show Ray a jab preview before animating
   anything else. (Moved before the overhaul: Ray wants the new character model right first.)

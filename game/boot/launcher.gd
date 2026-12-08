@@ -1,8 +1,8 @@
 extends Control
 ## The launcher: the one part of Brawlwinism that is baked into the .exe for good.
 ##
-## On every start it asks GitHub for the newest build on its channel ("test" = builds from the work branch, "live" = builds from
-## main), downloads that build's game pack if it is newer than what this computer already has, checks the file against the
+## On every start it asks GitHub for the newest build on its channel ("test" = builds from the test branch, "live" = builds from
+## main; each .exe is built for one channel and stays on it: Brawlwinism-Test.exe and Brawlwinism.exe, with separate folders), downloads that build's game pack if it is newer than what this computer already has, checks the file against the
 ## SHA-256 in the build's manifest, mounts it over the game inside the .exe and starts the game. Offline, or if anything goes
 ## wrong, it starts the newest pack it already has (or the game inside the .exe). Nothing here needs a login: the repo is public.
 ##
@@ -21,7 +21,7 @@ const PACK_TIMEOUT := 180.0
 ## Tests can point the launcher at another server: --update-url=http://127.0.0.1:8000/{channel} (after -- on the command line).
 var base_url := "https://github.com/%s/releases/download/{channel}-latest" % REPO
 
-var state := {}          # what this computer has: { "channel": "test", "test": { "version": 12, "file": "game-12.pck", "commit": "…" }, … }
+var state := {}          # what this computer has: { "test": { "version": 12, "file": "game-test-12.pck", "commit": "…" }, … }
 var embedded := {}       # the build inside the .exe (res://build.json, read before anything is mounted)
 var manifest := {}       # the newest build on the channel, from GitHub
 var channel := "test"
@@ -45,7 +45,8 @@ func _ready() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(DIR)
 	state = _read_json(STATE_FILE)
-	channel = str(state.get("channel", "test"))
+	# the .exe's own channel, stamped into build.json by CI (a local build, "dev", follows the test channel)
+	channel = str(embedded.get("channel", "test"))
 	if not channel in CHANNELS:
 		channel = "test"
 	_http = HTTPRequest.new()
@@ -76,16 +77,10 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# C switches channel (test <-> live) and checks again; Esc skips the update check and starts what's already here
+	# Esc skips the update check and starts what's already here
 	if _started or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	if event.keycode == KEY_C and _phase != "pack":
-		channel = "live" if channel == "test" else "test"
-		state["channel"] = channel
-		_write_json(STATE_FILE, state)
-		_http.cancel_request()
-		_check()
-	elif event.keycode == KEY_ESCAPE:
+	if event.keycode == KEY_ESCAPE:
 		_http.cancel_request()
 		_start(true)
 
@@ -102,7 +97,7 @@ func _on_request_completed(result: int, code: int, _headers: PackedStringArray, 
 		manifest = m
 		if str(m.get("engine", "")) != _engine():
 			# a pack only runs on the engine it was built with: this build needs a new .exe
-			_fail("Build %s needs a newer Brawlwinism.exe (engine %s). Download it from the GitHub releases page." % [m.version, m.get("engine", "?")])
+			_fail("Build %s needs a newer %s (engine %s). Download it from the GitHub releases page." % [m.version, _exe_name(), m.get("engine", "?")])
 			return
 		if int(m.version) <= _have_version():
 			_start(true)
@@ -176,7 +171,11 @@ func _have_version() -> int:
 
 
 func _have_text() -> String:
-	return "%s channel · this computer has build %d   (C: switch channel · Esc: skip)" % [channel, _have_version()]
+	return "%s channel · this computer has build %d   (Esc: skip)" % [channel, _have_version()]
+
+
+func _exe_name() -> String:
+	return "Brawlwinism.exe" if channel == "live" else "Brawlwinism-Test.exe"
 
 
 func _url(file: String) -> String:

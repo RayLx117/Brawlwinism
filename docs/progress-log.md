@@ -15,7 +15,10 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] 12. CLAUDE.md cut down to the rules, key decisions and the folder map; the old prototype guide is now
       docs/prototype-guide.md; godot-plan.md paths and branch name fixed.
 - Ray's new order: the rig (joints, slimmer proportions, then a jab preview) comes BEFORE the movement/hitbox overhaul.
-- Next: 13 test build's own name and save folder, version tags on main; then the rig and the jab preview (stop and show Ray).
+- [x] 13. Test build is "Brawlwinism Test" (Brawlwinism-Test.exe, own save/settings folder), main is "Brawlwinism"
+      (Brawlwinism.exe); each .exe stays on its own channel (the launcher's C switch is gone); live builds are tagged v<n>.
+      The old test Brawlwinism.exe still updates, but Ray should switch to Brawlwinism-Test.exe.
+- Next: rig the character (joints, slimmer proportions, same style), then a jab preview; stop and show Ray.
 
 ## 2026-12-08: state at the end of the first Godot session
 

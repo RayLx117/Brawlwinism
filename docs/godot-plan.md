@@ -144,9 +144,13 @@ Everywhere:
   `https://github.com/RayLx117/Brawlwinism/releases/download/<channel>-latest/version.json`, downloads the pack it names if its
   version is newer than what the computer has, checks its SHA-256, mounts it with `ProjectSettings.load_resource_pack(…, true)`
   and starts `res://main.tscn`. Offline or on any failure it starts the newest pack it has, or the game inside the .exe.
-- Channels: `test` (pushes to the `test` branch) and `live` (pushes to main). The launcher defaults to `test`;
-  C on the launcher screen switches. Stored in `user://update/state.json` (Windows: `%APPDATA%\Brawlwinism\update`).
-- Ray's download: https://github.com/RayLx117/Brawlwinism/releases/download/test-latest/Brawlwinism.exe
+- Channels: `test` (pushes to the `test` branch) and `live` (pushes to main). Each .exe is built for one channel and stays on it
+  (the channel comes from its `build.json`): **Brawlwinism-Test.exe** (window "Brawlwinism Test", saves in
+  `%APPDATA%\Brawlwinism Test`) and **Brawlwinism.exe** (saves in `%APPDATA%\Brawlwinism`), so both can be installed side by side.
+  CI renames the test build (project.godot name and user dir, export product name) before exporting. Live builds are also
+  tagged `v<n>` (n = the build number). Update state: `user://update/state.json`.
+- Ray's downloads: test https://github.com/RayLx117/Brawlwinism/releases/download/test-latest/Brawlwinism-Test.exe ,
+  live https://github.com/RayLx117/Brawlwinism/releases/download/live-latest/Brawlwinism.exe (after the first "push to main")
 - A pack only runs on the engine it was built with: `version.json` names the engine, and on a mismatch the launcher asks for a
   new .exe instead of downloading. Changing Godot versions = everyone downloads a new .exe once.
 - CI (`.github/workflows/build.yml`): stamps `game/build.json` (run number, channel, commit), imports, runs the tests, exports

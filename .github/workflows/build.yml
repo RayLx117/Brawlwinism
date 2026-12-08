@@ -1,16 +1,18 @@
 # Builds the Godot game and publishes it for the auto-updater (see docs/godot-plan.md, "Updates").
 #   push to main            -> "live" channel  (release tag live-latest)
-#   push to godot or test   -> "test" channel  (release tag test-latest, a pre-release)
+#   push to test            -> "test" channel  (release tag test-latest, a pre-release)
+# The test build has its own name and its own save and settings folder ("Brawlwinism Test"), so both .exes can live side by
+# side. A live build is also tagged with its version number (v<n>).
 # Each build publishes three files on its channel's release:
 #   game-<channel>-<n>.pck  the game pack the launcher downloads (n = this workflow's run number: always goes up)
-#   Brawlwinism.exe         the full game for a first download (launcher + this build inside)
+#   Brawlwinism.exe / Brawlwinism-Test.exe   the full game for a first download (launcher + this build inside)
 #   version.json            what the launcher reads: { version, pack, sha256, engine, commit } -- uploaded last, so it never
 #                           points at a pack that isn't there yet
 name: Build and publish
 
 on:
   push:
-    branches: [main, godot, test]
+    branches: [main, test]
     paths: ["game/**", ".github/workflows/build.yml"]
   workflow_dispatch:
 
@@ -32,7 +34,11 @@ jobs:
 
       - name: Pick the channel
         run: |
-          if [ "$GITHUB_REF_NAME" = "main" ]; then echo "CHANNEL=live" >> "$GITHUB_ENV"; else echo "CHANNEL=test" >> "$GITHUB_ENV"; fi
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            echo "CHANNEL=live" >> "$GITHUB_ENV"; echo "EXE=Brawlwinism.exe" >> "$GITHUB_ENV"
+          else
+            echo "CHANNEL=test" >> "$GITHUB_ENV"; echo "EXE=Brawlwinism-Test.exe" >> "$GITHUB_ENV"
+          fi
 
       - name: Cache Godot and export templates
         id: cache
@@ -66,6 +72,17 @@ jobs:
             "$GITHUB_RUN_NUMBER" "$CHANNEL" "${GITHUB_SHA::7}" "$GODOT_VERSION" > game/build.json
           cat game/build.json
 
+      - name: Name the test build (its own window title, .exe name and save/settings folder)
+        if: env.CHANNEL == 'test'
+        run: |
+          set -euo pipefail
+          sed -i -e 's/^config\/name="Brawlwinism"$/config\/name="Brawlwinism Test"/' \
+                 -e 's/^config\/custom_user_dir_name="Brawlwinism"$/config\/custom_user_dir_name="Brawlwinism Test"/' game/project.godot
+          sed -i -e 's/^application\/product_name="Brawlwinism"$/application\/product_name="Brawlwinism Test"/' \
+                 -e 's/^application\/file_description="Brawlwinism"$/application\/file_description="Brawlwinism Test"/' game/export_presets.cfg
+          grep -q '^config/custom_user_dir_name="Brawlwinism Test"$' game/project.godot
+          grep -q '^application/product_name="Brawlwinism Test"$' game/export_presets.cfg
+
       - name: Import
         run: ~/godot/godot --headless --path game --import
 
@@ -78,8 +95,8 @@ jobs:
           mkdir -p dist
           PCK="game-$CHANNEL-$GITHUB_RUN_NUMBER.pck"
           ~/godot/godot --headless --path game --export-pack "Windows Desktop" "$PWD/dist/$PCK"
-          ~/godot/godot --headless --path game --export-release "Windows Desktop" "$PWD/dist/Brawlwinism.exe"
-          test -s "dist/$PCK" && test -s dist/Brawlwinism.exe
+          ~/godot/godot --headless --path game --export-release "Windows Desktop" "$PWD/dist/$EXE"
+          test -s "dist/$PCK" && test -s "dist/$EXE"
           SHA=$(sha256sum "dist/$PCK" | cut -d' ' -f1)
           printf '{ "version": %d, "pack": "%s", "sha256": "%s", "engine": "%s", "commit": "%s", "channel": "%s" }\n' \
             "$GITHUB_RUN_NUMBER" "$PCK" "$SHA" "$GODOT_VERSION" "${GITHUB_SHA::7}" "$CHANNEL" > dist/version.json
@@ -95,7 +112,7 @@ jobs:
           git tag -f "$TAG" "$GITHUB_SHA" && git push -f origin "refs/tags/$TAG"
           NOTES="Build $GITHUB_RUN_NUMBER ($CHANNEL) from ${GITHUB_SHA::7}: $(git log -1 --pretty=%s)
 
-          First time: download Brawlwinism.exe below and run it. After that the same .exe updates itself to the newest $CHANNEL build every time it starts."
+          First time: download $EXE below and run it. After that the same .exe updates itself to the newest $CHANNEL build every time it starts."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "Brawlwinism $CHANNEL build $GITHUB_RUN_NUMBER" --notes "$NOTES"
           else
@@ -103,12 +120,18 @@ jobs:
             gh release create "$TAG" --title "Brawlwinism $CHANNEL build $GITHUB_RUN_NUMBER" --notes "$NOTES" $PRE
           fi
           gh release upload "$TAG" "dist/$PCK" --clobber
-          gh release upload "$TAG" dist/Brawlwinism.exe --clobber
+          gh release upload "$TAG" "dist/$EXE" --clobber
           gh release upload "$TAG" dist/version.json --clobber
           # old packs on this channel are no longer referenced by version.json: remove them
           # (a loop, not grep: grep exits 1 when there is nothing to delete, which pipefail would turn into a failed build)
           for a in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do
             case "$a" in
               "game-$CHANNEL-"*.pck) if [ "$a" != "$PCK" ]; then gh release delete-asset "$TAG" "$a" --yes || true; fi ;;
+              *.exe) if [ "$a" != "$EXE" ]; then gh release delete-asset "$TAG" "$a" --yes || true; fi ;;
             esac
           done
+
+      - name: Tag the live build with its version number
+        if: env.CHANNEL == 'live'
+        run: |
+          git tag -f "v$GITHUB_RUN_NUMBER" "$GITHUB_SHA" && git push -f origin "refs/tags/v$GITHUB_RUN_NUMBER"
