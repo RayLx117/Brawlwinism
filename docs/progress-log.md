@@ -2,6 +2,17 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## 2026-12-08: second session (overhaul steps 11-13)
+
+- Ray's branch naming: **main** = the live .exe, **test** = the test .exe. All work now goes to the `test` branch (moved off
+  `godot`, which is now old); only "push to main" merges test into main.
+- [x] 11a. Godot files moved into system folders (no code changes; tests pass, sim checksums identical):
+      `core/` (sim loop, tuning), `characters/` (fighter, rig, shapes, bot, fighter_view, goo), `animations/` (poses, ragdoll),
+      `weapons/fists/` (moves), `hitboxes/` (combat), `stages/` (stage, stage_view), `ui/` (controls), `netcode/` (input),
+      `art/` (ink, textures), `cards/` (empty, README with the data-file rule).
+- Next: 11b split `characters/fighter.gd` (833 lines) into one-job files; 12 folder map + slim CLAUDE.md (and fix the old
+  `core/`/`view/` paths in docs/godot-plan.md); 13 test build's own name and save folder, version tags on main.
+
 ## 2026-12-08: state at the end of the first Godot session
 
 Overhaul order (Ray's rules 11-16) and where each stands:

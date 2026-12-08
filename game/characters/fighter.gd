@@ -13,12 +13,12 @@ extends RefCounted
 ##   dead       knocked out, waiting to drop back in
 
 const T = preload("res://core/tuning.gd")
-const In = preload("res://core/input.gd")
-const Rig = preload("res://core/rig.gd")
-const Poses = preload("res://core/poses.gd")
-const Moves = preload("res://core/moves.gd")
-const Stage = preload("res://core/stage.gd")
-const Ragdoll = preload("res://core/ragdoll.gd")
+const In = preload("res://netcode/input.gd")
+const Rig = preload("res://characters/rig.gd")
+const Poses = preload("res://animations/poses.gd")
+const Moves = preload("res://weapons/fists/moves.gd")
+const Stage = preload("res://stages/stage.gd")
+const Ragdoll = preload("res://animations/ragdoll.gd")
 
 const ATTACK_BUFFER := 10     # frames an attack press waits to come out
 const DASH_BUFFER := 8        # a dash pressed this soon before its cooldown ends still comes out

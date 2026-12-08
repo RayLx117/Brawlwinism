@@ -26,7 +26,7 @@ static var PARTS := {}
 
 
 static func _static_init() -> void:
-	PARTS = preload("res://core/shapes.gd").build()
+	PARTS = preload("res://characters/shapes.gd").build()
 
 
 # ---------------------------------------------------------------- rig

@@ -4,8 +4,8 @@ extends RefCounted
 ##   parry  as dummy, and reacts (4 frames, 0.06 s) to an attack coming at it by pressing Shift with no direction
 ## Its memory (the reaction timer) isn't game state, the same as a human player's thoughts aren't: keep one Bot per bot.
 
-const In = preload("res://core/input.gd")
-const Moves = preload("res://core/moves.gd")
+const In = preload("res://netcode/input.gd")
+const Moves = preload("res://weapons/fists/moves.gd")
 
 const REACT := 4
 

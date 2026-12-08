@@ -7,8 +7,8 @@ extends RefCounted
 ##            rises into a swept crest off the top-back of the head
 ## One instance per fighter holds that fighter's lagging ink.
 
-const Rig = preload("res://core/rig.gd")
-const Ink = preload("res://view/ink.gd")
+const Rig = preload("res://characters/rig.gd")
+const Ink = preload("res://art/ink.gd")
 
 const S := Rig.S
 const CORE := 1.0       # rig units: the core's centre line, out from the silhouette

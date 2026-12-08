@@ -2,7 +2,7 @@ extends RefCounted
 ## Test helpers: run the sim with scripted inputs, quickly and without drawing.
 
 const Sim = preload("res://core/sim.gd")
-const In = preload("res://core/input.gd")
+const In = preload("res://netcode/input.gd")
 
 
 ## a random but repeatable stream of input packets for player i (a busy, button-mashing player)

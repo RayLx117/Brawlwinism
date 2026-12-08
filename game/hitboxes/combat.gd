@@ -7,9 +7,9 @@ extends RefCounted
 ## Ragdolled or knocked-out fighters can't be hit.
 
 const T = preload("res://core/tuning.gd")
-const Rig = preload("res://core/rig.gd")
-const Moves = preload("res://core/moves.gd")
-const Ragdoll = preload("res://core/ragdoll.gd")
+const Rig = preload("res://characters/rig.gd")
+const Moves = preload("res://weapons/fists/moves.gd")
+const Ragdoll = preload("res://animations/ragdoll.gd")
 
 const SAMPLE := 3.0   # px between test points along a hit capsule
 

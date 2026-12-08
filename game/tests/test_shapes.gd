@@ -1,8 +1,8 @@
 extends RefCounted
 ## The part shapes parse from the prototype's path strings exactly.
 
-const Shapes = preload("res://core/shapes.gd")
-const Rig = preload("res://core/rig.gd")
+const Shapes = preload("res://characters/shapes.gd")
+const Rig = preload("res://characters/rig.gd")
 
 
 func run(t) -> void:

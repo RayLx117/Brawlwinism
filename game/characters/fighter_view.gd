@@ -3,12 +3,12 @@ extends Node2D
 ## light, and dry-brush shading on the side away from the light, in the prototype's order (back arm, legs, torso, head, front arm).
 ## Between sim frames the bones are interpolated, so motion stays smooth on any refresh rate.
 
-const Rig = preload("res://core/rig.gd")
-const Moves = preload("res://core/moves.gd")
-const Ink = preload("res://view/ink.gd")
-const Tex = preload("res://view/textures.gd")
-const Goo = preload("res://view/goo.gd")
-const Stage = preload("res://core/stage.gd")
+const Rig = preload("res://characters/rig.gd")
+const Moves = preload("res://weapons/fists/moves.gd")
+const Ink = preload("res://art/ink.gd")
+const Tex = preload("res://art/textures.gd")
+const Goo = preload("res://characters/goo.gd")
+const Stage = preload("res://stages/stage.gd")
 
 const S := Rig.S
 const STROKE := 3.0          # the outline's width (rig units)

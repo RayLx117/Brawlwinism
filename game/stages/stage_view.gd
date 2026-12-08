@@ -4,8 +4,8 @@ extends Node2D
 ## surfaces that recede behind the fighters (a top band around the walk line, the wall's inner face just past its collision line),
 ## and fighters are always drawn in front.
 
-const Ink = preload("res://view/ink.gd")
-const Stage = preload("res://core/stage.gd")
+const Ink = preload("res://art/ink.gd")
+const Stage = preload("res://stages/stage.gd")
 
 const GW := 1280.0
 const GH := 720.0

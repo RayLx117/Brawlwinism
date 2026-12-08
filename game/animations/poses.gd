@@ -2,7 +2,7 @@ extends RefCounted
 ## The fighter's stock poses and gaits (radians, body frame; see rig.gd for the angle conventions). A pose is a Dictionary with
 ## every key in Rig.KEYS. Attacks build their own poses from keys (moves.gd); these are everything else.
 
-const Rig = preload("res://core/rig.gd")
+const Rig = preload("res://characters/rig.gd")
 const KEYS := Rig.KEYS
 
 const BOB_W := 7.4   # the fighting stance's bounce, radians per second

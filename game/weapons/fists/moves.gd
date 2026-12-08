@@ -191,7 +191,7 @@ static var TRACKS := {}   # move -> { channel: [[frame, value, easing], ...] } (
 
 
 static func _static_init() -> void:
-	var Rig = preload("res://core/rig.gd")
+	var Rig = preload("res://characters/rig.gd")
 	for id in MOVES:
 		var mv: Dictionary = MOVES[id]
 		var tr := {}

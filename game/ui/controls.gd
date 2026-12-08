@@ -6,7 +6,7 @@ extends Node
 ##   Shift: dash with a direction, parry without · right click: ability · H: hitboxes · P: bot parry · Esc: pause
 ## Controller: left stick or d-pad move and aim · A/Y jump · X/B attack · bumpers and triggers = Shift · Back: bot parry · Start: pause
 
-const In = preload("res://core/input.gd")
+const In = preload("res://netcode/input.gd")
 
 const KEYS := {
 	KEY_A: ["left"], KEY_LEFT: ["left"], KEY_D: ["right"], KEY_RIGHT: ["right"], KEY_S: ["down"], KEY_DOWN: ["down"],

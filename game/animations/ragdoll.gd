@@ -4,9 +4,9 @@ extends RefCounted
 ## (0.2 s undamaged, 1.5 s at max) and the harder kill blows launch you. Deaths come only from leaving the screen.
 
 const T = preload("res://core/tuning.gd")
-const Rig = preload("res://core/rig.gd")
-const Poses = preload("res://core/poses.gd")
-const Stage = preload("res://core/stage.gd")
+const Rig = preload("res://characters/rig.gd")
+const Poses = preload("res://animations/poses.gd")
+const Stage = preload("res://stages/stage.gd")
 
 const MAX_DAMAGE := 150.0
 const LAUNCH_GROW := 1.755   # how much damage adds to knockback: at max damage, launches are 1 + this times as strong
