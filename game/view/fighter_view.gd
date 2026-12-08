@@ -7,6 +7,8 @@ const Rig = preload("res://core/rig.gd")
 const Moves = preload("res://core/moves.gd")
 const Ink = preload("res://view/ink.gd")
 const Tex = preload("res://view/textures.gd")
+const Goo = preload("res://view/goo.gd")
+const Stage = preload("res://core/stage.gd")
 
 const S := Rig.S
 const STROKE := 3.0          # the outline's width (rig units)
@@ -15,21 +17,28 @@ const TILE := 82.0           # rig units per tile of the stain texture
 const BACK_TINT := Color(0.8, 0.77, 0.74)   # parts on the far side of the body are a shade darker
 const FLASH_FRAMES := 5      # a hit: the body flashes...
 const SHAKE_FRAMES := 9      # ...and shudders
-const BORDER := 3.2          # px: the solid ink border round the whole silhouette
+const BRUSH_ANGLE := { "torso": -62.0, "head": 24.0, "foot": 4.0 }   # degrees: the bristles' direction in each part (limbs 90)
+const BRUSH_TILE := 38.4     # rig units per tile of the dry-brush texture
+const WASH := 0.22           # the soft ink wash under the bristles
 
 var sim: Dictionary
 var alpha := 1.0             # how far between the last two sim frames to draw
 var show_boxes := false
 
 var _stain := []             # per fighter: [body, head]
-var _brush: ImageTexture
+var _brush: CanvasTexture    # sampled without mipmaps, so the bristles stay crisp and gritty instead of blurring grey
+var _goo := {}               # per fighter id: its liquid-ink border
+var _drawn := {}             # per fighter id: [bones, centre] as drawn this frame
 var _fx := {}                # per fighter id: cosmetic timers { flash, shake, shake_dir, parry_flash }
 
 
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_brush = Tex.dry_brush(5)
+	_brush = CanvasTexture.new()
+	_brush.diffuse_texture = Tex.dry_brush(5)
+	_brush.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_brush.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	for i in 4:
 		_stain.append([Tex.stain(Ink.PLAYER[i], 7 + 13 * i), Tex.stain(Ink.PLAYER[i], 11 + 13 * i, true)])
 
@@ -57,7 +66,21 @@ func _fx_of(id: int) -> Dictionary:
 	return _fx[id]
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_drawn.clear()
+	if not sim.is_empty():
+		for f in sim.fighters:
+			if f.st == "dead" or f.R.is_empty():
+				_goo.erase(f.id)   # back from a KO with fresh ink
+				continue
+			var B := _bones(f)
+			var c: Vector2 = f.R.centre
+			if alpha < 0.999 and f.R_prev.has("centre"):
+				c = (f.R_prev.centre as Vector2).lerp(c, alpha)
+			if not _goo.has(f.id):
+				_goo[f.id] = Goo.new()
+			_goo[f.id].update(B, c, Vector2(f.vx, f.vy), f.facing, minf(delta, 0.05))
+			_drawn[f.id] = [B, c]
 	queue_redraw()
 
 
@@ -65,9 +88,11 @@ func _draw() -> void:
 	if sim.is_empty():
 		return
 	for f in sim.fighters:
-		if f.st == "dead" or f.R.is_empty():
-			continue
-		_draw_fighter(f)
+		if _drawn.has(f.id):
+			_contact_shadow(f)
+	for f in sim.fighters:
+		if _drawn.has(f.id):
+			_draw_fighter(f)
 	if show_boxes:
 		for f in sim.fighters:
 			if f.st != "dead":
@@ -94,8 +119,20 @@ func _bones(f: Dictionary) -> Dictionary:
 	return out
 
 
+## a soft shadow on the floor under a fighter, shrinking and fading as they rise
+func _contact_shadow(f: Dictionary) -> void:
+	var map := Stage.get_map(sim.map_id)
+	var fy: float = map.floor[2]
+	if f.x < map.floor[0] - 10.0 or f.x > map.floor[1] + 10.0 or f.y > fy + 1.0:
+		return
+	var sc := maxf(0.35, 1.0 - (fy - f.y) / 420.0)
+	draw_set_transform(Vector2(f.x, fy + 3.0), 0.0, Vector2(30.0 * sc, 4.5 * sc))
+	draw_circle(Vector2.ZERO, 1.0, Color8(40, 30, 20, int(56.0 * sc)))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
 func _draw_fighter(f: Dictionary) -> void:
-	var B := _bones(f)
+	var B: Dictionary = _drawn[f.id][0]
 	var st: Array = _stain[f.id % _stain.size()]
 	var mv: Dictionary = Moves.MOVES.get(f.move, {}) if f.st == "attack" else {}
 	var parry: bool = f.st == "parry" or f.st == "parrylock"
@@ -122,22 +159,16 @@ func _draw_fighter(f: Dictionary) -> void:
 	if cross_front:
 		order.append_array([["ba_up", "upper_arm", false], ["ba_lo", "forearm", false]])
 	order.append_array([["fa_up", "upper_arm", false], ["fa_lo", "forearm", false]])
-	# the ink border: every part's silhouette grown a little and filled with ink, under the parts, so together they outline
-	# the whole body in one unbroken line
-	draw_set_transform_matrix(Transform2D.IDENTITY)
-	for o in order:
-		var m: Transform2D = B[o[0]]
-		for piece in Geometry2D.offset_polygon(m * (Rig.PARTS[o[1]].fill as PackedVector2Array), BORDER, Geometry2D.JOIN_ROUND):
-			Ink.fill(self, piece, ink, 1.2)
+	_goo[f.id].draw(self, B, _drawn[f.id][1], ink)   # the liquid-ink border, under the parts
 	for o in order:
 		var tex: Texture2D = st[1] if o[1] == "head" else st[0]
-		_draw_part(Rig.PARTS[o[1]], B[o[0]], o[2], tex, ink, wash)
+		_draw_part(Rig.PARTS[o[1]], o[1], B[o[0]], o[2], tex, ink, wash)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## fill nudged toward the light over the brush outline (so the outline reads thick on the shadow side, thin on the lit side),
 ## then dry-brush shading on the side away from the light with a solid ink core hugging that edge
-func _draw_part(part: Dictionary, m: Transform2D, back: bool, tex: Texture2D, ink: Color, wash: float) -> void:
+func _draw_part(part: Dictionary, part_id: String, m: Transform2D, back: bool, tex: Texture2D, ink: Color, wash: float) -> void:
 	draw_set_transform_matrix(m)
 	var inv := m.affine_inverse()
 	var o := inv.basis_xform(LIGHT)
@@ -160,18 +191,15 @@ func _draw_part(part: Dictionary, m: Transform2D, back: bool, tex: Texture2D, in
 	draw_colored_polygon(lit, tint, uvs, tex)
 	var shade_band := Geometry2D.clip_polygons(lit, _shift(lit, h))
 	var core_band := Geometry2D.clip_polygons(lit, _shift(lit, h * 0.32))
-	var bt := Transform2D(0.0, Vector2.ZERO)
+	var turn := -deg_to_rad(BRUSH_ANGLE.get(part_id, 90.0))   # the bristles run the same way through the part as it moves
+	# (a shape minus a shifted copy of itself never has holes, so every piece is filled; the pieces' winding says nothing)
 	for piece in shade_band:
-		if Geometry2D.is_polygon_clockwise(piece) != Geometry2D.is_polygon_clockwise(lit):
-			continue   # (a hole: never for these shapes, but never fill one)
-		draw_colored_polygon(piece, Color(ink, 0.2))
+		draw_colored_polygon(piece, Color(ink, WASH))
 		var buv := PackedVector2Array()
 		for p in piece:
-			buv.append(bt * (p / 40.0))
-		draw_colored_polygon(piece, Color(ink, 0.55), buv, _brush)
+			buv.append((p - o).rotated(turn) / BRUSH_TILE)
+		draw_colored_polygon(piece, ink, buv, _brush)
 	for piece in core_band:
-		if Geometry2D.is_polygon_clockwise(piece) != Geometry2D.is_polygon_clockwise(lit):
-			continue
 		draw_colored_polygon(piece, ink)
 	for d in part.deco:
 		draw_colored_polygon(d, ink)
