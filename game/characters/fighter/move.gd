@@ -81,6 +81,7 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 				air_control(f, dir, true)
 
 	# ---- vertical
+	var vy0: float = f.vy
 	if not f.ground and not (f.st in ["airdash", "chase"]):
 		var g := T.GRAVITY
 		if f.float_t > 0 and not f.fastfall:   # just out of an air dash, or an aerial that hit: gravity eases back in
@@ -98,12 +99,18 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 
 	# ---- the wall slide: airborne, falling, pressed to a wall and not pushing away from it
 	var wd: int = -f.wall_n   # the way the wall is from you
+	var was_sliding: bool = f.wall_slide
 	f.wall_slide = f.st == "free" and not f.ground and f.wall_touch and f.vy >= 0.0 and dir * wd >= 0 and not f.fastfall and not f.knocked
 	if f.wall_slide:
+		if not was_sliding:   # caught the wall: the arms and knees soak it up
+			f.wall_sq = State.WALL_SQUASH
+			f.wall_k = clampf(maxf(f.wall_in, vy0) / State.WALL_HARD, 0.3, 1.0)
 		f.wall_t += dt
 		var vmax := minf(T.WALL_SLIDE_MAX, T.WALL_SLIDE_V0 + T.WALL_SLIDE_ACC * f.wall_t)
-		if f.vy > vmax:
-			f.vy = maxf(vmax, f.vy - T.WALL_SLIDE_BRAKE * dt)   # a fast fall onto the wall is caught over a moment
+		if vy0 > vmax:
+			f.vy = maxf(vmax, vy0 - T.WALL_SLIDE_BRAKE * dt)   # a fast fall onto the wall is caught over a moment (the wall holds you up)
+		else:
+			f.vy = minf(f.vy, vmax)
 		f.vx = 60.0 * wd
 		f.facing = wd
 		f.carry = false

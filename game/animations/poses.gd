@@ -325,6 +325,8 @@ static var JUMP := make({ "tl": 0.24, "hd": -0.12, "fa1": -0.85, "fa2": -1.75, "
 static var FALL := make({ "tl": 0.1, "hd": -0.04, "fa1": -1.05, "fa2": -1.45, "ba1": 0.05, "ba2": -1.9, "fl1": -0.55, "fl2": 0.45, "bl1": 0.35, "bl2": 0.55, "ff": 0.2, "bf": 0.3 })
 ## wall slide: facing the wall and pressed up against it, both fists flat on it, lead foot braced on it, rear knee tucked under
 static var WALLSLIDE := make({ "tl": 0.18, "hd": 0.18, "fa1": -2.26, "fa2": -0.31, "ba1": -1.7, "ba2": -0.92, "fl1": -1.46, "fl2": 1.04, "bl1": -0.26, "bl2": 1.64, "ff": -0.31, "bf": 0.5 })
+## catching the wall: elbows give, knees fold, head ducks (mixed in for a moment on the impact)
+static var WALLCATCH := make({ "tl": 0.36, "hd": 0.5, "fa1": -2.05, "fa2": -1.05, "ba1": -1.5, "ba2": -1.6, "fl1": -1.7, "fl2": 1.7, "bl1": -0.45, "bl2": 2.15, "ff": -0.4, "bf": 0.6 })
 ## ragdoll: weak springs pull the limbs toward this loose sprawl while the body tumbles
 static var LIMP := make({ "tl": -0.25, "hd": -0.35, "fa1": 0.7, "fa2": -0.6, "ba1": 1.5, "ba2": -0.35, "fl1": -0.6, "fl2": 0.8, "bl1": 0.35, "bl2": 0.45, "ff": 0.3, "bf": 0.4 })
 # partial poses (laid over another)

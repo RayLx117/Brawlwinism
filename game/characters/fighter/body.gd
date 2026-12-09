@@ -49,6 +49,8 @@ static func keep_off_walls(f: Dictionary, map: Dictionary) -> void:
 	var same: bool = is_equal_approx(f.wall_x, best[0]) and f.wall_n == best[3]
 	var glue: bool = over > 0.0 or (f.wall_slide and same and over > -40.0)   # sliding: stay glued while the pose settles
 	if glue:
+		if not (f.wall_touch and same):
+			f.wall_in = maxf(0.0, -f.vx * best[3])   # how fast you came in (the wall catch's squash)
 		f.x += over * best[3]
 		f.vx = minf(f.vx, 0.0) if best[3] < 0 else maxf(f.vx, 0.0)
 		f.R = build_rig(f)

@@ -165,6 +165,10 @@ static func animate(f: Dictionary) -> void:
 				target = Poses.WALLSLIDE.duplicate()
 				target.hd += 0.25 * k
 				target.tl += 0.08 * k
+				if f.wall_sq > 0:   # the catch: all at once on the impact, easing back out
+					var u := float(f.wall_sq) / State.WALL_SQUASH
+					target = Poses.mix(target, Poses.WALLCATCH, f.wall_k * u * u * (3.0 - 2.0 * u))
+					rate = 48.0
 			if f.flip > 0:   # the double jump: kick off the air, ball up and turn over, open out to the fall
 				var e := flip_e(f)
 				target = Poses.air(f.arc, f.drift, 1.0 - smoothstep(0.0, FLIP_PUSH, e))

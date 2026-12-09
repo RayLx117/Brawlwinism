@@ -45,7 +45,7 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"dash_v": Vector2.ZERO, "dash_t": 0, "dash_cd": 0, "airdash_cd": 0, "airdash_ready": 0, "since_dash": 999, "carry": false,
 		"slide_t": 0, "slide_n": 1, "slide_v0": 0.0, "slide_cd": 0, "carry_top": 0.0, "slide_k": 0.0, "slide_hold": false, "slide_y": 0.0, "crouch_k": 0.0, "fastfall": false, "flip": 0,
 		"land_t": 0, "squash": 0, "arc": 0.0, "drift": 0.0, "leap": 99, "land_k": 0.0, "float_t": 0, "float_n": 1, "confirm": 0, "steer": 0, "parry_cd_was": 0,
-		"wall_touch": false, "wall_slide": false, "wall_t": 0.0, "wall_coyote": 0, "wall_x": 0.0, "wall_y": 0.0, "wall_n": -1, "drop": 0,
+		"wall_touch": false, "wall_slide": false, "wall_t": 0.0, "wall_coyote": 0, "wall_x": 0.0, "wall_y": 0.0, "wall_n": -1, "wall_in": 0.0, "wall_sq": 0, "wall_k": 0.0, "drop": 0,
 		# defence and damage
 		"parry_t": 0, "parry_ok": false, "parry_cd": 0, "parry_ready": 0,
 		"stun": 0, "hurt": 0, "hurt_kind": 0, "knocked": false, "damage": 0.0, "combo": 0, "rag": {}, "dead": 0,
@@ -238,6 +238,7 @@ static func _timers(sim: Dictionary, f: Dictionary) -> void:
 	f.dash_cd = maxi(0, f.dash_cd - 1)
 	f.hurt = maxi(0, f.hurt - 1)
 	f.squash = maxi(0, f.squash - 1)
+	f.wall_sq = maxi(0, f.wall_sq - 1)
 	f.coyote = T.F(T.COYOTE) if f.ground else maxi(0, f.coyote - 1)
 	f.wall_coyote = maxi(0, f.wall_coyote - 1)
 	f.drop = maxi(0, f.drop - 1)

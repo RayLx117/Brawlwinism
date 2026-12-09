@@ -208,6 +208,13 @@ What's done and what's next, newest first. Details and file references for each 
       Over its last 8 frames (`SLIDE_RISE`) it eases up into the run, the body rising with it (`slide_k` follows), so nothing
       pops. Out of the dodge's roll into a dash-slide, the ball stays tucked while it turns upright the short way, then
       opens into the slide. Preview: previews/slide.png (top: out of a run; bottom: the dash-slide).
+- [x] Wall 1, the catch (move.gd wall slide, body.gd `keep_off_walls`, poses.gd `WALLCATCH`): fixed the brake bug (the brake
+      only cancelled gravity, so a fall onto a wall kept its speed all the way down); now the wall holds you up and a fast fall
+      is caught at WALL_SLIDE_BRAKE 4000 px/s² (about 0.25 s from a full fall) down to the slide speed. Catching the wall
+      squashes the body for 9 frames (elbows give, knees fold, head ducks), harder the faster you came in (`wall_in` across or
+      the fall, full at 700 px/s). Contact works on any face either way round (Practice's back wall, the lab pillar's
+      right face); on a side face you can see, the hands meet its middle (the walk plane), on a hidden one its drawn edge.
+      tests/test_wall.gd.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
