@@ -64,6 +64,11 @@ func on_frame(sim: Dictionary) -> void:
 					play("thud", p, -3.0, 0.8)
 			"parried":
 				play("parry", Vector2(e.x, e.y), -4.0, 1.25)
+			"planted":   # the sword driven into the floor
+				play("thud", e.at, -2.0, 1.15)
+				play("parry", e.at, -12.0, 0.7)
+			"unplanted":
+				play("swing", e.at, -12.0, 1.1)
 
 
 func play(group: String, at: Vector2, db: float, pitch: float) -> void:

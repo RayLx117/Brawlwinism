@@ -26,6 +26,19 @@ Ray's design, the cards and their designs), polish all of it, then new weapon ca
 - [x] Hit feel 4: **recorded sounds** (audio/audio_view.gd, audio/CREDITS.md, all CC0): Kenney punch impacts (light,
       heavy), a body thud under kill blows, a metal cling on a parry, and swing whooshes cut from MedicineStorm's katana
       foley (deeper and louder the heavier the move). Pitch and volume vary a little; never the same file twice running.
+- [x] Sword 1: **the sword in Godot** (weapons/sword/). Ray's ink katana (the prototype's traced paths baked to sword.png),
+      held in the lead fist and drawn under it; stances from the prototype (two-handed guard, trailing while running, one hand
+      in the air); every swing ported from the prototype with its keys (times x 60): **rising slash > overhead** (the string:
+      a fixed 178 px pop, then the slow over-the-head tell and a kill blow), **dash stab** (semi-kill, half damage, 0.3 s
+      cooldown; re-keyed so the blade comes forward over the top instead of down through the floor), **sword spin** (neutral
+      air, one turn round the fist, knocks anyone straight away from you, either side), **plunge stab** (down air, falls at
+      1150 px/s while down + attack are held, impales the first one it meets and carries them down on their back, sticks
+      41 px into a solid floor, then always the 1.5 s pull-out: two heaves, wrench free; with someone on it a foot on their
+      chest and a kick off it, a half-strength kill blow). Weapon damage: share x the weapon's damage (10 for now; kill blows
+      full, the rest half, Ray's prototype rule). Move cooldowns (`cd`) live in the sim. Practice: **G** toggles your sword,
+      **B** the bot's. The blade never shows through a floor (cut at the surface); grit and ink thrown up where it goes in,
+      the view jolts, a thud. tests/test_sword.gd (the string kills, dash stab and cooldown, spin hits behind, the whole
+      plunge, rollback replay).
 
 ## 2026-12-09: third session (the overhaul begins)
 

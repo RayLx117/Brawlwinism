@@ -4,6 +4,7 @@ extends RefCounted
 const Rig = preload("res://characters/rig.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
 const State = preload("res://characters/fighter/state.gd")
+const Sword = preload("res://weapons/sword/sword.gd")
 
 
 static func start(sim: Dictionary, f: Dictionary, id: String, dir: int) -> void:
@@ -37,6 +38,7 @@ static func start(sim: Dictionary, f: Dictionary, id: String, dir: int) -> void:
 	f.mfrom = from
 	f.pose = from.duplicate()
 	f.pose.erase("st")
+	f.mgrip = Sword.track(f, mv) if mv.get("grip", false) else []
 	if from_slide or mv.get("slide", false):
 		f.slide_hold = true   # the body stays down at the slide's height while the foot flicks up
 	if id == "dair":
@@ -47,16 +49,28 @@ static func start(sim: Dictionary, f: Dictionary, id: String, dir: int) -> void:
 
 
 ## one frame of an attack: chaining the string, lunges and hops, aerial floats, and the end
-static func tick(sim: Dictionary, f: Dictionary, dir: int, down: bool) -> void:
+static func tick(sim: Dictionary, f: Dictionary, dir: int, down: bool, held := false) -> void:
 	f.mt += 1
 	var mv: Dictionary = Moves.MOVES[f.move]
 	var t: int = f.mt
+	if mv.has("plunge") and t >= mv.startup and t <= mv.startup + mv.active:   # the plunge stab: driven down while held
+		if down and held:   # (it stays out as long as they're held)
+			f.mt = mini(t, mv.startup + mv.active - 1)
+			t = f.mt
+			f.vy = float(mv.plunge)
+			f.vx *= 0.97
+			f.fastfall = false
+		else:
+			f.mt = mv.startup + mv.active
+			t = f.mt
+			if f.pin >= 0:
+				preload("res://weapons/sword/plunge.gd").release(sim, f)
 	if f.abuf > 0 and mv.has("link") and t >= mv.startup / 2:
 		f.queued = true
 		f.abuf = 0
 	if f.queued and mv.has("link") and t >= mv.link and f.ground:
 		var ctx := { "ground": true, "slide": false, "dash": false, "crouch": false, "dir": dir, "up": false, "down": down,
-			"chain": f.chain }
+			"chain": f.chain, "wpn": f.wpn }
 		start(sim, f, Moves.pick(ctx), dir)
 		return
 	if t == mv.startup - 2:
@@ -100,6 +114,14 @@ static func hitbox(f: Dictionary) -> void:
 	var caps := []
 	var r: float = mv.r
 	for hb in mv.hitbox:
+		if hb[0] == "blade":   # along the sword's blade, tip first; the sweep follows every point of it between frames
+			var bn := Sword.blade_pts(f.R, f.sw, f.tw, hb[1])
+			var bb := Sword.blade_pts(f.R_prev, f.sw_prev, f.tw_prev, hb[1]) if not f.R_prev.is_empty() else bn
+			for i in bn.size() - 1:
+				caps.append([bn[i], bn[i + 1], r])
+			for i in bn.size():
+				caps.append([bb[i], bn[i], r])
+			continue
 		var now := limb_chain(f.R, hb[0], hb[1])
 		var before := limb_chain(f.R_prev, hb[0], hb[1]) if not f.R_prev.is_empty() else now
 		for i in now.size() - 1:

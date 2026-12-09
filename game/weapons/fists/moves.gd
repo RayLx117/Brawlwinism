@@ -37,7 +37,8 @@ const H := PI / 2.0
 const GUARD_FA := { "fa1": -0.15, "fa2": -2.1 }
 const GUARD_BA := { "ba1": -0.15, "ba2": -2.1 }
 
-const MOVES := {
+## every move: the fists' below, plus each weapon's table merged in at start-up (weapons/sword/moves.gd)
+static var MOVES := {
 	# ---------------------------------------------------------------- ground string: jab > cross > finisher
 	"jab": {
 		"name": "jab", "air": false, "startup": 6, "active": 3, "recovery": 12, "link": 10, "next": 1,
@@ -193,9 +194,15 @@ static var TRACKS := {}   # move -> { channel: [[frame, value, easing], ...] } (
 
 static func _static_init() -> void:
 	var Rig = preload("res://characters/rig.gd")
+	var sword: Dictionary = preload("res://weapons/sword/moves.gd").MOVES
+	for id in sword:
+		MOVES[id] = sword[id]
 	for id in MOVES:
 		var mv: Dictionary = MOVES[id]
 		var tr := {}
+		if mv.get("grip", false):   # keyed by the grip (weapons/sword/sword.gd), not by joint
+			TRACKS[id] = tr
+			continue
 		for key in mv.keys:
 			var k: Dictionary = key.duplicate()
 			# IK goals become angles: legs from an ankle target (no torso dependence)
@@ -249,8 +256,21 @@ static func track_value(track: Array, t: int, v0: float) -> float:
 
 
 ## which move a press brings out. ctx: { ground, slide, dash (in or just out of a ground dash), crouch, dir (-1/0/1), up, down,
-## chain (the string's next step: 0 jab, 1 cross, 2 finisher) }
+## chain (the string's next step: 0 jab, 1 cross, 2 finisher), wpn (the weapon held, "" for fists) }
 static func pick(ctx: Dictionary) -> String:
+	if ctx.get("wpn", "") == "sword":   # the sword's moves replace these; the rest stay the fists' (Ray's design)
+		if not ctx.ground:
+			if ctx.down and not ctx.up:
+				return "sword_dair"
+			if not ctx.up and ctx.dir == 0:
+				return "sword_nair"
+		elif not ctx.slide:
+			if ctx.chain == 1:
+				return "sword_over"   # a sword's string is two slashes
+			if ctx.dash:
+				return "sword_dash"
+			if not ctx.crouch and ctx.chain == 0:
+				return "sword_rise"
 	if not ctx.ground:
 		if ctx.down and not ctx.up:
 			return "dair"

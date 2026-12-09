@@ -11,6 +11,9 @@ const Goo = preload("res://characters/fighter/goo.gd")
 const Stage = preload("res://stages/stage.gd")
 const Anim = preload("res://animations/fighter_anim.gd")
 const State = preload("res://characters/fighter/state.gd")
+const Sword = preload("res://weapons/sword/sword.gd")
+const Plunge = preload("res://weapons/sword/plunge.gd")
+const SWORD_TEX := preload("res://weapons/sword/sword.png")
 
 const S := Rig.S
 const STROKE := 3.0          # the outline's width (rig units)
@@ -117,9 +120,10 @@ func _draw() -> void:
 			_ink_wheel(f)
 		elif _drawn.has(f.id) and f.st == "chase":
 			_chase_hairs(f)
-	for f in sim.fighters:
-		if _drawn.has(f.id):
-			draw_fighter(self, f)
+	for pass_pinned in [true, false]:   # anyone run through on a blade first: the blade shows through them
+		for f in sim.fighters:
+			if _drawn.has(f.id) and (f.st == "pinned") == pass_pinned:
+				draw_fighter(self, f)
 	if show_boxes:
 		for f in sim.fighters:
 			if f.st != "dead":
@@ -344,13 +348,63 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 	order.append(["head", "head", false])
 	if cross_front:
 		order.append_array([["ba_up", "upper_arm", false], ["ba_lo", "forearm", false], ["ba_hd", "hand", false]])
-	order.append_array([["fa_up", "upper_arm", false], ["fa_lo", "forearm", false], ["fa_hd", "hand", false]])
+	order.append_array([["fa_up", "upper_arm", false], ["fa_lo", "forearm", false]])
+	if f.wpn != "":
+		order.append(["sword", "", false])   # held in the lead fist: drawn under it, so the fingers wrap the grip
+	order.append(["fa_hd", "hand", false])
 	if not ghost:
 		_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf)   # the liquid-ink border, under the parts
 	for o in order:
+		if o[0] == "sword":
+			_draw_sword(ci, f, xf * B.fa_hd)
+			continue
 		var tex: Texture2D = st[1] if o[1] == "head" else st[0]
 		_draw_part(ci, Rig.PARTS[o[1]], o[1], xf * B[o[0]], o[2], tex, ink, wash, k)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## the held sword (Ray's traced ink katana) in the lead hand. While the plunge stab's point is in the floor it's cut off at the
+## floor line, with a dark slit where it went in
+func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
+	var w: float = f.sw
+	var tw: float = f.tw
+	if alpha < 0.999:
+		w = lerp_angle(float(f.sw_prev), w, alpha)
+		tw = lerpf(float(f.tw_prev), tw, alpha)
+	var m := Sword.frame(hand, w, tw)
+	var cut := NAN   # the floor line the blade goes into (world y): it never shows through a floor (the plunge stab's point goes
+	if Plunge.in_floor(f):   # in; a swing that dips low just grazes it)
+		cut = f.stuck_y
+	elif f.st != "ragdoll" and f.st != "dead":
+		var tip: Vector2 = m * Sword.centre(1.0)
+		var fy := Stage.floor_below(Stage.get_map(sim.map_id), tip.x, (m * Sword.centre(0.0)).y)
+		if not is_nan(fy) and tip.y > fy:
+			cut = fy
+	var r := Sword.TEX_RECT
+	if is_nan(cut):
+		ci.draw_set_transform_matrix(m)
+		ci.draw_texture_rect(SWORD_TEX, r, false)
+		return
+	# cut at the floor: the texture's quad in the world, clipped to above the line, drawn with its own UVs
+	var quad := PackedVector2Array([m * r.position, m * Vector2(r.end.x, r.position.y), m * r.end, m * Vector2(r.position.x, r.end.y)])
+	var x0 := quad[0].x - 400.0
+	var above := PackedVector2Array([Vector2(x0, cut - 1000.0), Vector2(x0 + 800.0, cut - 1000.0), Vector2(x0 + 800.0, cut + 1.0), Vector2(x0, cut + 1.0)])
+	var inv := m.affine_inverse()
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	for poly in Geometry2D.intersect_polygons(quad, above):
+		var uv := PackedVector2Array()
+		for p in poly:
+			uv.append(((inv * p) - r.position) / r.size)
+		ci.draw_polygon(poly, PackedColorArray([Color.WHITE]), uv, SWORD_TEX)
+	if Plunge.in_floor(f):   # the slit round the blade, and two little cracks off it
+		var x: float = f.stuck_x
+		var ink := Ink.INK
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 10, cut + 1), Vector2(x - 4, cut + 2.2), Vector2(x, cut + 3.4),
+			Vector2(x + 5, cut + 2.4), Vector2(x + 10, cut + 1), Vector2(x + 4, cut + 0.2), Vector2(x - 4, cut + 0.2)]), ink)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 6, cut + 1.6), Vector2(x - 13, cut + 4.6), Vector2(x - 18, cut + 6.2),
+			Vector2(x - 12.5, cut + 5.2), Vector2(x - 6, cut + 2.6)]), ink)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x + 6, cut + 1.6), Vector2(x + 11, cut + 6), Vector2(x + 10.4, cut + 6.2),
+			Vector2(x + 5.5, cut + 2.5)]), ink)
 
 
 ## fill nudged toward the light over the brush outline (so the outline reads thick on the shadow side, thin on the lit side),

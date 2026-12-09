@@ -27,6 +27,7 @@ const Move = preload("res://characters/fighter/move.gd")
 const Body = preload("res://characters/fighter/body.gd")
 const Anim = preload("res://animations/fighter_anim.gd")
 const KO = preload("res://characters/fighter/ko.gd")
+const Plunge = preload("res://weapons/sword/plunge.gd")
 
 const RESPAWN := [0, 72]      # frames a KO keeps each fighter out (the player drops straight back in, the bot after 1.2 s)
 
@@ -39,7 +40,11 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"st": "free", "st_t": 0, "time": 54 * id,
 		# attacks
 		"move": "", "mt": 0, "mhit": [], "mfrom": {}, "queued": false, "chain": 0, "since_atk": 999, "lunged": false, "hopped": false,
-		"floated": false,
+		"floated": false, "cds": {}, "mgrip": [],
+		# a weapon (weapons/): its id ("" = fists), per-hit damage; the sword's wrist turn and edge (sw, tw; and last frame's),
+		# who's pinned on the plunge stab's blade (pin) or whose blade you're pinned on (pin_by), the pull-out's timer
+		"wpn": "", "wpn_dmg": 10.0, "sw": 0.0, "tw": 1.0, "sw_prev": 0.0, "tw_prev": 1.0, "pin": -1, "pin_by": -1, "pin_at": Vector2.ZERO,
+		"stuck_t": 0, "stuck_x": 0.0, "stuck_y": 0.0, "stuck_on": false,
 		# movement
 		"walk_t": 0, "boost_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,
 		"dash_v": Vector2.ZERO, "dash_t": 0, "dash_cd": 0, "airdash_cd": 0, "airdash_ready": 0, "since_dash": 999, "carry": false,
@@ -61,6 +66,8 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 	var map := Stage.get_map(sim.map_id)
 	f.R_prev = f.R
+	f.sw_prev = f.sw
+	f.tw_prev = f.tw
 	f.hit = []
 	f.time += 1
 	if f.st == "dead":
@@ -73,6 +80,12 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 		Ragdoll.step(sim, f, map)
 		_finish(sim, f, map)
 		return
+	if f.st == "pinned":   # run through on someone's blade: carried by them (Plunge.carry places you), nothing else
+		f.vx = 0.0
+		f.vy = 0.0
+		f.ground = false
+		_finish(sim, f, map)
+		return
 
 	# Shift a moment before the direction: that was a dash, not a parry
 	if f.st == "parry" and f.st_t <= T.SHIFT_GRACE and not f.parry_ok and In.held(inp, In.SHIFT):
@@ -83,7 +96,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			f.parry_cd = f.parry_cd_was
 			State.event(sim, "parry_cancel", f)
 			Dash.try_dash(sim, f, Dash.snap8(a) if not f.ground else a, true)
-	var locked: bool = f.st in ["hitstun", "parried", "parry", "parrylock", "land"]
+	var locked: bool = f.st in ["hitstun", "parried", "parry", "parrylock", "land", "stuck"]
 	var dir := 0 if locked else In.dir_x(inp)
 	var down := not locked and In.held(inp, In.DOWN)
 	var up := not locked and In.held(inp, In.UP)
@@ -174,7 +187,9 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			if f.stun <= 0:
 				State.set_state(f, "free")
 		"attack":
-			Attack.tick(sim, f, dir, down)
+			Attack.tick(sim, f, dir, down, In.held(inp, In.ATTACK))
+		"stuck":   # the sword planted in the floor: the pull-out
+			Plunge.stuck(sim, f)
 
 	# ---- free: slides, crouching, attacks out of movement
 	if f.st == "free" and f.ground:
@@ -192,9 +207,11 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			"ground": f.ground, "slide": f.st == "slide", "dir": dir, "up": up, "down": down,
 			"dash": f.ground and (f.st == "dash" or f.since_dash <= T.F(T.DASH_GRACE)),
 			"crouch": f.crouch_k > 0.5 and down,
-			"chain": f.chain if f.since_atk <= State.COMBO_GAP else 0,
+			"chain": f.chain if f.since_atk <= State.COMBO_GAP else 0, "wpn": f.wpn,
 		}
-		Attack.start(sim, f, Moves.pick(ctx), dir)
+		var id := Moves.pick(ctx)
+		if int(f.cds.get(id, 0)) <= 0:   # a move on its cooldown waits (the press stays buffered)
+			Attack.start(sim, f, id, dir)
 
 	# ---- jumping
 	Jump.jump(sim, f, inp, dir)
@@ -246,6 +263,11 @@ static func _timers(sim: Dictionary, f: Dictionary) -> void:
 	f.slide_cd = maxi(0, f.slide_cd - 1)
 	f.parry_ready = maxi(0, f.parry_ready - 1)
 	f.airdash_ready = maxi(0, f.airdash_ready - 1)
+	if not f.cds.is_empty():
+		for id in f.cds.keys():
+			f.cds[id] -= 1
+			if f.cds[id] <= 0:
+				f.cds.erase(id)
 	if f.parry_cd > 0 and f.st != "parry":
 		f.parry_cd -= 1
 		if f.parry_cd == 0:
@@ -261,6 +283,8 @@ static func _finish(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 		Anim.animate(f)
 	f.slide_k += ((1.0 if f.slide_hold else Anim.slide_down(f)) - f.slide_k) * (1.0 - exp(-(30.0 if f.st == "slide" else 22.0) * T.DT))
 	f.R = Body.build_rig(f)
+	if f.st == "pinned":
+		Plunge.place(f)   # where the blade holds you
 	if f.st == "ragdoll":
 		Ragdoll.collide(sim, f, map)
 	else:
@@ -268,6 +292,9 @@ static func _finish(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	f.box = Rig.bounds(f.R)
 	if f.st == "attack":
 		Attack.hitbox(f)
+		Plunge.check(sim, f, map)
+	if f.pin >= 0:
+		Plunge.carry(sim, f)
 	if Stage.off_screen(map, Vector2(f.x, f.y - 50.0)):
 		KO.ko(sim, f)
 

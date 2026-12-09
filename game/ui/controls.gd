@@ -3,7 +3,7 @@ extends Node
 ## (no project input map, so a content update can change them). Presses are caught as events, so a tap shorter than a frame
 ## still counts.
 ##   A/D or arrows: move · W/Up/Space: jump (W/Up also aim up) · S/Down: crouch, slide, fast fall · J/X or left click: attack
-##   Shift: dash with a direction, parry without · right click: ability · H: hitboxes · P: bot parry · Esc: pause
+##   Shift: dash with a direction, parry without · right click: ability · H: hitboxes · P: bot parry · G / B: sword on or off (you / the bot) · Esc: pause
 ## Controller: left stick or d-pad move and aim · A/Y jump · X/B attack · bumpers and triggers = Shift · Back: bot parry · Start: pause
 
 const In = preload("res://netcode/input.gd")
@@ -12,7 +12,7 @@ const KEYS := {
 	KEY_A: ["left"], KEY_LEFT: ["left"], KEY_D: ["right"], KEY_RIGHT: ["right"], KEY_S: ["down"], KEY_DOWN: ["down"],
 	KEY_W: ["jump", "up"], KEY_UP: ["jump", "up"], KEY_SPACE: ["jump", "ok"], KEY_J: ["attack"], KEY_X: ["attack", "snipe"],
 	KEY_SHIFT: ["shift"], KEY_P: ["botmode"], KEY_H: ["boxes"], KEY_ESCAPE: ["pause"], KEY_ENTER: ["ok"], KEY_KP_ENTER: ["ok"],
-	KEY_BACKSPACE: ["back"], KEY_F11: ["fullscreen"],
+	KEY_BACKSPACE: ["back"], KEY_F11: ["fullscreen"], KEY_G: ["weapon"], KEY_B: ["botweapon"],
 }
 const PAD := {
 	JOY_BUTTON_A: ["jump", "ok"], JOY_BUTTON_Y: ["jump"], JOY_BUTTON_X: ["attack", "snipe"], JOY_BUTTON_B: ["attack", "back"],

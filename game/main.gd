@@ -83,6 +83,10 @@ func _process(delta: float) -> void:
 		fighter_view.show_boxes = not fighter_view.show_boxes
 	if ui.has("botmode"):
 		bot.mode = "dummy" if bot.mode == "parry" else "parry"
+	for i in 2:   # practice: the sword on or off (between sim frames, like a loadout change)
+		if ui.has(["weapon", "botweapon"][i]) and sim.fighters.size() > i:
+			var f: Dictionary = sim.fighters[i]
+			f.wpn = "" if f.wpn == "sword" else "sword"
 	if ui.has("fullscreen"):
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)

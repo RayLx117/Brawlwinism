@@ -46,6 +46,9 @@ static var SLIDE_DECEL := (T.SLIDE_SPEED - T.SLIDE_END_SPEED) / T.SLIDE_TIME   #
 
 static func set_state(f: Dictionary, st: String) -> void:
 	if f.st == "attack" and st != "attack":
+		var cd: int = int(preload("res://weapons/fists/moves.gd").MOVES.get(f.move, {}).get("cd", 0))
+		if cd > 0:   # a move with a cooldown: ready again this many frames after it ends, however it ended
+			f.cds[f.move] = cd
 		f.since_atk = 0
 		f.move = ""
 		f.slide_hold = false

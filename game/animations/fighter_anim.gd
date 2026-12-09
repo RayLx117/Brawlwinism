@@ -7,6 +7,8 @@ const Poses = preload("res://animations/poses.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
 const Move = preload("res://characters/fighter/move.gd")
 const State = preload("res://characters/fighter/state.gd")
+const Sword = preload("res://weapons/sword/sword.gd")
+const Plunge = preload("res://weapons/sword/plunge.gd")
 
 const WRAP := ["fa1", "ba1", "fl1", "bl1"]   # joints that can swing all the way round
 const LEGS := ["fl1", "fl2", "bl1", "bl2", "ff", "bf", "ly"]
@@ -232,6 +234,24 @@ static func animate(f: Dictionary) -> void:
 			f.src = "attack"
 			spin(f)
 			return
+		"stuck":   # the sword planted in the floor: the pull-out
+			Plunge.pose(f, target)
+			f.src = "stuck"
+			if not Plunge.gripping(f):
+				var h := Sword.hold(f, f.pose)
+				Sword.turn_wrist(f, h[1], h[2])
+			spin(f)
+			return
+		"pinned":   # run through on someone's blade (Plunge.place puts the body where it's held)
+			Plunge.pinned_pose(f)
+			f.src = "pinned"
+			if f.wpn != "":
+				Sword.turn_wrist(f, NAN, 30.0)
+			return
+	var held := []   # holding a weapon: its stance for this target, and where the wrist turns it
+	if f.wpn != "":
+		held = Sword.hold(f, target)
+		target = held[0]
 	# inertial blend: on a change of source, the gap between the pose and the new target is kept as an offset that dies away
 	var src := source(f)
 	if src != f.src:
@@ -250,12 +270,30 @@ static func animate(f: Dictionary) -> void:
 		f.off[key] *= k
 		f.pose[key] = target[key] + f.off[key]
 	f.stretch += (1.0 - f.stretch) * (1.0 - exp(-14.0 * dt))
+	if not held.is_empty():
+		Sword.turn_wrist(f, held[1], held[2])
 	spin(f)
 
 
 ## an attack's body: keyed exactly through the wind-up and the strike, then eased back to the stance through the recovery
 static func animate_attack(f: Dictionary, base: Dictionary) -> void:
 	var mv: Dictionary = Moves.MOVES[f.move]
+	if f.wpn != "":
+		var held := Sword.hold(f, base)
+		_attack_body(f, mv, held[0])
+		if mv.get("grip", false) and Sword.key_pose(f, mv, float(f.mt)):   # a keyed swing sets the arms and the wrist itself
+			if mv.get("free_arm", false):   # the free arm out behind for balance
+				f.pose.ba1 = 1.05 - f.pose.tl
+				f.pose.ba2 = -0.45
+			return
+		Sword.turn_wrist(f, held[1], held[2])
+		if mv.get("two_hand_pose", false):   # both hands on the grip
+			Sword.off_hand(f.pose, Sword.arm_abs(f.pose) + f.sw, f.tw)
+		return
+	_attack_body(f, mv, base)
+
+
+static func _attack_body(f: Dictionary, mv: Dictionary, base: Dictionary) -> void:
 	var tracks: Dictionary = Moves.TRACKS[f.move]
 	var t: int = f.mt
 	if mv.get("crouch", false):

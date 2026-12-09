@@ -13,6 +13,7 @@ const Rig = preload("res://characters/rig.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
 const Ragdoll = preload("res://animations/ragdoll.gd")
 const State = preload("res://characters/fighter/state.gd")
+const Plunge = preload("res://weapons/sword/plunge.gd")
 
 const SAMPLE := 3.0   # px between test points along a hit capsule
 
@@ -29,7 +30,7 @@ static func can_be_hit(f: Dictionary) -> bool:
 static func resolve(sim: Dictionary) -> void:
 	var hits := []
 	for a in sim.fighters:
-		if a.hit.is_empty():
+		if a.hit.is_empty() or a.move == "":
 			continue
 		for b in sim.fighters:
 			if b.id == a.id or b.id in a.mhit or not can_be_hit(b):
@@ -59,6 +60,14 @@ static func hit_point(a: Dictionary, b: Dictionary):
 	return null
 
 
+## what a hit does to their damage: a fist move its own dmg; a weapon move a share of the weapon's damage (1 for a kill blow,
+## half for the rest, unless the move says: Ray's rule)
+static func damage_of(a: Dictionary, mv: Dictionary) -> float:
+	if mv.has("dmg"):
+		return float(mv.dmg)
+	return float(a.wpn_dmg) * float(mv.get("share", 1.0 if mv.get("kill", false) else 0.5))
+
+
 static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, move: String) -> void:
 	var mv: Dictionary = Moves.MOVES[move]
 	a.mhit.append(b.id)
@@ -79,6 +88,7 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		b.combo = 0
 		sim.events.append({ "type": "parried", "f": b.id, "by": a.id, "x": pt.x, "y": pt.y, "move": mv.name })
 		return
+	Plunge.clear(sim, b)   # a hit knocks anyone off a blade they're on, and makes anyone carrying someone let go
 	# contact soaks up the lunge, so you don't carry on through them (a slide kick slides on under them)
 	a.vx *= float(mv.get("keep", 0.7 if mv.air else 0.3))
 	var was_stunned: bool = b.st == "hitstun" or not b.ground
@@ -87,7 +97,13 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 	var kd: int = a.facing
 	if mv.get("two_sided", false):
 		kd = int(signf(b.x - a.x)) if b.x != a.x else a.facing
-	b.damage = minf(Ragdoll.MAX_DAMAGE, b.damage + mv.dmg)
+	var away := Vector2(kd, 0.0)   # radial: straight away from the attacker, centre to centre
+	if mv.get("radial", false) and a.R.has("centre") and b.R.has("centre"):
+		var d: Vector2 = (b.R.centre as Vector2) - (a.R.centre as Vector2)
+		away = d.normalized() if d.length() > 0.5 else Vector2(a.facing, 0.0)
+		kd = int(signf(away.x)) if absf(away.x) > 0.01 else a.facing
+	var dmg := damage_of(a, mv)
+	b.damage = minf(Ragdoll.MAX_DAMAGE, b.damage + dmg)
 	var kill: bool = mv.get("kill", false)
 	var launch := Vector2.ZERO
 	if kill:
@@ -105,13 +121,27 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		b.hurt_kind = 1 if mv.pop > 200.0 else (0 if pt.y < (b.R.chest as Transform2D).origin.y else 2)
 		b.knocked = true
 		b.facing = -kd   # turned to face the hit, so every reaction reads the right way round
-		b.vx = kd * mv.kb * (1.0 + 0.4 * (ls - 1.0))
+		var grow := 1.0 + 0.4 * (ls - 1.0)
+		if mv.get("keep_vx", false):   # no sideways push: they keep their own way
+			pass
+		else:
+			b.vx = kd * mv.kb * grow
 		if b.ground and mv.pop == 0.0 and mv.has("push"):   # on the floor: slid back a set distance, so a string never runs
-			b.vx = kd * sqrt(2.0 * T.KNOCK_FRICTION * float(mv.push) * (1.0 + 0.4 * (ls - 1.0)))   # you into them
+			b.vx = kd * sqrt(2.0 * T.KNOCK_FRICTION * float(mv.push) * grow)   # you into them
 		if mv.pop != 0.0:
-			b.vy = -mv.pop * (1.0 + 0.3 * (ls - 1.0))
+			b.vy = -mv.pop * (1.0 if mv.get("fixed_pop", false) else 1.0 + 0.3 * (ls - 1.0))
 			b.ground = false
+		if mv.get("radial", false):   # (on the floor, a push down into it goes along it instead)
+			var v: Vector2 = away * mv.kb * grow
+			if b.ground and v.y > 0.0:
+				v = Vector2(signf(v.x) if v.x != 0.0 else float(a.facing), 0.0) * v.length()
+			b.vx = v.x
+			b.vy = v.y
+			if v.y < 0.0:
+				b.ground = false
 		launch = Vector2(b.vx, b.vy)
+		if mv.get("impale", false):   # run through and carried down on the blade
+			Plunge.impale(sim, a, b)
 		if a.st == "attack":   # the hit is confirmed: a moment to chase it (Shift + direction), and an aerial holds you up
 			a.confirm = State.F_CONFIRM
 			if not a.ground and mv.air:
@@ -120,4 +150,4 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 				a.float_n = State.F_HIT_FLOAT
 				a.fastfall = false
 	sim.events.append({ "type": "hit", "f": b.id, "by": a.id, "x": pt.x, "y": pt.y, "move": move, "kill": kill,
-		"dmg": mv.dmg, "damage": b.damage, "combo": b.combo, "dir": kd, "launch": launch, "weight": int(mv.get("weight", 0)) })
+		"dmg": dmg, "damage": b.damage, "combo": b.combo, "dir": kd, "launch": launch, "weight": int(mv.get("weight", 0)) })

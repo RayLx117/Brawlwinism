@@ -1,0 +1,204 @@
+extends RefCounted
+## The sword: Ray's ink katana (reference/sword-ink.png, traced to reference/sword-trace.svg; sword.png is that trace baked
+## with its outline and pale fill). Sim side only: where it sits in the hand, its stances, the keyed swings, and the blade's
+## points for the hit test. fighter_view.gd draws it.
+##
+## Sword space: rig units of the forearm, drawn SCALE times bigger. The fist sits at FIST round the grip, the guard just past
+## it at y = GUARD, and the blade runs on along +y, curving a little, to TIP. The wrist turns it by f.sw (radians, against the
+## forearm); f.tw is which way the edge faces (1 as drawn, the edge leading a downward cut; -1 turned over, edge up; it
+## narrows to a sliver through 0 as it turns).
+##
+## Keyed swings (moves with "grip"): each key places the grip (arm: [its direction from the shoulder in the body frame,
+## 0 down, -pi/2 forward, +-pi up; its reach as a share of the full arm]), the blade's angle in the same frame (blade, or spin:
+## its turn from where it started), which way the edge faces (twist) and the body (tl hd dx and the legs). Values follow a
+## smooth curve through the keys (Hermite; zero speed at a stop, the start and the end); both arms are solved to the grip
+## every frame with the elbows bending the natural way, and the wrist turns the blade to its angle. Ported from the prototype
+## (index.html swordTrack / swordKeyPose), with its times in frames.
+
+const Rig = preload("res://characters/rig.gd")
+
+const FIST := Vector2(0, 19)       # the fist round the grip (sword space)
+const GUARD := 27.5                # the guard: where the blade starts
+const TIP := Vector2(8.14, 66.66)
+const GRIP2 := Vector2(1, 11.5)    # where the off hand holds the grip in a two-handed swing
+const SCALE := 1.7                 # drawn this much bigger than the trace
+const TEX_RECT := Rect2(-10, 8, 20, 60)   # the area sword.png covers (sword space)
+const REACH := Rig.LEN_UPPER_ARM + Rig.LEN_FOREARM + 5.75   # shoulder to fist, arm straight (rig units)
+
+## stances, in the body frame (fa1 / ba1 against the torso as usual; abs = the blade's angle in the body frame)
+const GUARD_HOLD := { "fa1": -0.55, "fa2": -1.05, "ba1": -0.42, "ba2": -1.0, "abs": -2.22 }   # both hands on the grip in front, blade up and out
+const TRAIL_HOLD := { "fa1": 0.95, "fa2": -0.05, "abs": 1.12 }   # running / dashing: one hand, arm swept back, blade trailing
+const AIR_ABS := -1.8              # in the air: one hand, the arm as it is, blade out forward and a little up
+const BODY_KEYS := ["tl", "hd", "dx", "sp", "fl1", "fl2", "bl1", "bl2", "ff", "bf"]
+
+
+## the sword's frame in the world, from the lead hand's bone
+static func frame(hand: Transform2D, w: float, tw := 1.0, fs := 1.0) -> Transform2D:
+	var k := (-1.0 if tw < 0.0 else 1.0) * maxf(0.12, absf(tw))
+	return hand * Transform2D(0.0, Rig.HAND_C) * Transform2D(w, Vector2.ZERO) \
+		* Transform2D(Vector2(SCALE * k, 0.0), Vector2(0.0, SCALE * fs), Vector2.ZERO) * Transform2D(0.0, -FIST)
+
+
+## the blade's centre line, guard (u 0) to tip (u 1), in sword space: straight, then curving out to the tip
+static func centre(u: float) -> Vector2:
+	var y := GUARD + (TIP.y - GUARD) * u
+	var c := maxf(0.0, (y - 42.0) / (TIP.y - 42.0))
+	return Vector2(1.8 + (TIP.x - 1.8) * c * c, y)
+
+
+## n points along the blade in the world, tip first (for the hit test)
+static func blade_pts(R: Dictionary, w: float, tw: float, n := 4) -> Array:
+	var m := frame(R.fa_hd, w, tw)
+	var out := []
+	for i in n:
+		out.append(m * centre(1.0 - float(i) / (n - 1)))
+	return out
+
+
+## the lead arm's direction in the body frame (what the blade lines up with when f.sw is 0)
+static func arm_abs(q: Dictionary) -> float:
+	return q.tl + q.hp + q.ab + q.ch + q.fa1 + q.fa2 + q.fa3
+
+
+## the lead fist from the shoulder (rig units, body frame: +x forward, +y down), from the pose
+static func fist_from_shoulder(q: Dictionary) -> Vector2:
+	var a1: float = q.tl + q.hp + q.ab + q.ch + q.fa1
+	var a2: float = a1 + q.fa2
+	return Vector2(-sin(a1), cos(a1)) * Rig.LEN_UPPER_ARM + Vector2(-sin(a2), cos(a2)) * (Rig.LEN_FOREARM + Rig.HAND_C.y)
+
+
+## solve the off arm so its fist holds the grip behind the lead hand (the blade at body-frame angle abs)
+static func off_hand(q: Dictionary, abs_a: float, tw: float) -> void:
+	var k := (-1.0 if tw < 0.0 else 1.0) * maxf(0.12, absf(tw))
+	var g := fist_from_shoulder(q) + Vector2((GRIP2.x - FIST.x) * SCALE * k, (GRIP2.y - FIST.y) * SCALE).rotated(abs_a)
+	var chest_a: float = q.tl + q.hp + q.ab + q.ch
+	var a := Rig.arm_ik(chest_a, g)
+	q.ba1 = a.x
+	q.ba2 = a.y
+	q.ba3 = 0.0
+
+
+# ---------------------------------------------------------------- keyed swings
+## at the start of a keyed swing: where it starts from (the pose, the grip, the blade), then the keys with any missing values
+## carried on from the key before. Kept in the sim (f.mgrip).
+static func track(f: Dictionary, mv: Dictionary) -> Array:
+	var q: Dictionary = f.pose
+	var k0: Dictionary = mv.keys[0]
+	var v := fist_from_shoulder(q)
+	var dir := atan2(-v.x, v.y)
+	var ext := v.length() / REACH
+	var bl: float = arm_abs(q) + f.sw
+	var from := { "f": 0.0, "stop": true, "twist": float(f.tw) }
+	from.arm = [dir + TAU * round((float(k0.arm[0]) - dir) / TAU), ext]
+	if k0.has("spin"):
+		from.blade = bl
+	elif int(mv.get("blade_dir", 1)) > 0:
+		from.blade = float(k0.blade) - fposmod(float(k0.blade) - bl, TAU)
+	else:
+		from.blade = float(k0.blade) + fposmod(bl - float(k0.blade), TAU)
+	for c in BODY_KEYS:
+		from[c] = float(q[c])
+	var tr := [from]
+	for k in mv.keys:
+		var p: Dictionary = tr[-1]
+		var n: Dictionary = k.duplicate()
+		if n.has("spin"):
+			n.blade = float(from.blade) + float(n.spin)
+		for c in BODY_KEYS + ["twist"]:
+			if not n.has(c):
+				n[c] = p[c]
+		tr.append(n)
+	return tr
+
+
+## the pose at frame t of a keyed swing: sets the body, solves the lead arm to the grip (and the off arm, two-handed), and the
+## wrist's turn. Returns false once past the last key (the recovery takes over).
+static func key_pose(f: Dictionary, mv: Dictionary, t: float) -> bool:
+	var tr: Array = f.mgrip
+	if tr.is_empty() or t > float(tr[-1].f):
+		return false
+	var i := 0
+	while i < tr.size() - 2 and t >= float(tr[i + 1].f):
+		i += 1
+	var a: Dictionary = tr[i]
+	var b: Dictionary = tr[i + 1]
+	var h: float = float(b.f) - float(a.f)
+	var u := clampf((t - float(a.f)) / maxf(0.001, h), 0.0, 1.0)
+	var q: Dictionary = f.pose
+	for c in BODY_KEYS:
+		q[c] = _herm(tr, i, u, h, func(k): return float(k[c]))
+	var dir := _herm(tr, i, u, h, func(k): return float(k.arm[0]))
+	var ext := _herm(tr, i, u, h, func(k): return float(k.arm[1]))
+	var blade := _herm(tr, i, u, h, func(k): return float(k.blade))
+	f.tw = clampf(_herm(tr, i, u, h, func(k): return float(k.twist)), -1.0, 1.0)
+	q.ch = 0.0
+	q.ab = 0.0
+	q.hp = 0.0
+	q.fa3 = 0.0
+	var chest_a: float = q.tl
+	var arm := Rig.arm_ik_dir(chest_a, dir, ext)
+	q.fa1 = arm.x
+	q.fa2 = arm.y
+	f.sw = blade - arm_abs(q)
+	if mv.get("two_hand", false):
+		off_hand(q, blade, f.tw)
+	return true
+
+
+static func _herm(tr: Array, i: int, u: float, h: float, get: Callable) -> float:
+	var u2 := u * u
+	var u3 := u2 * u
+	return (2.0 * u3 - 3.0 * u2 + 1.0) * get.call(tr[i]) + (u3 - 2.0 * u2 + u) * h * _tan(tr, i, get) \
+		+ (-2.0 * u3 + 3.0 * u2) * get.call(tr[i + 1]) + (u3 - u2) * h * _tan(tr, i + 1, get)
+
+
+static func _tan(tr: Array, j: int, get: Callable) -> float:
+	if j == 0 or j == tr.size() - 1 or tr[j].get("stop", false):
+		return 0.0
+	return (get.call(tr[j + 1]) - get.call(tr[j - 1])) / (float(tr[j + 1].f) - float(tr[j - 1].f))
+
+
+# ---------------------------------------------------------------- holding it
+## the arms' stance for a pose target while holding the sword (not in a keyed swing), and the angle the wrist turns the blade
+## toward: [target, blade angle (body frame) or NAN to line it up with the forearm, rate per second]
+static func hold(f: Dictionary, target: Dictionary) -> Array:
+	var st: String = f.st
+	if st in ["hitstun", "parried", "parry", "parrylock", "ragdoll", "pinned"] or f.wall_slide:
+		return [target, NAN, 30.0]
+	if st == "attack":
+		var mv: Dictionary = preload("res://weapons/fists/moves.gd").MOVES[f.move]
+		if mv.has("blade_abs"):
+			return [target, float(mv.blade_abs), 90.0]
+		if mv.has("grip"):   # past its keys: back into the guard (or the air stance)
+			if not f.ground:
+				return [target, AIR_ABS, 11.0]
+			var g := target.duplicate()
+			g.fa1 = GUARD_HOLD.fa1
+			g.fa2 = GUARD_HOLD.fa2
+			return [g, GUARD_HOLD.abs, 11.0]
+		return [target, NAN, 30.0]
+	var run: bool = f.ground and (st == "dash" or st == "slide" or (f.gait_s > 0.55 and absf(f.vx) > 220.0))
+	if not f.ground and st != "dash":
+		return [target, AIR_ABS, 14.0]
+	var t := target.duplicate()
+	if run:
+		t.fa1 = TRAIL_HOLD.fa1 + 0.06 * sin(f.run)
+		t.fa2 = TRAIL_HOLD.fa2
+		t.fa3 = 0.0
+		return [t, TRAIL_HOLD.abs, 12.0]
+	var sway := 0.04 * sin(f.time * 0.1 - 0.75)
+	t.fa1 = GUARD_HOLD.fa1 + sway
+	t.fa2 = GUARD_HOLD.fa2
+	t.ba1 = GUARD_HOLD.ba1 + sway
+	t.ba2 = GUARD_HOLD.ba2
+	t.fa3 = 0.0
+	t.ba3 = 0.0
+	return [t, GUARD_HOLD.abs, 16.0]
+
+
+## the wrist easing the blade toward its stance angle (after the pose is set for the frame)
+static func turn_wrist(f: Dictionary, abs_a: float, rate: float) -> void:
+	var w := 0.0 if is_nan(abs_a) else abs_a - arm_abs(f.pose)
+	var k := 1.0 - exp(-rate / 60.0)
+	f.sw += wrapf(w - f.sw, -PI, PI) * k
+	f.tw += (1.0 - f.tw) * (1.0 - exp(-16.0 / 60.0))

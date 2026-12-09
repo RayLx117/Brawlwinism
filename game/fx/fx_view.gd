@@ -10,6 +10,7 @@ extends Node2D
 
 const Rig = preload("res://characters/rig.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
+const Sword = preload("res://weapons/sword/sword.gd")
 const Attack = preload("res://characters/fighter/attack.gd")
 const Stage = preload("res://stages/stage.gd")
 const Ink = preload("res://art/ink.gd")
@@ -52,6 +53,18 @@ func on_frame(events: Array) -> void:
 				_impact(e)
 			"parried":
 				_parry(e)
+			"planted":   # the plunge stab's point driven into the floor: grit and ink thrown up, the view jolts down
+				_spray(e.at + Vector2(0, -2), -PI / 2.0, 1.1, 14, 180.0, 520.0, 2.6)
+				if camera != null:
+					camera.kick(Vector2.DOWN, 6.0)
+			"tug":
+				var f = _fighter(e.f)
+				if f != null:
+					_spray(Vector2(f.stuck_x, f.stuck_y - 2.0), -PI / 2.0, 0.8, 4, 90.0, 220.0, 1.6)
+			"unplanted":   # wrenched out
+				_spray(e.at + Vector2(0, -2), -PI / 2.0, 0.9, 8, 140.0, 380.0, 2.0)
+				if camera != null:
+					camera.kick(Vector2.UP, 2.5)
 	for f in sim.fighters:
 		_track(f)
 
@@ -68,7 +81,7 @@ func _track(f: Dictionary) -> void:
 		if live:
 			var tips := []
 			for hb in mv.hitbox:
-				tips.append(Attack.limb_chain(f.R, hb[0], 1)[0])
+				tips.append(_tip(f, hb[0]))
 			tr.pts.append(tips)
 			if tr.pts.size() > TRAIL_LEN:
 				tr.pts.pop_front()
@@ -77,12 +90,19 @@ func _track(f: Dictionary) -> void:
 		if mv.get("tele", false) and t < mv.startup - 2 and t % 2 == 0:   # the telegraph: ink drawn in onto the limb
 			for i in 3:
 				var a := _rng.randf() * TAU
-				var tip: Vector2 = Attack.limb_chain(f.R, mv.hitbox[0][0], 1)[0]
+				var tip: Vector2 = _tip(f, mv.hitbox[0][0])
 				_motes.append({ "from": tip + Vector2.from_angle(a) * _rng.randf_range(26.0, 44.0), "id": f.id,
 					"limb": mv.hitbox[0][0], "t": 0.0, "life": _rng.randf_range(0.14, 0.22), "r": _rng.randf_range(1.0, 2.0) })
 	elif not tr.is_empty():
 		if tr.dry < 0.0:
 			tr.dry = 0.0
+
+
+## the striking end of a hitbox limb (a sword's point for "blade")
+static func _tip(f: Dictionary, limb: String) -> Vector2:
+	if limb == "blade":
+		return Sword.blade_pts(f.R, f.sw, f.tw, 2)[0]
+	return Attack.limb_chain(f.R, limb, 1)[0]
 
 
 static func _weight(mv: Dictionary) -> int:
@@ -117,6 +137,17 @@ func _impact(e: Dictionary) -> void:
 		_drops.append({ "p": p, "v": v, "r": _rng.randf_range(1.0, 2.0 + 0.6 * w), "t": 0.0, "floor": floor_y, "splat": -1.0 })
 	if camera != null:
 		camera.kick(dir, KICK[w])
+
+
+## ink and grit thrown from p: n drops round the angle a (+- spread), at vmin..vmax px/s, up to rmax px across
+func _spray(p: Vector2, a: float, spread: float, n: int, vmin: float, vmax: float, rmax: float) -> void:
+	var floor_y := Stage.floor_below(map, p.x, p.y) if not map.is_empty() else INF
+	for i in n:
+		if _drops.size() >= MAX_DROPS:
+			_drops.pop_front()
+		var v := Vector2.from_angle(a + _rng.randf_range(-spread, spread)) * _rng.randf_range(vmin, vmax)
+		_drops.append({ "p": p + Vector2(_rng.randf_range(-8.0, 8.0), 0.0), "v": v, "r": _rng.randf_range(0.9, rmax), "t": 0.0,
+			"floor": floor_y, "splat": -1.0 })
 
 
 func _parry(e: Dictionary) -> void:
@@ -169,7 +200,7 @@ func _draw() -> void:
 		var f = _fighter(m.id)
 		if f == null or f.R.is_empty():
 			continue
-		var tip: Vector2 = Attack.limb_chain(f.R, m.limb, 1)[0]
+		var tip: Vector2 = _tip(f, m.limb)
 		var u: float = m.t / m.life
 		var p: Vector2 = m.from.lerp(tip, u * u)
 		var q: Vector2 = m.from.lerp(tip, minf(1.0, u * u + 0.18))

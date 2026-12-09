@@ -41,6 +41,8 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 			f.vx = toward(f.vx, 0.0, T.KNOCK_FRICTION * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt) + f.steer * T.KNOCK_STEER * dt
 		"land":
 			f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)
+		"stuck":
+			pass   # (set by the pull-out: weapons/sword/plunge.gd)
 		"attack":
 			var mv: Dictionary = Moves.MOVES[f.move]
 			if f.ground:
@@ -246,7 +248,10 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 	match f.st:
 		"attack":
 			var mv: Dictionary = Moves.MOVES[f.move]
-			if mv.air:   # landing cuts an aerial short, with a little landing lag
+			if mv.has("plunge") and f.mt >= mv.startup and f.mt < mv.startup + mv.active \
+					and preload("res://weapons/sword/plunge.gd").land(sim, f, floor_y):
+				pass   # the plunge stab: stuck in the floor
+			elif mv.air:   # landing cuts an aerial short, with a little landing lag
 				State.set_state(f, "land")
 				f.land_t = int(mv.get("land", 4))
 		"airdash":
