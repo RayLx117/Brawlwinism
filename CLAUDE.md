@@ -29,7 +29,7 @@ continue with <step description>?"
 - ✅ Main and test branches, each with its own .exe.
 - ✅ Core game ported to Godot (movement and a fight running).
 - ✅ Rig the character (more joints, same art style; v2.5 approved 2026-12-09).
-- Dynamic camera with hidden camera edges (before the movement overhaul, Ray's call).
+- ✅ Dynamic camera with hidden camera edges and off-screen bubbles (2026-12-09).
 - Overhaul everything, one section at a time, each approved before the next: ground movement, air, dashes, hit feel (jab and
   cross first), the other fist moves, effects, sounds, HUD, stage polish, pause menu (`docs/progress-log.md`).
 
@@ -102,6 +102,7 @@ netcode/
 ui/
   controls.gd                keyboard, mouse and controller into input packets
   hud_view.gd                everything fixed on the screen (the stage name; portraits later)
+  offscreen_view.gd          the off-screen bubbles (a small live copy of a fighter out of view)
 art/
   ink.gd / textures.gd       ink colours, brush paths, polygon fill; stain and dry-brush textures
 audio/  fonts/               recorded sounds (with CREDITS.md); Gelasio fonts

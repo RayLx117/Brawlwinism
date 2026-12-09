@@ -17,6 +17,9 @@ test build to Ray's auto-updating .exe.
 When Ray asks to continue (or "what's left?"), work down this list. Tick items off here as they land, and keep the
 "Rules the code follows" below.
 
+**Since 2026-12-09 the overhaul order in `docs/progress-log.md` comes first** (camera done; then ground movement, air, dashes,
+hit feel, ...); the list below is the older backlog it draws from.
+
 1. **Check the latest build.** `gh run list --repo RayLx117/Brawlwinism --branch test --limit 3`. The first pushes of the core
    (commit eb17188 and the handoff commit after it) are also the first test of the fixed old-pack cleanup in
    `.github/workflows/build.yml`. If a run failed: `gh run view <id> --log-failed`.
@@ -137,6 +140,11 @@ Everywhere:
 - GL Compatibility has no 2D MSAA: antialias with thin AA polylines along edges (`Ink.fill` does).
 - Sample the dry-brush texture without mipmaps (a CanvasTexture with `TEXTURE_FILTER_LINEAR`), or the bristles blur to grey.
 - In the build workflow, don't end a step on a `grep` that may match nothing: with pipefail it fails the build.
+- Lines thinner than a pixel drawn as rects (the graph grid) come out heavier or lighter depending on where they land on the
+  pixel grid, so they flicker as the camera pans and zooms. Draw them from a mipmapped texture (stage_view.gd's grid) or as
+  antialiased lines.
+- The camera moves `world` (main.gd `_look`); anything fixed on the screen goes on the HUD CanvasLayer (`ui/`). Frame-sheet
+  tools set `camera.fixed` so their crop boxes stay put.
 
 ## Updates (launcher + CI)
 

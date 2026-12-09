@@ -92,7 +92,7 @@ func _draw() -> void:
 			_contact_shadow(f)
 	for f in sim.fighters:
 		if _drawn.has(f.id):
-			_draw_fighter(f)
+			draw_fighter(self, f)
 	if show_boxes:
 		for f in sim.fighters:
 			if f.st != "dead":
@@ -131,7 +131,11 @@ func _contact_shadow(f: Dictionary) -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-func _draw_fighter(f: Dictionary) -> void:
+## draw fighter f as drawn this frame onto ci (this node, or the off-screen bubble), through the extra transform xf; k = how big
+## that transform makes it (keeps the lit edge and the shading in proportion on a small copy)
+func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k := 1.0) -> void:
+	if not _drawn.has(f.id):
+		return
 	var B: Dictionary = _drawn[f.id][0]
 	var st: Array = _stain[f.id % _stain.size()]
 	var mv: Dictionary = Moves.MOVES.get(f.move, {}) if f.st == "attack" else {}
@@ -159,28 +163,29 @@ func _draw_fighter(f: Dictionary) -> void:
 	if cross_front:
 		order.append_array([["ba_up", "upper_arm", false], ["ba_lo", "forearm", false], ["ba_hd", "hand", false]])
 	order.append_array([["fa_up", "upper_arm", false], ["fa_lo", "forearm", false], ["fa_hd", "hand", false]])
-	_goo[f.id].draw(self, B, _drawn[f.id][1], ink)   # the liquid-ink border, under the parts
+	_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf)   # the liquid-ink border, under the parts
 	for o in order:
 		var tex: Texture2D = st[1] if o[1] == "head" else st[0]
-		_draw_part(Rig.PARTS[o[1]], o[1], B[o[0]], o[2], tex, ink, wash)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+		_draw_part(ci, Rig.PARTS[o[1]], o[1], xf * B[o[0]], o[2], tex, ink, wash, k)
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## fill nudged toward the light over the brush outline (so the outline reads thick on the shadow side, thin on the lit side),
 ## then dry-brush shading on the side away from the light with a solid ink core hugging that edge
-func _draw_part(part: Dictionary, part_id: String, m: Transform2D, back: bool, tex: Texture2D, ink: Color, wash: float) -> void:
-	draw_set_transform_matrix(m)
+func _draw_part(ci: CanvasItem, part: Dictionary, part_id: String, m: Transform2D, back: bool, tex: Texture2D, ink: Color,
+		wash: float, k := 1.0) -> void:
+	ci.draw_set_transform_matrix(m)
 	var inv := m.affine_inverse()
-	var o := inv.basis_xform(LIGHT)
-	var h := inv.basis_xform(Vector2(-part.shade * 0.8, -part.shade) * S)
+	var o := inv.basis_xform(LIGHT * k)
+	var h := inv.basis_xform(Vector2(-part.shade * 0.8, -part.shade) * S * k)
 	for sp in part.ink:
 		var pts: PackedVector2Array = sp[0]
 		if sp[1]:
 			pts = pts.duplicate()
 			pts.append(pts[0])
-		draw_polyline(pts, ink, STROKE, true)
+		ci.draw_polyline(pts, ink, STROKE, true)
 		for p in [pts[0], pts[pts.size() - 1]]:   # round caps
-			draw_circle(p, STROKE * 0.5, ink)
+			ci.draw_circle(p, STROKE * 0.5, ink)
 	var fill: PackedVector2Array = part.fill
 	var lit := PackedVector2Array()
 	var uvs := PackedVector2Array()
@@ -188,28 +193,28 @@ func _draw_part(part: Dictionary, part_id: String, m: Transform2D, back: bool, t
 		lit.append(p + o)
 		uvs.append((p + o) / TILE)
 	var tint := BACK_TINT if back else Color.WHITE
-	draw_colored_polygon(lit, tint, uvs, tex)
+	ci.draw_colored_polygon(lit, tint, uvs, tex)
 	var shade_band := Geometry2D.clip_polygons(lit, _shift(lit, h))
 	var core_band := Geometry2D.clip_polygons(lit, _shift(lit, h * 0.32))
 	var turn := -deg_to_rad(BRUSH_ANGLE.get(part_id, 90.0))   # the bristles run the same way through the part as it moves
 	# (a shape minus a shifted copy of itself never has holes, so every piece is filled; the pieces' winding says nothing)
 	for piece in shade_band:
-		draw_colored_polygon(piece, Color(ink, WASH))
+		ci.draw_colored_polygon(piece, Color(ink, WASH))
 		var buv := PackedVector2Array()
 		for p in piece:
 			buv.append((p - o).rotated(turn) / BRUSH_TILE)
-		draw_colored_polygon(piece, ink, buv, _brush)
+		ci.draw_colored_polygon(piece, ink, buv, _brush)
 	for piece in core_band:
-		draw_colored_polygon(piece, ink)
+		ci.draw_colored_polygon(piece, ink)
 	for d in part.deco:
-		draw_colored_polygon(d, ink)
+		ci.draw_colored_polygon(d, ink)
 	for t in part.thin:
-		draw_polyline(t, ink, part.thin_w, true)
+		ci.draw_polyline(t, ink, part.thin_w, true)
 	for b in part.bristle:
-		_bristle(b, ink)
+		_bristle(ci, b, ink)
 	if wash > 0.0:
 		var w := lit.duplicate()
-		draw_colored_polygon(w, Color(1, 1, 1, wash))
+		ci.draw_colored_polygon(w, Color(1, 1, 1, wash))
 
 
 ## one dry-brush shading stroke: a few fine hairs side by side, each a little shorter than the last, so the tail splinters
@@ -218,7 +223,7 @@ const HAIRS := [   # [side offset, start cut, tail cut, width] in rig units
 	[-1.35, 0.1, 0.0, 0.34], [-0.7, 0.0, 0.18, 0.3], [0.0, 0.05, 0.02, 0.36], [0.7, 0.0, 0.3, 0.28], [1.35, 0.15, 0.5, 0.24]]
 
 
-func _bristle(pts: PackedVector2Array, ink: Color) -> void:
+func _bristle(ci: CanvasItem, pts: PackedVector2Array, ink: Color) -> void:
 	var a := pts[0]
 	var b := pts[pts.size() - 1]
 	var d := b - a
@@ -226,7 +231,7 @@ func _bristle(pts: PackedVector2Array, ink: Color) -> void:
 	var c := Color(ink, 0.85)
 	for h in HAIRS:
 		var o: Vector2 = n * float(h[0])
-		draw_line(a.lerp(b, float(h[1])) + o * 0.6, a.lerp(b, 1.0 - float(h[2])) + o, c, float(h[3]), true)
+		ci.draw_line(a.lerp(b, float(h[1])) + o * 0.6, a.lerp(b, 1.0 - float(h[2])) + o, c, float(h[3]), true)
 
 
 static func _shift(poly: PackedVector2Array, d: Vector2) -> PackedVector2Array:

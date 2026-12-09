@@ -44,8 +44,19 @@ Ray wants an inky brush-stroke look. Everything should read as ink and watercolo
 - The background is graph-paper: a fine blue-grey grid, bolder every fifth line, lined up with the floor and wall. There is a soft vignette.
 - The floor runs from an open edge at x 150, where a dry-brush lip splinters off, to a wall at x 1180 that goes up off-screen.
 - The solid ground is one L-shaped cut-away mass with diagonal cross-hatching and ink pooled along the faces. Bold ink lines mark every surface you can stand on or hit.
-- The stage name "Practice" is stencilled top-left in italic serif with a brush underline.
-- The game space is 1280x720, scaled to fit at 16:9.
+- The stage name "Practice" is stencilled top-left of the screen in italic serif with a brush underline.
+- The screen shows 1280x720 of the game at zoom 1, scaled to fit at 16:9; the dynamic camera zooms 0.89 to 1.2 on Practice.
+
+## Camera and off-screen bubbles
+
+- **The camera** is dynamic and smooth (Brawlhalla-like): it frames the fighters, zooms in to 1.2 at most (on a small stage it
+  barely moves) and never shows past the stage's hidden camera edge. Every stage is built with that edge and art covering
+  it, with the knock-out lines beyond it (the stage rule in CLAUDE.md).
+- **Off-screen bubbles:** a fighter out of view shows in a bubble at the screen edge: a paper disc washed in their colour
+  holding a live small copy of them, ringed by one hand-brushed stroke (an ensō: heavy on the shadow side, a gap up-left, the
+  tail splintering into bristle hairs) with a brush flick pointing at them. It shrinks the further out they are and its ink
+  runs red near the knock-out line. It pops in and out quickly with a slight overshoot.
+- The stage name sits fixed in the top-left corner of the screen; the vignette is fixed on the screen too.
 
 ## Rejected or removed (don't bring back)
 

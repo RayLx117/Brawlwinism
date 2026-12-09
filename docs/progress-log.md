@@ -34,7 +34,14 @@ What's done and what's next, newest first. Details and file references for each 
       fixed view (`camera.fixed`). tests/test_camera.gd: a 2400-frame random fight at 60 and 144 Hz never shows past the edge,
       keeps the zoom in range, and never accelerates more than 4000 px/s² (measured 2800; a snap would be tens of thousands);
       framing close / far; a teleport turns the camera smoothly.
-- Was: WAITING for Ray's okay on the camera plan. Steps: 1. map data (camera edge, knock-out lines measured from it, a test
+- [x] Camera 3: off-screen bubbles (ui/offscreen_view.gd on the HUD layer). A fighter whose body is out of view shows in a
+      bubble at the screen edge: paper disc washed in their colour, a live small copy of them (fighter_view.draw_fighter now
+      draws onto any canvas through an extra transform; clipped to the disc), a hand-brushed ensō ring and a brush flick
+      pointing at them; it shrinks toward the knock-out line and its ink runs red near it; pops in and out (0.14 s).
+- [x] Camera 4: test_camera also launches a fighter with a real kill blow (zooms out within 1/3 s, smooth); clip for Ray
+      (walk apart and back, double jump, a recovery from off the screen, a launch to a KO and the respawn).
+- Next: WAITING for Ray to try the camera in the test .exe. Then section 1, step 1: the fighting stance (remind Ray to
+  /clear first). Steps: 1. map data (camera edge, knock-out lines measured from it, a test
   that every map has them) and the stage drawn over the whole camera edge; 2. the smooth camera; 3. off-screen bubbles;
   4. tests (never past the edge, never past 1.2, no jerks) and a clip, then the test .exe.
 

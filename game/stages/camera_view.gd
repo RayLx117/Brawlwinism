@@ -22,7 +22,7 @@ const PAD_X := 330.0         # room kept left and right of the outermost fighter
 const PAD_UP := 170.0        # room kept above the highest fighter's middle (a full jump on Practice doesn't move the camera)
 const PAD_DOWN := 170.0      # room kept below the lowest fighter's middle
 const FEET_AT := 0.7         # at rest the lowest fighter's feet sit this far down the screen (0 = top, 1 = bottom)
-const SOFT := 0.08           # s: targets are softened this much first (no sudden starts)
+const SOFT := 0.1            # s: targets are softened this much first (no sudden starts)
 const PAN_X_TIME := 0.3      # s: how long the camera takes to settle sideways...
 const PAN_Y_TIME := 0.45     # ...and up and down (a little calmer: jumps come and go)
 const ZOOM_OUT_TIME := 0.25  # s: zooming out (fighters split up, someone launched): quick

@@ -157,9 +157,10 @@ func update(B: Dictionary, pos: Vector2, vel: Vector2, face: int, dt: float) -> 
 	ready = true
 
 
-## draw the border (call before the parts). B: the bones as drawn, pos: the fighter's position as drawn
-func draw(ci: CanvasItem, B: Dictionary, pos: Vector2, col: Color) -> void:
-	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+## draw the border (call before the parts). B: the bones as drawn, pos: the fighter's position as drawn, xf: an extra transform
+## (a small copy in the off-screen bubble)
+func draw(ci: CanvasItem, B: Dictionary, pos: Vector2, col: Color, xf := Transform2D.IDENTITY) -> void:
+	ci.draw_set_transform_matrix(xf)
 	var low := Vector2(LOW, LOW) * S
 	if ready:
 		for idx in INST.size():

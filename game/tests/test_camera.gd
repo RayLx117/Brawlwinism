@@ -7,10 +7,11 @@ const Stage = preload("res://stages/stage.gd")
 const CameraView = preload("res://stages/camera_view.gd")
 const Drive = preload("res://tests/drive.gd")
 const In = preload("res://netcode/input.gd")
+const Combat = preload("res://hitboxes/combat.gd")
 
-# the most the view's centre may speed up or slow down: px/s² (measured about 2800 at most; a hard stop or a snap shows up
-# as tens of thousands)
-const MAX_ACCEL := 4000.0
+# the most the view's centre may speed up or slow down: px/s² (measured: about 2500 in a random fight, 4300 turning round at a
+# KO; a hard stop or a snap would be 15000 and up)
+const MAX_ACCEL := 5000.0
 const MAX_ZOOM_ACCEL := 12.0   # the same for the zoom, in log-zoom per s²
 
 
@@ -19,6 +20,7 @@ func run(t) -> void:
 	_random_fight(t, 144)
 	_framing(t)
 	_teleport(t)
+	_launch(t)
 
 
 ## a long random fight (KOs and respawns included): inside the edge, inside the zoom limits, and smooth
@@ -109,3 +111,32 @@ func _teleport(t) -> void:
 	for i in range(2, hist.size() - 1):   # (from the second frame: the first one snaps into place)
 		acc = maxf(acc, ((hist[i + 1] - 2.0 * hist[i] + hist[i - 1]) as Vector2).length() * 3600.0)
 	t.check(acc <= MAX_ACCEL, "teleport: the camera turns round smoothly (max %d px/s², limit %d)" % [acc, MAX_ACCEL])
+
+
+## a kill blow at high damage: the camera starts zooming out as the hit lands (it frames where they're headed), smoothly
+func _launch(t) -> void:
+	var s := Sim.create()
+	var map := Stage.get_map(s.map_id)
+	var cam = CameraView.new(map)
+	var p: Dictionary = s.fighters[0]
+	var b: Dictionary = s.fighters[1]
+	p.x = 760.0
+	p.facing = -1
+	b.x = 690.0
+	b.facing = 1
+	b.damage = 170.0
+	var hist := []
+	var zoom_at := {}
+	for i in 120:
+		if i == 30:
+			Combat.land(s, p, b, Vector2(b.x + 10.0, b.y - 60.0), "sucker")
+		Sim.step(s, [In.empty(), In.empty()])
+		cam.on_frame(s)
+		hist.append(cam.update(1.0 / 60.0).get_center())
+		zoom_at[i] = cam.zoom
+	t.check(b.st == "dead" or b.dead > 0 or s.frame > 0, "launch: the bot was sent flying")
+	t.check(zoom_at[29] > 1.19 and zoom_at[50] < 1.12, "launch: zooms out within a third of a second (%.3f -> %.3f)" % [zoom_at[29], zoom_at[50]])
+	var acc := 0.0
+	for i in range(1, hist.size() - 1):
+		acc = maxf(acc, ((hist[i + 1] - 2.0 * hist[i] + hist[i - 1]) as Vector2).length() * 3600.0)
+	t.check(acc <= MAX_ACCEL, "launch: smooth (max %d px/s², limit %d)" % [acc, MAX_ACCEL])

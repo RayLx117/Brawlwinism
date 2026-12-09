@@ -12,6 +12,7 @@ const StageView = preload("res://stages/stage_view.gd")
 const FighterView = preload("res://characters/fighter/fighter_view.gd")
 const HudView = preload("res://ui/hud_view.gd")
 const CameraView = preload("res://stages/camera_view.gd")
+const OffscreenView = preload("res://ui/offscreen_view.gd")
 const Stage = preload("res://stages/stage.gd")
 
 const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch the game slows rather than jumping)
@@ -57,6 +58,12 @@ func _ready() -> void:
 	var hud_view := HudView.new()
 	hud_view.map_id = sim.map_id
 	hud.add_child(hud_view)
+	var offscreen := OffscreenView.new()
+	offscreen.sim = sim
+	offscreen.camera = camera
+	offscreen.fighter_view = fighter_view
+	offscreen.map = Stage.get_map(sim.map_id)
+	hud.add_child(offscreen)
 
 
 func _process(delta: float) -> void:
