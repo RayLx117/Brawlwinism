@@ -35,6 +35,14 @@ var ready := false
 var t := 0.0
 var inv_k := 0.0          # the can't-be-hit shimmer's strength (0..1): fades in fast, out faster
 var _pieces := []         # the border as last drawn (for the shimmer)
+# drips (prototype dripsUpdate): beads swell on the liquid's underside and let go, beads slip off the crest, ink flings off
+# the leading side at speed; drops fall and splat into motes on the floor. The view's own randomness.
+var forming := []         # swelling beads: { idx, i, t, dur, amp }
+var drops := []           # falling: { p, v, r, red }
+var motes := []           # splats: { p, v, life, max, r, red }
+var _clock := 1.0
+var _fling := 0.0
+var _rng := RandomNumberGenerator.new()
 
 
 ## a part's silhouette resampled every 1.8 rig units at most, with softened normals (so the liquid swells like a fluid rather
@@ -147,6 +155,13 @@ func update(B: Dictionary, pos: Vector2, vel: Vector2, face: int, dt: float) -> 
 					cr = 0.5 * w * w + 4.5 * pow(w, 18.0) * (1.0 + 0.16 * sin(3.1 * t)) + 0.7 * w * w * sin(0.8 * a - 4.4 * t)
 			var rl := 0.6 * sin(g.k1 * a - 1.9 * t + sd * 1.7) + 0.3 * sin(g.k2 * a + 1.4 * t + sd)
 			var target := p + u * (LIQ + rl + drag + cr) * S + low + Vector2(back * cr * 0.8, -cr * 0.1) * S - pos
+			for fm in forming:   # a bead swelling here
+				if fm.idx == idx:
+					var d := absf(a - arc[fm.i])
+					d = minf(d, g.perim - d)
+					if d < 5.0:
+						var uu := minf(1.0, fm.t / fm.dur)
+						target += u * fm.amp * uu * uu * exp(-d * d / 4.2) * S
 			if not ready:
 				out[i] = target
 			else:
@@ -241,3 +256,128 @@ func shimmer(ci: CanvasItem, pos: Vector2) -> void:
 		var th := sz * 0.2
 		ci.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -sz), p + Vector2(th, -th), p + Vector2(sz, 0), p + Vector2(th, th),
 			p + Vector2(0, sz), p + Vector2(-th, th), p + Vector2(-sz, 0), p + Vector2(-th, -th)]), Color(1, 1, 1, 0.95 * a))
+
+
+## the drips, once per drawn frame (after update). B, pos, vel as for update; map: the stage (drops splat on its floors);
+## red: the damage share (red goo drips too, more as it builds)
+func drips(B: Dictionary, pos: Vector2, vel: Vector2, dt: float, map: Dictionary, red: float) -> void:
+	if not ready:
+		return
+	var Stage = load("res://stages/stage.gd")
+	_clock -= dt
+	if _clock <= 0.0:
+		_clock = _rng.randf_range(0.8, 2.3)
+		if _rng.randf() < 0.3:
+			_shed_crest(pos, vel, red)
+		elif forming.size() < 2:
+			_start_drip(B)
+	for k in range(forming.size() - 1, -1, -1):
+		var fm: Dictionary = forming[k]
+		fm.t += dt
+		if fm.t >= fm.dur:   # let go: the bead falls and the liquid snaps back
+			forming.remove_at(k)
+			var r: PackedVector2Array = liq[fm.idx]
+			_drop(r[fm.i] + pos + Vector2(0, 0.6 * S), Vector2(vel.x * 0.5 + _rng.randf_range(-8, 8), vel.y * 0.3 + 30), 1.1 + fm.amp * 0.17, red)
+	var sl := slosh.length()
+	if sl > 1.4:
+		_fling += dt * (sl - 1.4) * 0.6
+		while _fling > 1.0:
+			_fling -= 1.0
+			_fling_drop(B, pos, vel, red)
+	for k in range(drops.size() - 1, -1, -1):
+		var d: Dictionary = drops[k]
+		var y0: float = d.p.y
+		d.v.y += 1500.0 * dt
+		d.v.x *= pow(0.5, dt)
+		d.p += d.v * dt
+		var fy: float = Stage.landing(map, d.p.x, y0, d.p.y)
+		if not is_nan(fy):
+			for q in 2:
+				motes.append({ "p": Vector2(d.p.x, fy - 2), "v": Vector2(_rng.randf_range(-45, 45), -60 - _rng.randf() * 70),
+					"life": 0.0, "max": _rng.randf_range(0.22, 0.37), "r": _rng.randf_range(0.5, 1.0), "red": d.red })
+			drops.remove_at(k)
+		elif d.p.y > pos.y + 900.0:
+			drops.remove_at(k)
+	for k in range(motes.size() - 1, -1, -1):
+		var m: Dictionary = motes[k]
+		m.life += dt
+		m.v.y += 900.0 * dt
+		m.p += m.v * dt
+		if m.life >= m.max:
+			motes.remove_at(k)
+
+
+func _drop(p: Vector2, v: Vector2, r: float, red: float) -> void:
+	if drops.size() < 40:
+		drops.append({ "p": p, "v": v, "r": r, "red": _rng.randf() < red * red })
+
+
+## a bead starts swelling on the underside of a random body part (where the liquid faces down)
+func _start_drip(B: Dictionary) -> void:
+	var idx := _rng.randi() % INST.size()
+	if INST[idx][1] == "hand":
+		return
+	for fm in forming:
+		if fm.idx == idx:
+			return
+	var m: Transform2D = B[INST[idx][0]]
+	var g := ring(INST[idx][1])
+	var c := []
+	for i in g.n:
+		if m.basis_xform(g.soft[i]).normalized().y > 0.62:
+			c.append(i)
+	if c.is_empty():
+		return
+	forming.append({ "idx": idx, "i": c[_rng.randi() % c.size()], "t": 0.0, "dur": _rng.randf_range(0.5, 0.85),
+		"amp": _rng.randf_range(3.2, 5.0) })
+
+
+## a bead slips off the tip of the head's crest and falls behind
+func _shed_crest(pos: Vector2, vel: Vector2, red: float) -> void:
+	for idx in INST.size():
+		if INST[idx][1] != "head":
+			continue
+		var g := ring("head")
+		var best := 0
+		for i in g.n:
+			if g.crest[i] > g.crest[best]:
+				best = i
+		_drop(liq[idx][best] + pos, Vector2(vel.x * 0.4 - facing * _rng.randf_range(25, 55), vel.y * 0.3 - _rng.randf_range(40, 80)),
+			_rng.randf_range(0.8, 1.15), red)
+
+
+## moving fast, ink flings off the side the slosh drags toward
+func _fling_drop(B: Dictionary, pos: Vector2, vel: Vector2, red: float) -> void:
+	var u := slosh.normalized()
+	var idx := _rng.randi() % INST.size()
+	var m: Transform2D = B[INST[idx][0]]
+	var g := ring(INST[idx][1])
+	var c := []
+	for i in g.n:
+		if m.basis_xform(g.soft[i]).normalized().dot(u) > 0.72:
+			c.append(i)
+	if c.is_empty():
+		return
+	var i: int = c[_rng.randi() % c.size()]
+	_drop(liq[idx][i] + pos, Vector2(vel.x * 0.3 + u.x * 70, minf(0.0, vel.y * 0.3) - _rng.randf_range(30, 80) + u.y * 40),
+		_rng.randf_range(0.7, 1.2), red)
+
+
+## the falling drops (teardrops stretched along their fall) and the splats
+func draw_drops(ci: CanvasItem) -> void:
+	for d in drops:
+		var sp: float = maxf(1.0, d.v.length())
+		var dir: Vector2 = d.v / sp
+		var r: float = d.r * S
+		var L := r * 1.8 + minf(14.0, sp * 0.016) * S
+		var pts := PackedVector2Array()
+		var ang := dir.angle()
+		var b := acos(minf(0.98, r / L))
+		pts.append(d.p - dir * L)
+		for j in 9:
+			var a := ang - PI + b + (TAU - 2.0 * b) * j / 8.0
+			pts.append(d.p + Vector2(cos(a), sin(a)) * r)
+		ci.draw_colored_polygon(pts, Ink.RED if d.red else Ink.INK)
+	for m in motes:
+		var k: float = 1.0 - m.life / m.max
+		ci.draw_circle(m.p, m.r * S * (0.5 + 0.5 * k), Color(Ink.RED if m.red else Ink.INK, k))

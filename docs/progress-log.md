@@ -17,7 +17,11 @@ What's done and what's next, newest first. Details and file references for each 
       full only at 150% (prototype `redLevel`); the **can't-be-hit shimmer** while ragdolled (including the get-up): the
       border flickers pale, two pale bands sweep across it, four-point glints ride round it; fades in fast, out faster.
       Hard-edged washes instead of the prototype's gradient (no digital gradients). The parry's wash was already there.
-- Next: effects 2: drips off the goo border.
+- [x] Effects 2, **drips** (goo.gd `drips`, prototype `dripsUpdate`): every 0.8-2.3 s a bead swells on the underside of a
+      body part's liquid and lets go, or (30%) a bead slips off the head's crest and falls behind; moving fast, ink flings
+      off the side the slosh drags toward. Drops fall as teardrops and splat into motes on whatever floor they reach
+      (Stage.landing); red ones more often the more damage. View only, its own randomness.
+- Next: sounds (only swings, hits, thuds and the parry so far).
 
 ## 2026-12-09: fist attack overhaul (Ray's brief)
 

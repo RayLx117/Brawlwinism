@@ -108,6 +108,7 @@ func _process(delta: float) -> void:
 				_goo[f.id] = Goo.new()
 			var goo = _goo[f.id]
 			goo.update(B, c, Vector2(f.vx, f.vy), f.facing, minf(delta, 0.05))
+			goo.drips(B, c, Vector2(f.vx, f.vy), minf(delta, 0.05), Stage.get_map(sim.map_id), clampf(float(f.damage) / Ragdoll.MAX_DAMAGE, 0.0, 1.0))
 			var inv := 1.0 if f.st == "ragdoll" else 0.0   # can't be hit: the shimmer fades in fast and out faster
 			goo.inv_k = move_toward(goo.inv_k, inv, minf(delta, 0.05) * (8.0 if inv > goo.inv_k else 14.0))
 			_drawn[f.id] = [B, c]
@@ -121,6 +122,8 @@ func _draw() -> void:
 	for f in sim.fighters:
 		if _drawn.has(f.id):
 			_contact_shadow(f)
+	for id in _goo:
+		_goo[id].draw_drops(self)   # ink dripped and flung off the goo border
 	for f in sim.fighters:
 		if _drawn.has(f.id) and f.st == "airdash":
 			_ink_wheel(f)
