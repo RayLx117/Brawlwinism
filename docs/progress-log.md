@@ -110,6 +110,32 @@ debris coloured by the surface hit (different per stage). Debris is a shared ("m
       one bounces; a knockdown never bounces and gets up; save / restore replays exactly. 435 checks pass. review.gd `dmg=`.
 - Next: Ray's feedback on the ragdolls (GIFs sent).
 
+## 2026-12-09: ragdoll physics v2 (Ray: "everything looks rough")
+
+Ray: debris drops straight down instead of flying off the surface; limbs overlap and fold weirdly; the headbutt's arm flails
+up; ground bounces float above the floor while spinning. Wanted: real collision keeping ~80% momentum with ~20% friction
+making them toss and turn; "legit good physics" for the skeleton against surfaces at any angle.
+
+- [x] animations/ragdoll.gd rebuilt as a skeleton of 17 points (position-based physics, 3 sub-steps x 4 passes): a rigid
+      torso outline (pelvis, belly, chest, neck), the head on the neck, arms (elbow, wrist) and legs (knee, ankle, toe) hung
+      off the shoulder and hips. Bones keep their lengths; joint ranges (ELBOW, KNEE, HIP, NECK, ANKLE, SHOULDER: an arm
+      never swings far behind the back) with weak muscle tone toward limp (the head slouches forward so the back lies flat).
+      Every joint push turns the limb and the body it hangs off by their shares and never moves the body as a whole, so
+      nothing gains speed from nothing; an energy check takes back anything the solve added.
+- [x] Every point meets the stage itself (blocks and platforms, out the face it came in by): a bounce only past BOUNCE_V
+      (260 px/s, keeping 0.3; 0.12 off walls) and Coulomb friction scaled by how hard it hit (MU_HIT 0.25 on impacts,
+      MU_SLIDE 0.55 resting): a glancing landing keeps ~70% of its speed six frames later, then tumbles and slides to rest.
+      Limbs drag a little in the air (DRAG) so the torso leads. A hard wall hit (PIN, 600 px/s) pins it flat there 8-18
+      frames (gravity light, pressed in), then it slides down and slumps. Each frame the points become the rig's pose and
+      turn, so the body draws as always; getting up starts from the pose it came to rest in.
+- [x] Debris (fx/debris_view.gd): chips burst off the surface (350-950 px/s in a cone round its normal, plus 40% of the body's
+      skid along it, which `Stage.debris` now carries as `vt`), slow hard in the air and fade and shrink within 0.25-0.5 s;
+      bigger, darker breaks with a bolder ink edge; dust rolls out along the surface. Nothing lands or lies on the floor.
+- [x] tests/test_ragdoll.gd rewritten: bone lengths, joint ranges, nothing in the floor or the wall, a glancing landing keeps
+      most of its speed, rest lying flat with the torso on the floor, a hard wall hit pins (a soft one doesn't), debris off
+      the wall's face with the skid, a knockdown stays down and gets up, save / restore replays exactly. 440 checks pass.
+- Next: Ray's feedback (GIFs sent).
+
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
 
 Ray's brief: polish the attacks and hit feel until they feel great (pace, combos, balance, animation), finish the sword's

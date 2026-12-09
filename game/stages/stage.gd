@@ -214,9 +214,10 @@ static func off_screen(m: Dictionary, p: Vector2) -> bool:
 # ---------------------------------------------------------------- debris (a shared mechanic: Ray, 2026-12-09)
 ## Anything that hits the stage hard (a limp body, later weapons, projectiles, stage hazards) calls this: the view throws up
 ## chips and dust in the colours of the surface it hit (fx/debris_view.gd). Sim side it's an event only, so it never changes
-## the game. at: the point on the surface; n: the way out of it; v: how hard (px/s into it); src: what hit it (for looks)
-static func debris(sim: Dictionary, at: Vector2, n: Vector2, v: float, src := "") -> void:
-	sim.events.append({ "type": "debris", "x": at.x, "y": at.y, "n": n, "v": v, "src": src })
+## the game. at: the point on the surface; n: the way out of it; v: how hard (px/s into it); src: what hit it (for looks);
+## vt: how fast it skidded along the surface (the debris sprays that way too)
+static func debris(sim: Dictionary, at: Vector2, n: Vector2, v: float, src := "", vt := Vector2.ZERO) -> void:
+	sim.events.append({ "type": "debris", "x": at.x, "y": at.y, "n": n, "v": v, "src": src, "vt": vt })
 
 
 ## a map's surface colours (its own paint, else the default)

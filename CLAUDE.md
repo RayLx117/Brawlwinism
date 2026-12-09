@@ -47,8 +47,9 @@ continue with <step description>?"
 - **Stage debris is a shared mechanic** (2026-12-09): anything that hits the stage hard (ragdolls now; weapons, projectiles,
   hazards later) calls `Stage.debris(sim, at, n, v, src)`; `fx/debris_view.gd` throws chips and dust in the hit surface's
   colours (the map's `paint`, which the ground is drawn in too). Use it for every future impact on the stage.
-- Ragdolls: the torso leads and the limbs drag; only the torso and head meet the stage (limbs fold); land flat; a hard hit
-  into a wall smashes flat on it, then peels off (`animations/ragdoll.gd`).
+- Ragdolls are a skeleton of points with real contacts (`animations/ragdoll.gd`): bones keep length, joints keep a body's
+  range (limp, never folding into itself), hits keep most momentum with friction making them tumble, land flat, a hard hit
+  into a wall pins flat on it a beat, then slides down.
 - Ink splash effects can wait; feel first. Online mode later, so everything is built rollback-ready now.
 - The look: ink on paper, bold dry-brush strokes, watercolor stain fills, the liquid-ink goo border; no glows, digital
   gradients or flat vector UI (`docs/art-direction.md`).
@@ -91,7 +92,7 @@ characters/
 animations/
   poses.gd                   idle, walk, sprint and every movement pose
   fighter_anim.gd            the pose each state wants, attack key tracks, spins
-  ragdoll.gd                 the limp body after a kill blow: torso-led flight, folding limbs, flat landings, wall smash
+  ragdoll.gd                 the limp body after a kill blow: a point skeleton with joint limits, contacts, friction
 weapons/
   fists/moves.gd             the fist moveset table and the combat standard; pick() chooses a move (sword moves merged in)
   sword/sword.gd             the held katana: grip, stances, keyed swings, blade points; sword.png is Ray's traced sword

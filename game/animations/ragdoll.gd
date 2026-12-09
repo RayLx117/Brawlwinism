@@ -1,10 +1,18 @@
 extends RefCounted
-## Kill blows: the body goes limp and flies with the hit, keeping its momentum, then rights itself mid-air or gets up off the
-## floor. The torso leads (Ray, 2026-12-09): it turns its back into the flight and the head and limbs drag behind it, more the
-## faster it flies. Only the torso and head meet the stage; a limb that reaches a floor or wall folds against it instead of
-## propping the body up. It lands flat (a soft bounce only when fast), and a fast hit into a wall smashes it flat against it
-## for a beat before it peels off. Every hard contact throws up debris in the surface's colours (Stage.debris). Damage only goes up (to 150%): the more damaged, the longer the ragdoll lasts
-## (0.2 s undamaged, 1.5 s at max) and the harder kill blows launch you. Deaths come only from leaving the screen.
+## Kill blows: the body goes limp and flies with the hit, then rights itself mid-air or gets up off the floor. Damage only goes
+## up (to 150%): the more damaged, the longer the ragdoll lasts (0.2 s undamaged, 1.5 s at max) and the harder kill blows
+## launch you. Deaths come only from leaving the screen.
+##
+## The limp body is a skeleton of points (Ray, 2026-12-09): the torso is a rigid outline (pelvis, belly and chest, back and
+## front, the neck), the head hangs off the neck, and the arms and legs are chains (elbow, wrist; knee, ankle, toe) hung off
+## the shoulder and hips. Bones keep their lengths; joints keep to a body's range (elbows and knees bend one way, the hips,
+## neck and ankles only so far) with a little muscle tone, so it's limp but never folds into itself. Every point meets the
+## stage on its own: a contact bounces a little (only when it hits hard) and rubs with friction as hard as it hits (Coulomb:
+## a glancing hit keeps most of its speed, a body on the floor slides to a stop), so a body tosses and turns off whatever
+## touches first. In the air the limbs drag a little against the flight, so the torso leads. A hard hit into a wall pins it
+## flat a beat before it slides off. Every hard contact throws debris off the surface (Stage.debris).
+## Each frame the points become the rig's pose and turn (rot), so the body draws as always. All of it is sim state (f.rag):
+## saved, restored and hashed like the rest.
 
 const T = preload("res://core/tuning.gd")
 const Rig = preload("res://characters/rig.gd")
@@ -15,27 +23,39 @@ const MAX_DAMAGE := 150.0
 const LAUNCH_GROW := 1.755   # how much damage adds to knockback: at max damage, launches are 1 + this times as strong
 const GETUP := 0.45          # seconds from the end of the ragdoll to control: flat the first half, rolling upright the second
 const MAX_FALL := 1600.0
-const LEAD := 26.0           # the torso turning its back into the flight: spring per second^2 at full speed (700 px/s)...
-const LEAD_DAMP := 5.0       # ...and its damping (the hit's own spin dies away into it)
-const JOINT_K := 30.0        # the limbs: how hard each joint springs toward its pose (floppy)...
-const JOINT_DAMP := 5.0      # ...and its damping
-const NECK := [-0.9, 0.8]    # the head never bends further back / forward than this
-const DRAG_SPEED := 900.0    # px/s: the head and limbs trail fully behind the torso from this speed
-const FLOOR_BOUNCE := 450.0  # px/s down: faster than this a body bounces off a floor (softly), slower it lands flat
-const FLOOR_E := 0.3         # ...keeping this share of its speed
-const SPLAT := 450.0         # px/s into a wall: faster than this it smashes flat against it; slower it bounces off
-const WALL_E := 0.3          # (a bounce keeps this share)
-const SPLAT_HOLD := [9, 20]  # frames stuck flat on the wall: from a hit at SPLAT, growing with speed to this at 1500 px/s
-const PEEL := Vector2(150.0, -60.0)   # px/s: it peels off the wall (away from it, up), tipping its top away
-## the drag: the torso leads with its back, so the head, arms and legs trail out in front of the body, the body jackknifing
-static var TRAIL := Poses.make({ "tl": 0.55, "hd": 0.5, "fa1": -1.3, "fa2": -0.3, "ba1": -1.0, "ba2": -0.4, "fl1": -1.0,
-	"fl2": 0.5, "bl1": -0.7, "bl2": 0.6, "ff": 0.3, "bf": 0.3 })
-## lying flat: the limbs along the body (an arm over the head, the other by the side, legs out), so nothing props it up
-static var FLAT := Poses.make({ "tl": -0.05, "hd": -0.1, "fa1": -2.7, "fa2": -0.2, "ba1": 0.35, "ba2": -0.2, "fl1": -0.15,
-	"fl2": 0.35, "bl1": 0.1, "bl2": 0.5, "ff": 0.3, "bf": 0.3 })
-## smashed flat on a wall: straight, arms up over the head along it, legs hanging
-static var SMASH := Poses.make({ "tl": 0.0, "hd": 0.05, "fa1": -2.6, "fa2": -0.3, "ba1": -2.85, "ba2": -0.3, "fl1": -0.25,
-	"fl2": 0.3, "bl1": 0.3, "bl2": 0.4, "ff": 0.2, "bf": 0.2 })
+
+# ---- the physics (Ray tunes these)
+const SUB := 3               # sub-steps per frame...
+const ITER := 4              # ...and constraint passes per sub-step
+const BOUNCE_V := 260.0      # px/s into a surface: harder than this a point bounces...
+const BOUNCE_E := 0.3        # ...keeping this share of it (WALL_E off a wall: it smacks into it)
+const WALL_E := 0.12
+const MU_HIT := 0.25         # friction on an impact (share of the hit's force: a glancing hit keeps ~80% of its speed)...
+const MU_SLIDE := 0.55       # ...and while resting or sliding on a surface
+const HIT_V := 200.0         # px/s into a surface: past this a contact counts as an impact
+const DRAG := [0.0, 0.7, 1.6]   # per second: air drag on the torso, the head, the limbs (the torso leads, they trail)
+const TONE := 0.035          # muscle tone: each sub-step a joint eases this share of the way to its limp angle
+const PIN := 600.0           # px/s into a wall: harder than this the body is pinned flat on it...
+const PIN_HOLD := [8, 18]    # ...for this many frames (growing with speed to 1500 px/s), sliding down slowly
+const DEBRIS_V := 260.0      # px/s: an impact this hard throws debris
+const SPINE_POSE := { "tl": 0.08, "hp": 0.0, "ab": 0.0, "ch": 0.0, "dx": 0.0, "sp": 0.0, "ly": 0.0 }   # the torso is rigid
+
+# ---- the skeleton's points
+enum { P, CB, CF, BB, BF, NK, HD, FE, FW, BE, BW, FK, FA, FT, BK, BA, BT, N_PTS }
+const RAD := [7.0, 4.0, 4.0, 4.0, 4.0, 5.0, 13.0, 4.0, 6.0, 4.0, 6.0, 5.0, 4.0, 3.0, 5.0, 4.0, 3.0]   # px (collision)
+const MASS := [3.0, 3.0, 3.0, 3.0, 3.0, 2.0, 3.0, 1.0, 1.0, 1.0, 1.0, 1.5, 1.0, 0.5, 1.5, 1.0, 0.5]
+const TORSO := [P, CB, CF, BB, BF, NK]
+## joint ranges (rig angles, radians) and the limp angle muscle tone eases toward
+const ELBOW := [-2.6, 0.0, -0.5]
+const KNEE := [0.0, 2.5, 0.6]
+const HIP := [-2.4, 1.0, -0.3]
+const NECK := [-0.6, 1.0, 0.45]   # (the head slouches forward when limp, so the back can lie flat)
+const ANKLE := [-0.5, 1.0, 0.3]   # foot angle against the shin's
+const SHOULDER := [-3.0, 0.9, 0.35]
+const SHOULDER_TONE := 0.02   # (a weak pull of the arms toward hanging by the body)
+
+static var _cal := {}
+   # the skeleton at rest (worked out once from the rig: the same everywhere, never game state)
 
 
 static func rag_time(damage: float) -> float:
@@ -56,37 +76,166 @@ static func rand(sim: Dictionary) -> float:
 	return float(x) / 4294967296.0
 
 
-static func _kick_joints(sim: Dictionary, f: Dictionary, amt: float) -> void:
-	for k in Rig.KEYS:
-		if k != "dx" and k != "sp":
-			f.rag.pv[k] = float(f.rag.pv.get(k, 0.0)) + (rand(sim) - 0.5) * amt
+# ================================================================ the skeleton from the rig, and back
+static func _spine(q: Dictionary) -> Dictionary:
+	var p := q.duplicate()
+	for k in SPINE_POSE:
+		p[k] = SPINE_POSE[k]
+	return p
 
 
+## every point of the skeleton from a built rig
+static func _points(R: Dictionary) -> Array:
+	var pts := []
+	pts.resize(N_PTS)
+	pts[P] = (R.hips as Transform2D).origin
+	pts[CB] = R.chest * Vector2(-11.0, -3.5)
+	pts[CF] = R.chest * Vector2(12.0, -3.5)
+	pts[BB] = R.abdomen * Vector2(-8.5, -6.5)
+	pts[BF] = R.abdomen * Vector2(8.5, -6.5)
+	pts[NK] = R.chest * Rig.NECK
+	pts[HD] = R.head * Rig.HEAD_MID
+	pts[FE] = (R.fa_lo as Transform2D).origin
+	pts[FW] = (R.fa_hd as Transform2D).origin
+	pts[BE] = (R.ba_lo as Transform2D).origin
+	pts[BW] = (R.ba_hd as Transform2D).origin
+	pts[FK] = (R.fl_lo as Transform2D).origin
+	pts[FA] = (R.fl_ft as Transform2D).origin
+	pts[FT] = R.fl_ft * Rig.TOE_TIP
+	pts[BK] = (R.bl_lo as Transform2D).origin
+	pts[BA] = (R.bl_ft as Transform2D).origin
+	pts[BT] = R.bl_ft * Rig.TOE_TIP
+	return pts
+
+
+## the skeleton at rest, facing right, upright, limbs hanging: the torso's shape, where the shoulder and hips sit on it, bone
+## lengths, and the angles the rig adds along its chains
+static func cal() -> Dictionary:
+	if not _cal.is_empty():
+		return _cal
+	var q := _spine(Poses.LIMP)
+	for k in ["fa1", "fa2", "ba1", "ba2", "fl1", "fl2", "bl1", "bl2", "ff", "bf", "hd", "fa3", "ba3"]:
+		q[k] = 0.0
+	var R := Rig.build(0.0, 0.0, 1, q, 0.0)
+	var pts := _points(R)
+	var o: Vector2 = pts[P]
+	var rest := []
+	for i in TORSO:
+		rest.append(pts[i] - o)
+	var pairs := []
+	for a in TORSO.size():
+		for b in range(a + 1, TORSO.size()):
+			pairs.append([TORSO[a], TORSO[b], (rest[a] - rest[b]).length()])
+	_cal = {
+		"rest": rest, "pairs": pairs,
+		"sh": R.chest * Rig.SHOULDER - o,                       # the shoulder (both arms)
+		"hf": (R.fl_up as Transform2D).origin - o,                # the hips
+		"hb": (R.bl_up as Transform2D).origin - o,
+		"spine": SPINE_POSE.tl + SPINE_POSE.hp + SPINE_POSE.ab + SPINE_POSE.ch,   # the chest's turn on the body
+		"head": Rig.HEAD_MID.angle(),                             # neck to the head's middle, in head space
+		"toe": Rig.TOE_TIP.angle(),                               # ankle to toe, in foot space
+		"ua": (pts[FE] - (R.chest * Rig.SHOULDER)).length(), "fa": (pts[FW] - pts[FE]).length(),
+		"ul": (pts[FK] - (R.fl_up as Transform2D).origin).length(), "ll": (pts[FA] - pts[FK]).length(),
+		"hd": (pts[HD] - pts[NK]).length(), "ft": (pts[FT] - pts[FA]).length(),
+	}
+	return _cal
+
+
+## angles as the rig sees them: x mirrored for a fighter facing left
+static func _ang(v: Vector2, facing: int) -> float:
+	return atan2(v.y, v.x * facing)
+
+
+## the torso's turn on screen (phi)
+static func _phi(p: Array, facing: int) -> float:
+	var r: Vector2 = cal().rest[TORSO.find(NK)]
+	return (p[NK] - p[P]).angle() - Vector2(r.x * facing, r.y).angle()
+
+
+## a point on the torso, from its rest offset
+static func _anchor(p: Array, facing: int, phi: float, rest: Vector2) -> Vector2:
+	return p[P] + Vector2(rest.x * facing, rest.y).rotated(phi)
+
+
+## the pose and turn the points make (written into f.pose / f.rot, unwrapped against the last frame's so nothing spins round)
+static func _to_pose(f: Dictionary) -> void:
+	var c := cal()
+	var p: Array = f.rag.p
+	var fc: int = f.facing
+	var phi := _phi(p, fc)
+	var rot := phi * fc
+	var chest := rot + float(c.spine)
+	var sh := _anchor(p, fc, phi, c.sh)
+	var hf := _anchor(p, fc, phi, c.hf)
+	var hb := _anchor(p, fc, phi, c.hb)
+	var out := {
+		"hd": _ang(p[HD] - p[NK], fc) - chest - float(c.head),
+		"fa1": _ang(p[FE] - sh, fc) - PI / 2.0 - chest, "fa2": _ang(p[FW] - p[FE], fc) - _ang(p[FE] - sh, fc),
+		"ba1": _ang(p[BE] - sh, fc) - PI / 2.0 - chest, "ba2": _ang(p[BW] - p[BE], fc) - _ang(p[BE] - sh, fc),
+		"fl1": _ang(p[FK] - hf, fc) - PI / 2.0 - rot, "fl2": _ang(p[FA] - p[FK], fc) - _ang(p[FK] - hf, fc),
+		"bl1": _ang(p[BK] - hb, fc) - PI / 2.0 - rot, "bl2": _ang(p[BA] - p[BK], fc) - _ang(p[BK] - hb, fc),
+		"ff": _ang(p[FT] - p[FA], fc) - rot - float(c.toe), "bf": _ang(p[BT] - p[BA], fc) - rot - float(c.toe),
+	}
+	for k in out:
+		var prev: float = f.pose[k]
+		f.pose[k] = prev + wrapf(out[k] - prev, -PI, PI)
+	for k in SPINE_POSE:
+		f.pose[k] = SPINE_POSE[k]
+	f.pose.fa3 = -0.2
+	f.pose.ba3 = -0.2
+	f.rot = f.rot + wrapf(rot - f.rot, -PI, PI)
+	f.vx = f.rag.v[P].x
+	f.vy = f.rag.v[P].y
+
+
+# ================================================================ start
 static func start(sim: Dictionary, f: Dictionary, vx: float, vy: float, av: float, secs: float, down: bool) -> void:
 	f.merge({ "st": "ragdoll", "st_t": 0, "move": "", "dash_t": 0, "slide_hold": false, "wall_slide": false, "flip": 0,
 		"carry": false, "stun": 0, "parry_t": 0, "fastfall": false, "land_t": 0, "hurt": 0, "knocked": false, "chain": 0,
-		"push_arm": "fa", "hit": [] }, true)
-	f.rag = { "t": 0, "av": av, "pv": {}, "phase": "air", "left": T.F(secs), "down": down, "flat": NAN, "gt": 0 }
-	_kick_joints(sim, f, 7.0)
+		"push_arm": "fa", "hit": [], "slide_k": 0.0, "stretch": 1.0 }, true)
+	# the body as it is now (its torso straightened to the ragdoll's rigid one)...
+	f.pose = _spine(f.pose)
+	var R := Rig.build(f.x, f.y, f.facing, f.pose, f.rot)
+	var p := _points(R)
+	var com := Vector2.ZERO
+	var m := 0.0
+	for i in N_PTS:
+		com += p[i] * MASS[i]
+		m += MASS[i]
+	com /= m
+	# ...launched: the hit's speed, and its spin as a turn about the middle of the body (gentler on a knockdown)
+	var w: float = av * f.facing * (0.45 if down else 0.6)
+	var v := []
+	for i in N_PTS:
+		var r: Vector2 = p[i] - com
+		v.append(Vector2(vx, vy) + Vector2(-r.y, r.x) * w)
+	f.rag = { "t": 0, "left": T.F(secs), "down": down, "phase": "air", "gt": 0, "p": p, "v": v, "pin": 0,
+		"pn": Vector2.ZERO, "touch": 0, "floor_n": 0 }
 	f.vx = vx
 	f.vy = vy
 	f.ground = false
+	_to_pose(f)
 
 
+# ================================================================ a frame
 static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	var dt := T.DT
 	var g: Dictionary = f.rag
 	g.t += 1
 	g.left -= 1
-	if g.phase == "ground" and not f.R.is_empty():   # slid off the edge (measured from the torso: the root swings round it)
-		var c := core(f.R)
-		var under_y := Stage.floor_below(map, f.x, c.get_center().y)
-		if is_nan(under_y) or under_y - c.end.y > 40.0:
-			g.phase = "air"
-	# (on the floor, a slide still going finishes first: the get-up never cuts it dead)
-	if g.left <= 0 and ((g.phase == "air" and not g.down) or (g.phase == "ground" and absf(f.vx) < 20.0)):
-		g.phase = "recover" if g.phase == "air" else "getup"
-		g.gt = 0
+	if g.phase == "air" or g.phase == "ground" or g.phase == "wall":
+		_physics(sim, f, map)
+		var still: bool = (g.v[P] as Vector2).length() < 60.0 and (g.v[NK] as Vector2).length() < 80.0
+		if g.left <= 0 and g.pin <= 0:
+			if g.floor_n >= 2 and (still or g.left < -90):
+				g.phase = "getup"
+				g.gt = 0
+			elif g.floor_n == 0 and g.touch == 0 and not g.down:
+				g.phase = "recover"
+			elif g.left < -240:   # (wedged somewhere odd: up anyway)
+				g.phase = "getup" if g.floor_n > 0 else "recover"
+				g.gt = 0
+		return
 	if g.phase == "recover":   # snap upright mid-air and fall normally from there
 		f.vy = minf(T.MAX_FALL, f.vy + T.GRAVITY * dt)
 		f.x += f.vx * dt
@@ -105,16 +254,13 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 			if not is_nan(under) and f.y > under:
 				f.y = under   # (righted just under a floor line: back on top, so the landing catches it)
 		return
-	if g.phase == "getup":   # lie there a beat, then roll upright into the stance, reaching it as control returns
+	if g.phase == "getup":   # lie there a beat as it fell, then roll upright into the stance, reaching it as control returns
 		g.gt += 1
 		var n := T.F(GETUP)
 		var half := n / 2
 		f.vx = 0.0
 		f.vy = 0.0
-		if g.gt <= half:   # still flat: the limbs settle (no actionable-looking pose before control returns)
-			var flat := roundf((f.rot - PI / 2.0) / PI) * PI + PI / 2.0
-			f.rot += (flat - f.rot) * (1.0 - exp(-20.0 * dt))
-			_ease_pose(f, Poses.LIMP, 1.0 - exp(-6.0 * dt))
+		if g.gt <= half:   # still lying as it came to rest (no actionable-looking pose before control returns)
 			if g.gt == half:
 				g.rot0 = wrapf(f.rot, -PI, PI)
 				g.pose0 = f.pose.duplicate()
@@ -142,73 +288,6 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 			var fy := Stage.floor_below(map, f.x, f.y - 8.0)
 			f.y = fy if not is_nan(fy) else f.y
 			f.ground = true
-		return
-	if g.phase == "wall":   # smashed flat on a wall: stuck a beat, sliding down a little, then it peels off
-		g.wt -= 1
-		f.vx = -float(g.wn) * 30.0   # (kept against the face; collide holds it there)
-		f.vy = minf(f.vy + T.GRAVITY * 0.08 * dt, 60.0)
-		f.y += f.vy * dt
-		f.rot += (float(g.wrot) - f.rot) * (1.0 - exp(-30.0 * dt))
-		g.av = 0.0
-		if g.wt <= 0:
-			g.phase = "air"
-			f.vx = float(g.wn) * PEEL.x
-			f.vy = PEEL.y
-			var w: float = f.facing * f.rot   # (the body's turn on the screen)
-			g.av = f.facing * float(g.wn) * signf(cos(w) if cos(w) != 0.0 else 1.0) * 2.5   # the top tips away from the wall
-		_limbs(f, SMASH, 1.0, dt)
-		return
-	# flying: momentum is kept, only gravity acts
-	f.vy = minf(MAX_FALL, f.vy + T.GRAVITY * dt)
-	f.x += f.vx * dt
-	f.y += f.vy * dt
-	var sp := Vector2(f.vx, f.vy).length()
-	if g.phase == "ground":   # skidding along the floor: barely any friction while limp (a knockdown slams down and stays put)
-		# (a knockdown: about 50 px on its back, Ray's spec; a limp skid slows hard once its time is up, then gets up)
-		var fr := 300.0 if g.down else (1400.0 if g.left <= 0 else 260.0)
-		f.vx = maxf(0.0, f.vx - fr * dt) if f.vx > 0.0 else minf(0.0, f.vx + fr * dt)
-		var flat := roundf((f.rot - PI / 2.0) / PI) * PI + PI / 2.0
-		g.av += ((flat - f.rot) * 140.0 - g.av * 24.0) * dt   # (settles flat on its back or front at once, no rocking)
-	elif g.down:   # knockdown: swept a quarter turn onto the back and held there till it lands
-		if is_nan(g.flat):
-			g.flat = f.rot + signf(g.av if g.av != 0.0 else -1.0) * PI / 2.0
-		g.av += ((g.flat - f.rot) * 70.0 - g.av * 17.0) * dt   # (damped: lands flat, never rocks past it head first)
-		if signf(g.flat - f.rot) != signf(g.flat - (f.rot + g.av * dt)):
-			f.rot = g.flat   # (crossing flat this frame: stop on it)
-			g.av = 0.0
-	elif sp > 120.0:   # the torso leads: it turns its back into the flight, harder the faster it goes
-		var err := wrapf(back_into(f, Vector2(f.vx, f.vy)) - f.rot, -PI, PI)
-		g.av += (err * LEAD * minf(1.0, sp / 700.0) - g.av * LEAD_DAMP) * dt
-	else:
-		g.av *= pow(0.2, dt)
-	f.rot += g.av * dt
-	if g.phase == "ground":
-		_limbs(f, FLAT, 1.0, dt)
-	else:
-		_limbs(f, TRAIL, minf(1.0, sp / DRAG_SPEED) * (0.35 if g.down else 1.0), dt)   # (a knockdown is swept, not flung)
-
-
-## the body's turn (f.rot) that puts its back into a direction (the torso leading the flight)
-static func back_into(f: Dictionary, v: Vector2) -> float:
-	var w := v.angle() - Vector2(-f.facing, 0.0).angle()   # (the turn on the screen; the rig mirrors it for facing left)
-	return wrapf(w * f.facing, -PI, PI) + roundf((f.rot - wrapf(w * f.facing, -PI, PI)) / TAU) * TAU
-
-
-## the limbs: floppy springs toward a limp sprawl, `drag` (0..1) of the way to `pose` (the trail behind a flying torso, flat...)
-static func _limbs(f: Dictionary, pose: Dictionary, drag: float, dt: float) -> void:
-	var g: Dictionary = f.rag
-	for q in Rig.KEYS:
-		if q == "dx" or q == "sp":
-			f.pose[q] *= 1.0 - minf(1.0, 10.0 * dt)
-			continue
-		var tgt: float = lerpf(Poses.LIMP[q], pose[q], drag)
-		var v: float = g.pv.get(q, 0.0)
-		v += (JOINT_K * (tgt - f.pose[q]) - JOINT_DAMP * v) * dt
-		g.pv[q] = v
-		f.pose[q] += v * dt
-	if f.pose.hd < NECK[0] or f.pose.hd > NECK[1]:
-		f.pose.hd = clampf(f.pose.hd, NECK[0], NECK[1])
-		g.pv.hd = 0.0
 
 
 static func _ease_pose(f: Dictionary, target: Dictionary, k: float) -> void:
@@ -216,76 +295,283 @@ static func _ease_pose(f: Dictionary, target: Dictionary, k: float) -> void:
 		f.pose[q] += (target[q] - f.pose[q]) * k
 
 
-## after the rig is built: only the torso and head meet walls and floors (the limbs fold against them, never prop the body up)
+## one frame of the skeleton: sub-steps of gravity, drag, the bones and joints, the stage, then bounce and friction
+static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
+	var g: Dictionary = f.rag
+	var c := cal()
+	var h := T.DT / SUB
+	var p: Array = g.p
+	var v: Array = g.v
+	var fc: int = f.facing
+	var best := {}   # the hardest impact this frame (for debris)
+	var floor_hit := 0.0
+	g.touch = 0
+	g.floor_n = 0
+	var pinned: bool = g.pin > 0
+	if pinned:
+		g.pin -= 1
+	for s in SUB:
+		var x0 := p.duplicate()
+		var v0 := v.duplicate()
+		var vin := []
+		for i in N_PTS:
+			var vi: Vector2 = v[i]
+			vi.y += T.GRAVITY * h * (0.12 if pinned else 1.0)
+			if pinned:
+				vi -= (g.pn as Vector2) * 300.0 * h   # (pressed into the wall it hit)
+			var d: float = DRAG[0] if i in TORSO else (DRAG[1] if i == HD else DRAG[2])
+			vi *= maxf(0.0, 1.0 - d * h)
+			vi.y = minf(vi.y, MAX_FALL)
+			vin.append(vi)
+			p[i] = p[i] + vi * h
+		var hit := []
+		hit.resize(N_PTS)
+		for it in ITER:
+			_bones(p, fc, c)
+			_joints(p, fc, c, it == ITER - 1)
+			for i in N_PTS:
+				var n := _stage(map, p, x0, i)
+				if n != Vector2.ZERO:
+					hit[i] = n
+		for i in N_PTS:
+			var nv: Vector2 = (p[i] - x0[i]) / h
+			if hit[i] != null:
+				var n: Vector2 = hit[i]
+				var into: float = -(vin[i] as Vector2).dot(n)   # how hard it came in (px/s)
+				var vn := nv.dot(n)
+				var vt := nv - n * vn
+				var e := WALL_E if absf(n.x) > 0.5 else BOUNCE_E
+				var out := e * into if into > BOUNCE_V else clampf(vn, 0.0, maxf(0.0, -into))   # (a push out of it isn't a bounce)
+				var jn := maxf(0.0, out + into)   # the push the surface gave it
+				var mu := MU_HIT if into > HIT_V else MU_SLIDE
+				if pinned and n.dot(g.pn) > 0.5:
+					mu = 1.0
+				var lt := vt.length()
+				if lt > 0.0:
+					vt *= maxf(0.0, 1.0 - mu * jn / lt)
+				nv = vt + n * out
+				g.touch += 1
+				if n.y < -0.5 and i in TORSO:
+					g.floor_n += 1
+					floor_hit = maxf(floor_hit, into)
+				if into > DEBRIS_V and (best.is_empty() or into > best.v):
+					best = { "at": p[i] - n * RAD[i], "n": n, "v": into, "vt": vt }
+				# a hard hit into a wall by the body pins it flat there a beat
+				if absf(n.x) > 0.5 and into > PIN and (i in TORSO or i == HD) and not g.down and g.pin <= 0 and not pinned:
+					g.pin = int(lerpf(PIN_HOLD[0], PIN_HOLD[1], clampf((into - PIN) / (1500.0 - PIN), 0.0, 1.0)))
+					g.pn = n
+			v[i] = nv
+		# the bones and the stage only ever take energy away: whatever the solve added is taken back off (moving with the body)
+		var ke0 := 0.0
+		var ke1 := 0.0
+		var mom := Vector2.ZERO
+		var m := 0.0
+		for i in N_PTS:
+			# (the energy it had, plus what it gained falling: resting on the floor gains nothing)
+			ke0 += MASS[i] * ((v0[i] as Vector2).length_squared() + 2.0 * T.GRAVITY * (p[i].y - x0[i].y))
+			mom += (v[i] as Vector2) * MASS[i]
+			m += MASS[i]
+		var vc := mom / m
+		for i in N_PTS:
+			ke1 += MASS[i] * (v[i] as Vector2).length_squared()
+		ke0 = maxf(ke0, 0.0)
+		if ke1 > ke0 and ke1 > 0.0:
+			var rel := 0.0
+			for i in N_PTS:
+				rel += MASS[i] * ((v[i] as Vector2) - vc).length_squared()
+			var over := ke1 - ke0   # (shrink the spin and wobble first, then the whole body's speed)
+			if rel > over and rel > 0.0:
+				var k := sqrt((rel - over) / rel)
+				for i in N_PTS:
+					v[i] = vc + ((v[i] as Vector2) - vc) * k
+			else:
+				var k2 := sqrt(ke0 / ke1)
+				for i in N_PTS:
+					v[i] = (v[i] as Vector2) * k2
+	if not best.is_empty():
+		Stage.debris(sim, best.at, best.n, best.v, "body", best.vt)
+	if floor_hit > 150.0 and g.phase == "air":
+		sim.events.append({ "type": "thud", "f": f.id, "x": p[P].x, "y": p[P].y })
+	g.phase = "wall" if g.pin > 0 else ("ground" if g.floor_n > 0 else "air")
+	_to_pose(f)
+
+
+## bone lengths: the rigid torso, the head on the neck, the limbs on the shoulder and hips and along themselves
+static func _bones(p: Array, fc: int, c: Dictionary) -> void:
+	for pr in c.pairs:
+		_link(p, pr[0], pr[1], pr[2])
+	_link(p, NK, HD, c.hd)
+	var phi := _phi(p, fc)
+	var sh := _anchor(p, fc, phi, c.sh)
+	_hang(p, sh, FE, c.ua, [CB, CF, NK])
+	_hang(p, sh, BE, c.ua, [CB, CF, NK])
+	_hang(p, _anchor(p, fc, phi, c.hf), FK, c.ul, [P, BB, BF])
+	_hang(p, _anchor(p, fc, phi, c.hb), BK, c.ul, [P, BB, BF])
+	_link(p, FE, FW, c.fa)
+	_link(p, BE, BW, c.fa)
+	_link(p, FK, FA, c.ll)
+	_link(p, BK, BA, c.ll)
+	_link(p, FA, FT, c.ft)
+	_link(p, BA, BT, c.ft)
+
+
+## two points held a bone's length apart, each moving by its share (the heavier moves less: nothing is gained or lost)
+static func _link(p: Array, a: int, b: int, L: float) -> void:
+	var d: Vector2 = p[b] - p[a]
+	var l := d.length()
+	if l < 0.0001:
+		return
+	var wa: float = 1.0 / MASS[a]
+	var wb: float = 1.0 / MASS[b]
+	var corr: Vector2 = d * ((l - L) / (l * (wa + wb)))
+	p[a] = p[a] + corr * wa
+	p[b] = p[b] - corr * wb
+
+
+## a limb's root bone off a point on the torso (the shoulder, a hip): the limb and the torso round it share the pull
+static func _hang(p: Array, at: Vector2, b: int, L: float, torso: Array) -> void:
+	var d: Vector2 = p[b] - at
+	var l := d.length()
+	if l < 0.0001:
+		return
+	var mt := 0.0
+	for i in torso:
+		mt += MASS[i]
+	var wb: float = 1.0 / MASS[b]
+	var wt := 1.0 / mt
+	var corr: Vector2 = d * ((l - L) / (l * (wt + wb)))
+	p[b] = p[b] - corr * wb
+	for i in torso:
+		p[i] = p[i] + corr * wt
+
+
+## the joints keep to a body's range, with a little tone toward limp (the last pass only: the bones get the final say)
+static func _joints(p: Array, fc: int, c: Dictionary, tone: bool) -> void:
+	var phi := _phi(p, fc)
+	var rot := phi * fc
+	var chest := rot + float(c.spine)
+	var sh := _anchor(p, fc, phi, c.sh)
+	var hf := _anchor(p, fc, phi, c.hf)
+	var hb := _anchor(p, fc, phi, c.hb)
+	var k := TONE if tone else 0.0
+	_hinge(p, fc, p[NK], [HD], TORSO, chest + float(c.head), NECK, k)
+	# shoulders: loose (up over the head in front), but an arm never swings far behind the back; a weak pull to hang by the body
+	_hinge(p, fc, sh, [FE, FW], TORSO, chest + PI / 2.0, SHOULDER, SHOULDER_TONE if tone else 0.0)
+	_hinge(p, fc, sh, [BE, BW], TORSO, chest + PI / 2.0, [SHOULDER[0], SHOULDER[1], SHOULDER[2] + 0.3], SHOULDER_TONE if tone else 0.0)
+	_hinge(p, fc, hf, [FK, FA, FT], TORSO, rot + PI / 2.0, HIP, k * 0.5)
+	_hinge(p, fc, hb, [BK, BA, BT], TORSO, rot + PI / 2.0, [HIP[0], HIP[1], HIP[2] + 0.5], k * 0.5)
+	phi = _phi(p, fc)   # (the torso may have turned)
+	sh = _anchor(p, fc, phi, c.sh)
+	hf = _anchor(p, fc, phi, c.hf)
+	hb = _anchor(p, fc, phi, c.hb)
+	_hinge(p, fc, p[FE], [FW], [FE], _ang(p[FE] - sh, fc), ELBOW, k)
+	_hinge(p, fc, p[BE], [BW], [BE], _ang(p[BE] - sh, fc), ELBOW, k)
+	_hinge(p, fc, p[FK], [FA, FT], [FK], _ang(p[FK] - hf, fc), KNEE, k)
+	_hinge(p, fc, p[BK], [BA, BT], [BK], _ang(p[BK] - hb, fc), KNEE, k)
+	var a0 := float(c.toe) - PI / 2.0   # (a foot at rest against a hanging shin)
+	_hinge(p, fc, p[FA], [FT], [FA], _ang(p[FA] - p[FK], fc) + a0, ANKLE, k)
+	_hinge(p, fc, p[BA], [BT], [BA], _ang(p[BA] - p[BK], fc) + a0, ANKLE, k)
+
+
+## keep the angle of `kids` (the first one's, from `at`, against `base`, as the rig measures it) in [lo, hi], easing `tone`
+## of the way toward the limp angle. The limb turns one way and the body it hangs off (`parent`) the other, each by its
+## share (the heavier turns less), so a joint at its limit passes the push on instead of making speed from nothing
+static func _hinge(p: Array, fc: int, at: Vector2, kids: Array, parent: Array, base: float, rng: Array, tone: float) -> void:
+	var rel := wrapf(_ang(p[kids[0]] - at, fc) - base, -PI, PI)
+	var want := clampf(rel, rng[0], rng[1])
+	if tone > 0.0:
+		want += (rng[2] - want) * tone
+	var d := want - rel
+	if absf(d) < 0.00001:
+		return
+	var ik := 0.0
+	var ip := 0.0
+	for i in kids:
+		ik += MASS[i] * (p[i] - at).length_squared()
+	for i in parent:
+		ip += MASS[i] * (p[i] - at).length_squared()
+	var share := ip / (ik + ip) if ip > 0.0 else 1.0
+	var moved := Vector2.ZERO
+	var m := 0.0
+	for i in kids:
+		var q: Vector2 = at + (p[i] - at).rotated(d * fc * share)
+		moved += (q - p[i]) * MASS[i]
+		m += MASS[i]
+		p[i] = q
+	for i in parent:
+		var q: Vector2 = at + (p[i] - at).rotated(-d * fc * (1.0 - share))
+		moved += (q - p[i]) * MASS[i]
+		m += MASS[i]
+		p[i] = q
+	moved /= m   # (and the two together stay where they were: a joint never moves the body as a whole)
+	for i in kids + parent:
+		p[i] = p[i] - moved
+
+
+## a point against the stage: pushed out of any block it's in (out the face it came in by) or up onto a platform it fell
+## onto. Returns the face's normal, or zero
+static func _stage(map: Dictionary, p: Array, x0: Array, i: int) -> Vector2:
+	var r: float = RAD[i]
+	var q: Vector2 = p[i]
+	var was: Vector2 = x0[i]
+	var hit := Vector2.ZERO
+	for b in map.blocks:
+		var ex0: float = b[0] - r
+		var ey0: float = b[1] - r
+		var ex1: float = b[2] + r
+		var ey1: float = b[3] + r
+		if q.x <= ex0 or q.x >= ex1 or q.y <= ey0 or q.y >= ey1:
+			continue
+		var side := -1
+		if was.y <= ey0 + 0.01:
+			side = 0
+		elif was.y >= ey1 - 0.01:
+			side = 1
+		elif was.x <= ex0 + 0.01:
+			side = 2
+		elif was.x >= ex1 - 0.01:
+			side = 3
+		else:   # (already inside: out the nearest face)
+			var pens := [q.y - ey0, ey1 - q.y, q.x - ex0, ex1 - q.x]
+			side = pens.find(pens.min())
+		if side == 0:
+			q.y = ey0
+			hit = Vector2(0, -1)
+		elif side == 1:
+			q.y = ey1
+			hit = Vector2(0, 1)
+		elif side == 2:
+			q.x = ex0
+			hit = Vector2(-1, 0)
+		else:
+			q.x = ex1
+			hit = Vector2(1, 0)
+	for pl in map.get("platforms", []):
+		if q.x >= pl[0] and q.x <= pl[1] and was.y + r <= pl[2] + 0.01 and q.y + r > pl[2]:
+			q.y = pl[2] - r
+			hit = Vector2(0, -1)
+	p[i] = q
+	return hit
+
+
+# ================================================================ after the rig is built
+## the drawn body is placed on the skeleton (its pelvis on the pelvis point); while getting up it stays on the floor
 static func collide(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	var g: Dictionary = f.rag
 	if g.is_empty() or g.phase == "recover":
 		return
-	var box := core(f.R) if g.phase != "getup" else Rig.bounds(f.R)
-	var moved := false
-	if g.phase != "getup":
-		for fc in Stage.geo(map).faces:
-			var fx: float = fc[0]
-			var n: int = fc[3]
-			var mid := box.get_center().y
-			if mid <= fc[1] + Stage.CLIFF_GRACE or mid >= fc[2]:
-				continue
-			var pen: float = (box.end.x - fx) if n < 0 else (fx - box.position.x)
-			if pen <= 0.0 or (n < 0 and f.x >= fx) or (n > 0 and f.x <= fx):
-				continue
-			f.x += pen * n
-			box.position.x += pen * n
-			moved = true
-			var into: float = -f.vx * n
-			if into > 0.0 and g.phase != "wall":
-				_impact(sim, f, Vector2(fx, mid), Vector2(n, 0), into)
-				if into > SPLAT and not g.down:   # smashed flat against it
-					g.phase = "wall"
-					g.wn = n
-					g.wx = fx
-					g.wt = int(lerpf(SPLAT_HOLD[0], SPLAT_HOLD[1], clampf((into - SPLAT) / (1500.0 - SPLAT), 0.0, 1.0)))
-					g.wrot = roundf(f.rot / PI) * PI   # (upright or upside down, back or front to the wall)
-					f.rot += (float(g.wrot) - f.rot) * 0.7
-					for q in Rig.KEYS:   # (slammed most of the way flat at once: the smash, not a slow settle)
-						f.pose[q] += (float(SMASH[q]) - f.pose[q]) * 0.7
-						g.pv[q] = 0.0
-					f.vx = 0.0
-					f.vy = minf(f.vy, 0.0) * 0.1
-					g.av = 0.0
-				else:
-					f.vx = into * n * WALL_E
-	# the floor under it: the first one below the middle of the body (drop-through platforms catch a limp body too)
-	var fy := Stage.floor_below(map, f.x, box.get_center().y)
-	if not is_nan(fy):
-		var pen: float = box.end.y - fy
-		if g.phase == "getup":
-			f.y -= pen
-			moved = true
-		elif pen > 0.0:
-			f.y -= pen
-			moved = true
-			if g.phase == "wall":   # slid down onto the floor
-				g.phase = "ground"
-				sim.events.append({ "type": "thud", "f": f.id, "x": f.x, "y": fy })
-			elif f.vy > 0.0:
-				if f.vy > FLOOR_BOUNCE and not g.down:   # (a knockdown slams flat: never bounces)
-					_impact(sim, f, Vector2(f.x, fy), Vector2(0, -1), f.vy)
-					f.vy = -f.vy * FLOOR_E
-					g.phase = "air"
-				else:
-					if g.phase != "ground":
-						sim.events.append({ "type": "thud", "f": f.id, "x": f.x, "y": fy })
-						Stage.debris(sim, Vector2(f.x, fy), Vector2(0, -1), f.vy, "body")
-					f.vy = 0.0
-					g.phase = "ground"
-	if moved:
+	if g.phase == "getup":
+		var box := Rig.bounds(f.R)
+		var fy := Stage.floor_below(map, f.x, box.get_center().y)
+		if not is_nan(fy):
+			f.y -= box.end.y - fy
+			f.R = Rig.build(f.x, f.y, f.facing, f.pose, f.rot)
+		return
+	var d: Vector2 = (g.p[P] as Vector2) - (f.R.hips as Transform2D).origin
+	if d.length() > 0.01:
+		f.x += d.x
+		f.y += d.y
 		f.R = Rig.build(f.x, f.y, f.facing, f.pose, f.rot)
-	# the limbs fold against what they meet
-	if g.phase != "getup":
-		if not is_nan(fy) and fy - box.end.y < 70.0:
-			_fold(f, Vector2(f.x, fy), Vector2(0, -1))
-		if g.phase == "wall":
-			_fold(f, Vector2(g.wx, f.y), Vector2(g.wn, 0))
 
 
 ## the torso and head (what a limp body hits the stage with), a box round their shapes
@@ -296,50 +582,7 @@ static func core(R: Dictionary) -> Rect2:
 	var y1 := -1e9
 	for bone in ["hips", "abdomen", "chest", "head"]:
 		var m: Transform2D = R[bone]
-		for p in Rig.PARTS[Rig.BONE_PARTS[bone]].hull:
-			var w: Vector2 = m * p
+		for q in Rig.PARTS[Rig.BONE_PARTS[bone]].hull:
+			var w: Vector2 = m * q
 			x0 = minf(x0, w.x); y0 = minf(y0, w.y); x1 = maxf(x1, w.x); y1 = maxf(y1, w.y)
 	return Rect2(x0, y0, x1 - x0, y1 - y0)
-
-
-const LIMBS := [["fa", "fa_lo", "fa_hd", "fa1", "fa2", "fa3"], ["ba", "ba_lo", "ba_hd", "ba1", "ba2", "ba3"],
-	["fl", "fl_lo", "fl_ft", "fl1", "fl2", "ff"], ["bl", "bl_lo", "bl_ft", "bl1", "bl2", "bf"]]
-
-
-## a limb past a surface (a point on it, n out of it) folds back onto it: the elbow / knee by the shoulder / hip, then the hand /
-## foot by the elbow / knee, then by the wrist / ankle (a foot lying flat would point its sole into the floor); it stops
-## springing that way
-static func _fold(f: Dictionary, p0: Vector2, n: Vector2) -> void:
-	for L in LIMBS:
-		for j in 3:
-			var key: String = L[3 + mini(j, 2)]
-			var d0 := _depth(f.R, L, j, p0, n)
-			if d0 <= 0.5:
-				continue
-			f.pose[key] += 0.1
-			var d1 := _depth(Rig.build(f.x, f.y, f.facing, f.pose, f.rot), L, j, p0, n)
-			f.pose[key] -= 0.1
-			var slope := (d1 - d0) / 0.1
-			if absf(slope) < 1.0:
-				continue
-			f.pose[key] += clampf(-d0 / slope, -0.8, 0.8)
-			f.rag.pv[key] = 0.0
-			f.R = Rig.build(f.x, f.y, f.facing, f.pose, f.rot)
-
-
-## how far a limb is past a surface (px; 0 or less: clear of it): j 0 its elbow / knee, else the deepest point of its hand / foot
-static func _depth(R: Dictionary, L: Array, j: int, p0: Vector2, n: Vector2) -> float:
-	if j == 0:
-		return -((R[L[1]] as Transform2D).origin - p0).dot(n)
-	var m: Transform2D = R[L[2]]
-	var d := -1e9
-	for p in Rig.PARTS[Rig.BONE_PARTS[L[2]]].hull:
-		d = maxf(d, -(m * p - p0).dot(n))
-	return d
-
-
-## a hard contact: a fresh jolt through the limbs, and debris off the surface
-static func _impact(sim: Dictionary, f: Dictionary, at: Vector2, n: Vector2, v: float) -> void:
-	_kick_joints(sim, f, 8.0 + v / 60.0)
-	f.rag.av = f.rag.av * 0.6 + (rand(sim) - 0.5) * 4.0
-	Stage.debris(sim, at, n, v, "body")
