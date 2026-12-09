@@ -31,6 +31,8 @@ var _stain := []             # per fighter: [body, head]
 var _brush: CanvasTexture    # sampled without mipmaps, so the bristles stay crisp and gritty instead of blurring grey
 var _goo := {}               # per fighter id: its liquid-ink border
 var _drawn := {}             # per fighter id: [bones, centre] as drawn this frame
+var _ghosts := {}            # per fighter id: the air dodge's ink ghosts { hist: [[bones, centre], ...], live, dry }
+var _ghost_layers := {}      # per fighter id: one CanvasGroup per ghost (so each fades as one wash, not limb by limb)
 var _fx := {}                # per fighter id: cosmetic timers { flash, shake, shake_dir, parry_flash }
 
 
@@ -56,6 +58,23 @@ func on_events(events: Array) -> void:
 				fx.shake_dir = Vector2(e.dir, 0)
 			"parried":
 				_fx_of(e.f).parry_flash = 10
+	for f in sim.fighters:   # the dodge's ink ghosts: a snapshot of the body each frame of the dodge; they dry out after it
+		var g: Dictionary = _ghosts.get(f.id, {})
+		if f.st == "airdash" and not f.R.is_empty():
+			if g.is_empty() or not g.live:
+				g = { "hist": [], "live": true, "dry": 0 }
+			var snap := {}
+			for bone in Rig.BONE_PARTS:
+				snap[bone] = f.R[bone]
+			g.hist.append([snap, f.R.centre])
+			if g.hist.size() > GHOST_LAG[-1] + 1:
+				g.hist.pop_front()
+			_ghosts[f.id] = g
+		elif not g.is_empty():
+			g.live = false
+			g.dry += 1
+			if g.dry > GHOST_DRY:
+				_ghosts.erase(f.id)
 	for id in _fx:
 		var fx: Dictionary = _fx[id]
 		for k in ["flash", "shake", "parry_flash"]:
@@ -83,6 +102,7 @@ func _process(delta: float) -> void:
 				_goo[f.id] = Goo.new()
 			_goo[f.id].update(B, c, Vector2(f.vx, f.vy), f.facing, minf(delta, 0.05))
 			_drawn[f.id] = [B, c]
+		_update_ghost_layers()
 	queue_redraw()
 
 
@@ -183,6 +203,63 @@ func _stroke(ci: CanvasItem, pts: PackedVector2Array, ws: Array, a := 1.0, core 
 				PackedVector2Array())
 
 
+# ---------------------------------------------------------------- the air dodge's ink ghosts
+## Pale wash copies of the body trail the roll a few frames behind it, and dry out to paper once the dodge is over. Each is
+## drawn into its own CanvasGroup behind the fighter, so it fades as one flat wash (no darker overlaps where limbs cross).
+const GHOST_LAG := [2, 5]                  # sim frames behind the body (the last is the furthest back)
+const GHOST_A := [0.6, 0.36]               # how strong each is while the dodge lasts
+const GHOST_DRY := 8                       # sim frames to dry out after the dodge
+const GHOST_TINT := Color(0.78, 0.84, 1.0) # a cool, watery cast
+
+class GhostLayer extends Node2D:
+	var view
+	var id := 0
+	var g := 0
+	func _draw() -> void:
+		view._draw_ghost(self, id, g)
+
+
+func _update_ghost_layers() -> void:
+	for f in sim.fighters:
+		if not _ghost_layers.has(f.id):
+			var pair := []
+			for g in GHOST_LAG.size():
+				var grp := CanvasGroup.new()
+				grp.show_behind_parent = true
+				var layer := GhostLayer.new()
+				layer.view = self
+				layer.id = f.id
+				layer.g = g
+				grp.add_child(layer)
+				add_child(grp)
+				pair.append(grp)
+			_ghost_layers[f.id] = pair
+		var gh: Dictionary = _ghosts.get(f.id, {})
+		for g in GHOST_LAG.size():
+			var grp: CanvasGroup = _ghost_layers[f.id][g]
+			var idx: int = gh.hist.size() - 1 - GHOST_LAG[g] if not gh.is_empty() else -1
+			grp.visible = idx >= 0 and f.st != "dead"
+			if grp.visible:
+				var dry := 1.0 - (float(gh.dry) - 1.0 + alpha) / GHOST_DRY if gh.dry > 0 else 1.0
+				grp.self_modulate = Color(GHOST_TINT, GHOST_A[g] * clampf(dry, 0.0, 1.0))
+				grp.get_child(0).queue_redraw()
+
+
+func _draw_ghost(ci: CanvasItem, id: int, g: int) -> void:
+	var gh: Dictionary = _ghosts.get(id, {})
+	if gh.is_empty() or not _drawn.has(id):
+		return
+	var idx: int = gh.hist.size() - 1 - GHOST_LAG[g]
+	if idx < 0:
+		return
+	for f in sim.fighters:
+		if f.id == id:
+			var keep: Array = _drawn[id]
+			_drawn[id] = gh.hist[idx]
+			draw_fighter(ci, f, Transform2D.IDENTITY, 1.0, true)
+			_drawn[id] = keep
+
+
 # ---------------------------------------------------------------- a fighter
 func _bones(f: Dictionary) -> Dictionary:
 	var R: Dictionary = f.R
@@ -216,7 +293,7 @@ func _contact_shadow(f: Dictionary) -> void:
 
 ## draw fighter f as drawn this frame onto ci (this node, or the off-screen bubble), through the extra transform xf; k = how big
 ## that transform makes it (keeps the lit edge and the shading in proportion on a small copy)
-func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k := 1.0) -> void:
+func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k := 1.0, ghost := false) -> void:
 	if not _drawn.has(f.id):
 		return
 	var B: Dictionary = _drawn[f.id][0]
@@ -246,7 +323,8 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 	if cross_front:
 		order.append_array([["ba_up", "upper_arm", false], ["ba_lo", "forearm", false], ["ba_hd", "hand", false]])
 	order.append_array([["fa_up", "upper_arm", false], ["fa_lo", "forearm", false], ["fa_hd", "hand", false]])
-	_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf)   # the liquid-ink border, under the parts
+	if not ghost:
+		_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf)   # the liquid-ink border, under the parts
 	for o in order:
 		var tex: Texture2D = st[1] if o[1] == "head" else st[0]
 		_draw_part(ci, Rig.PARTS[o[1]], o[1], xf * B[o[0]], o[2], tex, ink, wash, k)

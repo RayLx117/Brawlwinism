@@ -135,8 +135,9 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Dodge 2.2, the ink wheel (fighter_view.gd `_ink_wheel`, `WHEEL_*`): a dry-brush crescent wheeling round the ball,
   fat at its tip just ahead of the turn, a thin echo inside, speed hairs back along the dodge; dries away as the roll opens.
   The old dash streak is removed. `_stroke` is the shared dry-brush stroke (draw_primitive quads, so it can curl).
-- Next: 2.3 the two
-  ink ghosts, 2.4 all 8 directions + GIF; then Air 6, the combo tools (chase dash, cancels, hit float).
+- [x] Dodge 2.3, the ink ghosts (fighter_view.gd `GHOST_*`): two pale wash copies of the body 2 and 5 sim frames behind it,
+  each in its own CanvasGroup behind the fighter so it fades as one flat wash; they dry out over 8 frames after the dodge.
+- Next: Dodge 2.4, all 8 directions + GIF; then Air 6, the combo tools (chase dash, cancels, hit float).
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
