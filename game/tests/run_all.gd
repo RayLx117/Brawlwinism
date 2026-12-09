@@ -38,7 +38,8 @@ func _initialize() -> void:
 		var before := failures
 		log.errors = 0
 		log.first = ""
-		var s = load("res://tests/" + f).new()
+		var script = load("res://tests/" + f)   # (a test that doesn't parse fails here instead of stopping the run)
+		var s = script.new() if script is GDScript and script.can_instantiate() else null
 		if s == null:
 			failures += 1
 			print("FAIL %s (did not load)" % current)

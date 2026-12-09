@@ -13,10 +13,11 @@ const KEYS := {
 	KEY_W: ["jump", "up"], KEY_UP: ["jump", "up"], KEY_SPACE: ["jump", "ok"], KEY_J: ["attack"], KEY_X: ["attack", "snipe"],
 	KEY_SHIFT: ["shift"], KEY_P: ["botmode"], KEY_H: ["boxes"], KEY_ESCAPE: ["pause"], KEY_ENTER: ["ok"], KEY_KP_ENTER: ["ok"],
 	KEY_BACKSPACE: ["back"], KEY_F11: ["fullscreen"], KEY_G: ["weapon"], KEY_B: ["botweapon"],
+	KEY_Q: ["tabL"], KEY_E: ["tabR"],
 }
 const PAD := {
 	JOY_BUTTON_A: ["jump", "ok"], JOY_BUTTON_Y: ["jump"], JOY_BUTTON_X: ["attack", "snipe"], JOY_BUTTON_B: ["attack", "back"],
-	JOY_BUTTON_LEFT_SHOULDER: ["shift"], JOY_BUTTON_RIGHT_SHOULDER: ["shift"], JOY_BUTTON_BACK: ["botmode"],
+	JOY_BUTTON_LEFT_SHOULDER: ["shift", "tabL"], JOY_BUTTON_RIGHT_SHOULDER: ["shift", "tabR"], JOY_BUTTON_BACK: ["botmode"],
 	JOY_BUTTON_START: ["pause"], JOY_BUTTON_DPAD_LEFT: ["left"], JOY_BUTTON_DPAD_RIGHT: ["right"], JOY_BUTTON_DPAD_UP: ["up"],
 	JOY_BUTTON_DPAD_DOWN: ["down"],
 }

@@ -81,6 +81,17 @@ static func fill_stroke(ci: CanvasItem, poly: PackedVector2Array, col: Color, aa
 	var m := poly.size() / 2
 	if m < 2:
 		return
+	if aa_w > 0.0:   # pull both sides in by half the soft edge, so the stroke ends up as wide as asked (as a canvas fill draws it)
+		poly = poly.duplicate()
+		var k := aa_w * 0.5
+		for i in m:
+			var j := 2 * m - 1 - i
+			var d := poly[j] - poly[i]
+			var l := d.length()
+			var s := minf(k, l * 0.45)
+			if l > 0.0:
+				poly[i] += d / l * s
+				poly[j] -= d / l * s
 	var idx := PackedInt32Array()
 	for i in m - 1:
 		var r0 := 2 * m - 1 - i

@@ -43,7 +43,7 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"floated": false, "cds": {}, "mgrip": [],
 		# a weapon (weapons/): its id ("" = fists), per-hit damage; the sword's wrist turn and edge (sw, tw; and last frame's),
 		# who's pinned on the plunge stab's blade (pin) or whose blade you're pinned on (pin_by), the pull-out's timer
-		"wpn": "", "wpn_dmg": 10.0, "sw": 0.0, "tw": 1.0, "sw_prev": 0.0, "tw_prev": 1.0, "pin": -1, "pin_by": -1, "pin_at": Vector2.ZERO,
+		"wpn": "", "wpn_spec": {}, "cards": [], "wpn_dmg": 10.0, "sw": 0.0, "tw": 1.0, "sw_prev": 0.0, "tw_prev": 1.0, "pin": -1, "pin_by": -1, "pin_at": Vector2.ZERO,
 		"stuck_t": 0, "stuck_x": 0.0, "stuck_y": 0.0, "stuck_on": false,
 		# movement
 		"walk_t": 0, "boost_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,

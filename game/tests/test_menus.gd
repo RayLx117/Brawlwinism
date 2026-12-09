@@ -48,10 +48,10 @@ func run(t) -> void:
 	var pause := PauseView.new()
 	pause.host = host
 	pause.open()
-	pause.step({ "down": true }, 0.016)
-	pause.step({ "down": true }, 0.016)
+	for i in 4:   # past Resume, Restart Round, Select Cards, Bot's Cards
+		pause.step({ "down": true }, 0.016)
 	pause.step({ "ok": true }, 0.016)
-	t.check(host.on.get("botparry", false), "pause: the third row flips Bot parries")
+	t.check(host.on.get("botparry", false), "pause: the Bot parries row flips Bot parries")
 	pause.step({ "right": true }, 0.016)
 	pause.step({ "left": true }, 0.016)
 	t.check(not host.on.get("botparry", true), "pause: left turns a switch off")

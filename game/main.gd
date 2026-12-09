@@ -15,6 +15,9 @@ const CameraView = preload("res://stages/camera_view.gd")
 const OffscreenView = preload("res://ui/offscreen_view.gd")
 const PortraitView = preload("res://ui/portrait_view.gd")
 const PauseView = preload("res://ui/pause_view.gd")
+const CardsView = preload("res://ui/cards_view.gd")
+const Cards = preload("res://cards/cards.gd")
+const Mods = preload("res://cards/mods.gd")
 const PracticeView = preload("res://ui/practice_view.gd")
 const HomeView = preload("res://ui/home/home_view.gd")
 const Stage = preload("res://stages/stage.gd")
@@ -34,6 +37,10 @@ var fx_view: Node2D
 var audio_view: Node2D
 var practice_view: Node2D
 var pause_view: Node2D
+var cards_view: Node2D
+## each fighter's cards (Select Cards / Bot's Cards): card ids per slot, the weapon's rolled copy, the passives
+var loadouts := [new_loadout(), new_loadout()]
+var _sig := ""   # the loadouts when the menu opened (a change starts a fresh round on resume)
 var home_view: Node2D
 var start_home := true      # open on the home screen (the screenshot tools turn this off to go straight into practice)
 var hud: CanvasLayer          # fixed on the screen, over the world
@@ -96,6 +103,9 @@ func _ready() -> void:
 	pause_view = PauseView.new()
 	pause_view.host = self
 	menus.add_child(pause_view)
+	cards_view = CardsView.new()
+	cards_view.host = self
+	menus.add_child(cards_view)
 	var home_layer := CanvasLayer.new()   # over everything
 	home_layer.layer = 30
 	add_child(home_layer)
@@ -114,10 +124,16 @@ func _process(delta: float) -> void:
 		set_toggle("boxes", not fighter_view.show_boxes)
 	if ui.has("botmode"):
 		set_toggle("botparry", bot.mode != "parry")
-	for i in 2:   # practice: the sword on or off (between sim frames, like a loadout change)
-		if ui.has(["weapon", "botweapon"][i]) and sim.fighters.size() > i:
-			var f: Dictionary = sim.fighters[i]
-			f.wpn = "" if f.wpn == "sword" else "sword"
+	for i in 2:   # practice: the sword card on or off (between sim frames, like a loadout change)
+		if ui.has(["weapon", "botweapon"][i]) and not paused and sim.fighters.size() > i:
+			var l: Dictionary = loadouts[i]
+			if l.weapon == "sword":
+				l.weapon = ""
+			else:
+				l.weapon = "sword"
+				if (l.weapon_spec as Dictionary).get("id", "") != "sword":
+					l.weapon_spec = Mods.roll("sword", "common", randf)
+			apply_loadout(i)
 	if ui.has("fullscreen"):
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -125,6 +141,9 @@ func _process(delta: float) -> void:
 		home_view.step(ui, delta)
 		if home_view.is_active():
 			return
+	if cards_view.is_open:
+		cards_view.step(ui, delta)
+		return
 	if pause_view.is_open:
 		pause_view.step(ui, delta)
 		return
@@ -176,21 +195,47 @@ func _pause(on: bool) -> void:
 	paused = on
 	world.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 	if on:
+		_sig = var_to_str(loadouts)
 		pause_view.open()
 	else:
 		pause_view.close()
+		cards_view.close()
 		controls.clear()
 		acc = 0.0
+		if _sig != "" and var_to_str(loadouts) != _sig:   # a changed loadout starts a fresh round
+			restart_round()
+		_sig = ""
 
 
-## a fresh round on the same map, each fighter keeping its loadout
+static func new_loadout() -> Dictionary:
+	return { "weapon": "", "weapon_spec": {}, "companion": "", "airDash": "", "parry": "", "ability": "", "passives": [] }
+
+
+## put fighter i's loadout into the sim (at round start, or between frames in practice): the weapon card's weapon and its copy
+## (damage and modifiers), and the other cards' ids
+func apply_loadout(i: int) -> void:
+	if i >= sim.fighters.size():
+		return
+	var f: Dictionary = sim.fighters[i]
+	var l: Dictionary = loadouts[i]
+	var c := Cards.by_id(l.weapon) if l.weapon != "" else {}
+	var spec: Dictionary = l.weapon_spec if not c.is_empty() else {}
+	f.wpn = c.get("weapon", "")
+	f.wpn_spec = spec.duplicate(true)
+	f.wpn_dmg = Mods.stats(spec).dmg if not spec.is_empty() else 10.0
+	var ids := []
+	for k in ["companion", "airDash", "parry", "ability"]:
+		if l[k] != "":
+			ids.append(l[k])
+	ids.append_array(l.passives)
+	f.cards = ids
+
+
+## a fresh round on the same map, each fighter with its loadout
 func restart_round() -> void:
-	var wpns := []
-	for f in sim.fighters:
-		wpns.append(f.wpn)
 	Sim.restore(sim, Sim.create(sim.map_id, sim.fighters.size()))
-	for i in wpns.size():
-		sim.fighters[i].wpn = wpns[i]
+	for i in sim.fighters.size():
+		apply_loadout(i)
 	practice_view.clear()
 	camera.on_frame(sim)
 	camera.snap()
@@ -214,6 +259,14 @@ func act(id: String) -> void:
 			home_view.leave()
 		"quit":
 			get_tree().quit()
+		"cards", "botcards":
+			pause_view.close()
+			cards_view.open(1 if id == "botcards" else 0, loadouts[1 if id == "botcards" else 0])
+		"cards_back":
+			var at := 3 if cards_view.who == 1 else 2
+			cards_view.close()
+			pause_view.open()
+			pause_view.sel = at
 
 
 func toggle(id: String) -> bool:

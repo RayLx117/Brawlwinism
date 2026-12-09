@@ -38,6 +38,8 @@ const CONTROLS := [   # [what it does, keyboard, controller]
 var items := [
 	["Resume", "resume", "act"],
 	["Restart Round", "restart", "act"],
+	["Select Cards", "cards", "act"],
+	["Bot’s Cards", "botcards", "act"],
 	["Bot parries", "botparry", "toggle"],
 	["Hitboxes", "boxes", "toggle"],
 	["Damage numbers", "dmgnums", "toggle"],
@@ -181,8 +183,6 @@ func _draw() -> void:
 			MI.tick(self, X0 + 24, y, 430 + i)
 		if sw:
 			MI.switch(self, X1 - 116.0, y, _k[i], 440 + i * 3, wash, e)
-	var hint := "Enter or A to pick  ·  Esc or B to resume"
-	MI.text(self, Type.italic(500), hint, Vector2((X0 + X1) * 0.5, y1 - 8.0 + 30.0), 15, Color(Ink.INK, 0.5 * e), 0, 5)
 	draw_set_transform(Vector2.ZERO)
 	if _controls:
 		_draw_controls()
