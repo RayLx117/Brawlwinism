@@ -18,6 +18,7 @@ const Sword = preload("res://weapons/sword/sword.gd")
 const Effects = preload("res://cards/effects.gd")
 const Attack = preload("res://characters/fighter/attack.gd")
 const Stage = preload("res://stages/stage.gd")
+const Ragdoll = preload("res://animations/ragdoll.gd")
 const Ink = preload("res://art/ink.gd")
 const DebrisView = preload("res://fx/debris_view.gd")
 
@@ -32,7 +33,7 @@ const STAR_R := [19.0, 23.0, 28.0, 34.0]   # the ink star's size for light, medi
 const STAR_POINTS := [7, 8, 9, 11]
 const DROPS := [3, 5, 8, 14]
 const KICK := [1.5, 2.5, 4.0, 9.0]       # camera kick (px) along the hit
-const MAX_DROPS := 160
+const MAX_DROPS := 260
 ## sword swing hairlines: n points from `from` (0 guard, 1 tip) along the blade; each line lasts a life picked in this range per
 ## swing (s), so they trail different lengths; width (px), alpha, speed (px/s) where a line starts to show / is at full
 ## strength, sub = samples per sim frame
@@ -71,6 +72,8 @@ func on_frame(events: Array) -> void:
 				_impact(e)
 			"parried":
 				_parry(e)
+			"ko":
+				_ko(e)
 			"planted":   # the plunge stab's point driven into the floor: grit and ink thrown up, the view jolts down
 				_spray(e.at + Vector2(0, -2), -PI / 2.0, 1.1, 14, 180.0, 520.0, 2.6)
 				if camera != null:
@@ -262,6 +265,33 @@ func _spray(p: Vector2, a: float, spread: float, n: int, vmin: float, vmax: floa
 			"floor": floor_y, "splat": -1.0 })
 
 
+## a knock-out: a heavy spray of ink thrown in from the edge of the view they left by, redder the more damage they had,
+## and a big jolt of the view inward (prototype blastSplash)
+func _ko(e: Dictionary) -> void:
+	var at: Vector2 = e.get("at", Vector2(e.x, e.y))
+	var v: Rect2 = camera.view if camera != null else Rect2(0, 0, 1280, 720)
+	var edge := Vector2(clampf(at.x, v.position.x, v.end.x), clampf(at.y, v.position.y, v.end.y))
+	var n := Vector2.ZERO   # inward
+	if at.x < v.position.x: n.x = 1.0
+	elif at.x > v.end.x: n.x = -1.0
+	if at.y < v.position.y: n.y = 1.0
+	elif at.y > v.end.y: n.y = -1.0
+	n = n.normalized() if n != Vector2.ZERO else Vector2.UP
+	var red := 0.2 + 0.6 * clampf(float(e.get("damage", 0.0)) / Ragdoll.MAX_DAMAGE, 0.0, 1.0)
+	for i in 70:
+		if _drops.size() >= MAX_DROPS:
+			_drops.pop_front()
+		var big := i < 40
+		var a := n.angle() + _rng.randf_range(-1.0, 1.0) * (1.0 if big else 1.3)
+		var p := edge + Vector2(_rng.randf_range(-20.0, 20.0), _rng.randf_range(-20.0, 20.0))
+		var vel := Vector2.from_angle(a) * (_rng.randf_range(300.0, 1100.0) if big else _rng.randf_range(200.0, 900.0)) + Vector2(0, -120)
+		var floor_y := Stage.floor_below(map, p.x, p.y) if not map.is_empty() else INF
+		_drops.append({ "p": p, "v": vel, "r": _rng.randf_range(1.2, 3.4) if big else _rng.randf_range(0.8, 1.8), "t": 0.0,
+			"floor": floor_y, "splat": -1.0, "c": Ink.RED if _rng.randf() < red else Ink.INK })
+	if camera != null:
+		camera.kick(n, 10.0)
+
+
 func _parry(e: Dictionary) -> void:
 	var p := Vector2(e.x, e.y)
 	var att: Dictionary = sim.fighters[e.by] if e.by < sim.fighters.size() else {}
@@ -324,10 +354,10 @@ func _draw() -> void:
 	for d in _drops:
 		if d.splat < 0.0:
 			var stretch := clampf(d.v.length() / 400.0, 1.0, 2.4)
-			_blob(d.p, d.r, d.v.angle(), stretch, 1.0)
+			_blob(d.p, d.r, d.v.angle(), stretch, 1.0, 1.0, d.get("c", Ink.INK))
 		else:
 			var k: float = 1.0 - smoothstep(0.4, 0.9, d.splat)
-			_blob(d.p + Vector2(0, -0.6), d.r * 1.15, 0.0, d.sx * 1.6, k * 0.85, 0.45)
+			_blob(d.p + Vector2(0, -0.6), d.r * 1.15, 0.0, d.sx * 1.6, k * 0.85, 0.45, d.get("c", Ink.INK))
 	for im in _impacts:
 		_draw_impact(im)
 	for k in _ticks:
@@ -448,7 +478,7 @@ func _spike(a: Vector2, b: Vector2, w: float, col: Color) -> void:
 
 
 ## an ink blob, stretched along angle a
-func _blob(p: Vector2, r: float, a: float, stretch: float, alpha_k: float, flat := 1.0) -> void:
+func _blob(p: Vector2, r: float, a: float, stretch: float, alpha_k: float, flat := 1.0, col := Ink.INK) -> void:
 	var pts := PackedVector2Array()
 	var ca := cos(a)
 	var sa := sin(a)
@@ -457,4 +487,4 @@ func _blob(p: Vector2, r: float, a: float, stretch: float, alpha_k: float, flat 
 		var x := cos(t) * r * stretch
 		var y := sin(t) * r * flat
 		pts.append(p + Vector2(x * ca - y * sa, x * sa + y * ca))
-	draw_colored_polygon(pts, Color(Ink.INK, alpha_k))
+	draw_colored_polygon(pts, Color(col, alpha_k))

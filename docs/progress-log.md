@@ -25,7 +25,12 @@ What's done and what's next, newest first. Details and file references for each 
       walk / run (from the gait phase, louder and lower the faster), landings (a soft thud and a step, scaled by how hard),
       a cloth rustle on jumps, double jumps, wall jumps, dashes and slides (plus a light whoosh on the air dodge), sword hits
       cut with a knife slice over the punch, a knock-out a deep heavy hit and a thud.
-- Next: HUD and round flow (the KO splash), then stage polish and the pause menu.
+- [x] HUD and round flow: the **KO splash** (fx_view.gd `_ko`, prototype `blastSplash`): a heavy spray of ink thrown in from
+      the edge of the view they left by (70 drops, red for 20-80% of them with their damage), raining onto the floors, and a
+      big jolt of the view inward. The HUD portraits, damage % with red goo and the KO skull were already there.
+      review.gd `bot_y=` puts the dummy past a knock-out line to see it.
+- Known, not new: "Invalid polygon data, triangulation failed" prints once during some kill captures (also before today).
+- Next: stage polish and the pause menu.
 
 ## 2026-12-09: fist attack overhaul (Ray's brief)
 
