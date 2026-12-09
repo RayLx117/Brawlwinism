@@ -2,6 +2,13 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## 2026-12-09: the rest of the overhaul (Ray: fists, then the sword at the fists' pace, then everything else)
+
+- [x] Fists: the slowdown left the flying kick (21 frames) hitting off a short hop only if pressed on one exact frame. Now
+      16/5/27 with lighter gravity in its wind-up (grav 0.45): pressed 3-6 frames into a short hop it hits someone
+      standing. The light aerials stay at 10 (12 lost late presses off a short hop). test_air_moves checks both.
+- Next: the sword moves re-timed to the fists' pace.
+
 ## 2026-12-09: fist attack overhaul (Ray's brief)
 
 Ray: the fist attacks are too fast and zippy; pace them, make them real swings with really good fighting animation; redesign

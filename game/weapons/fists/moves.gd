@@ -239,19 +239,19 @@ static var MOVES := {
 	# side: the flying kick, a slightly weaker kill blow. Chambered tight (knee to the chest, held while the ink gathers),
 	# then the lead leg drives out with the body laid back behind it, and the body keeps laying back past the contact
 	"fair": {
-		"name": "flying kick", "air": true, "startup": 21, "active": 5, "recovery": 29,
+		"name": "flying kick", "air": true, "startup": 16, "active": 5, "recovery": 27,
 		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 5.0, "stun": 30, "kb": 520.0, "pop": 300.0, "kill": true, "spin": -8.0, "gap": 88.0,
-		"grav": [0.55, 0.55], "land": 12, "rec": 12.0, "tele": true, "weight": 2, "reuse": 12, "hold": 9, "turn": true,
+		"grav": [0.45, 0.55], "land": 12, "rec": 12.0, "tele": true, "weight": 2, "reuse": 12, "hold": 9, "turn": true,
 		"float": [200.0, 520.0, 0.4],
 		"keys": [
-			{ "f": 11, "e": "io", "fl1": -1.45, "fl2": 2.3, "ff": 0.3, "bl1": -0.7, "bl2": 1.9, "bf": 0.4, "tl": -0.15, "hd": 0.05,
+			{ "f": 8, "e": "io", "fl1": -1.45, "fl2": 2.3, "ff": 0.3, "bl1": -0.7, "bl2": 1.9, "bf": 0.4, "tl": -0.15, "hd": 0.05,
 				"fa1": -0.9, "fa2": -1.9, "ba1": -0.5, "ba2": -2.0, "dx": 0.0, "sp": 0.0 },
-			{ "f": 17, "e": "lin", "fl1": -1.55, "fl2": 2.4, "tl": -0.2 },
-			{ "f": 20, "e": "io", "fl1": -1.6, "fl2": 1.3, "tl": -0.5, "hd": 0.3, "fa1": 0.2, "ba1": 0.4 },
-			{ "f": 21, "e": "lin", "fl1": -1.62, "fl2": 0.02, "ff": -0.05, "bl1": -0.35, "bl2": 1.5, "bf": 0.3, "tl": -0.85, "hd": 0.6,
+			{ "f": 12, "e": "lin", "fl1": -1.55, "fl2": 2.4, "tl": -0.2 },
+			{ "f": 15, "e": "io", "fl1": -1.6, "fl2": 1.3, "tl": -0.5, "hd": 0.3, "fa1": 0.2, "ba1": 0.4 },
+			{ "f": 16, "e": "lin", "fl1": -1.62, "fl2": 0.02, "ff": -0.05, "bl1": -0.35, "bl2": 1.5, "bf": 0.3, "tl": -0.85, "hd": 0.6,
 				"dx": 6.0, "fa1": 1.0, "fa2": -0.4, "ba1": 1.25, "ba2": -0.5 },
-			{ "f": 25, "e": "out", "tl": -0.98, "hd": 0.68, "dx": 7.0, "fl1": -1.68 },
-			{ "f": 33, "e": "io", "tl": -0.6, "fl1": -1.4, "fl2": 0.6, "bl1": -0.5 },
+			{ "f": 20, "e": "out", "tl": -0.98, "hd": 0.68, "dx": 7.0, "fl1": -1.68 },
+			{ "f": 28, "e": "io", "tl": -0.6, "fl1": -1.4, "fl2": 0.6, "bl1": -0.5 },
 		],
 	},
 	# up: the flip kick, a juggle. The knee comes up as the body leans in, then the lead leg swings up in front of the face

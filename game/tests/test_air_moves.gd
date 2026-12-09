@@ -30,6 +30,10 @@ func run(t) -> void:
 	t.check(atk == State.F_AIR_DASH_CANCEL, "an attack pressed early in the dodge comes out at its cancel frame (%d)" % atk)
 	var jmp := _cancel(In.JUMP)
 	t.check(jmp == State.F_AIR_DASH_CANCEL, "...and so does a double jump (%d)" % jmp)
+	for k in [3, 6]:
+		t.check(_hop_hit(In.RIGHT, k), "the flying kick pressed %d frames into a short hop hits someone standing in front" % k)
+	for k in [3, 6, 8]:
+		t.check(_hop_hit(0, k), "...and so does the split kick (%d frames in)" % k)
 
 
 func _sim() -> Dictionary:
@@ -108,3 +112,19 @@ func _cancel(button: int) -> int:
 		if p.st != "airdash":
 			return i
 	return -1
+
+
+## a short hop (jump let go at once), an aerial pressed k frames in, at someone standing 80 px in front: does it hit?
+func _hop_hit(dir: int, k: int) -> bool:
+	var sim := _sim()
+	var a: Dictionary = sim.fighters[0]
+	sim.fighters[1].x = a.x + 80.0
+	for i in 40:
+		var held := In.JUMP if i == 0 else (dir | In.ATTACK if i == k else (dir if i > k and i < k + 3 else 0))
+		var pr := In.JUMP if i == 0 else (In.ATTACK if i == k else 0)
+		sim.events.clear()
+		Sim.step(sim, [In.make(held, pr), In.empty()])
+		for e in sim.events:
+			if e.type == "hit" and e.by == a.id:
+				return true
+	return false
