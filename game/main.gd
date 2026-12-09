@@ -29,6 +29,7 @@ const AudioView = preload("res://audio/audio_view.gd")
 const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch the game slows rather than jumping)
 
 var build := {}
+var volume := 0.8   # the master volume (0..1), kept in user://settings.json (each build has its own user folder)
 var sim := {}
 var bot := Bot.new()
 var controls: Node
@@ -61,6 +62,7 @@ func _ready() -> void:
 		if typeof(d) == TYPE_DICTIONARY:
 			build = d
 	print("game: started build %d (%s)" % [int(build.get("version", 0)), build.get("channel", "?")])
+	_load_settings()
 	var hz := DisplayServer.screen_get_refresh_rate()
 	lockstep = hz > 58.0 and hz < 62.0
 	sim = Sim.create()
@@ -295,6 +297,36 @@ func toggle(id: String) -> bool:
 		"nocd":
 			return no_card_cd
 	return false
+
+
+func level(id: String) -> float:
+	return volume if id == "volume" else 0.0
+
+
+func set_level(id: String, v: float) -> void:
+	if id == "volume":
+		volume = clampf(snappedf(v, 0.1), 0.0, 1.0)
+		_apply_volume()
+		_save_settings()
+
+
+func _apply_volume() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(volume) if volume > 0.0 else -80.0)
+	AudioServer.set_bus_mute(0, volume <= 0.0)
+
+
+func _load_settings() -> void:
+	if FileAccess.file_exists("user://settings.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
+		if typeof(d) == TYPE_DICTIONARY:
+			volume = clampf(float(d.get("volume", volume)), 0.0, 1.0)
+	_apply_volume()
+
+
+func _save_settings() -> void:
+	var f := FileAccess.open("user://settings.json", FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({ "volume": volume }))
 
 
 func set_toggle(id: String, on: bool) -> void:

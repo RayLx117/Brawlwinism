@@ -20,6 +20,8 @@ const SWEEP := 0.12        # s: the picked row's underline sweeps in this fast
 const POP_RISE := 0.16     # s: the Controls pop-up rises this fast
 const CPOP := Rect2(130, 330, 1020, 382)
 const CROW := 24.0
+const LEVEL_X := X1 - 196.0   # a level row's bar: ten ink dashes from here
+const LEVEL_STEP := 16.0
 const CONTROLS := [   # [what it does, keyboard, controller]
 	["Move", "A D  or  ← →", "Left stick / D-pad"],
 	["Jump (again in the air to flip, or off a wall)", "W  ↑  Space", "A / Y"],
@@ -34,7 +36,8 @@ const CONTROLS := [   # [what it does, keyboard, controller]
 	["Pause", "Esc", "Start"],
 ]
 
-## [label, id, kind]: kind "act" runs host.act(id); "toggle" flips host.toggle(id)
+## [label, id, kind]: kind "act" runs host.act(id); "toggle" flips host.toggle(id); "level" steps host.level(id) (0..1) by a
+## tenth with left / right (ok and a click step it up, wrapping; a click on the bar sets it there)
 var items := [
 	["Resume", "resume", "act"],
 	["Restart Round", "restart", "act"],
@@ -44,6 +47,7 @@ var items := [
 	["Hitboxes", "boxes", "toggle"],
 	["No card cooldowns", "nocd", "toggle"],
 	["Damage numbers", "dmgnums", "toggle"],
+	["Volume", "volume", "level"],
 	["Controls", "controls", "act"],
 	["Main Menu", "home", "act"],
 ]
@@ -108,6 +112,11 @@ func step(ui: Dictionary, delta: float) -> void:
 				_activate(sel, 0)
 			if ui.has("right"):
 				_activate(sel, 1)
+		elif items[sel][2] == "level":
+			if ui.has("left"):
+				host.set_level(items[sel][1], host.level(items[sel][1]) - 0.1)
+			if ui.has("right"):
+				host.set_level(items[sel][1], host.level(items[sel][1]) + 0.1)
 	queue_redraw()
 
 
@@ -123,6 +132,9 @@ func _activate(i: int, v := -1) -> void:
 	if it[2] == "toggle":
 		var on: bool = not host.toggle(it[1]) if v < 0 else v == 1
 		host.set_toggle(it[1], on)
+	elif it[2] == "level":
+		var lv: float = host.level(it[1]) + 0.1
+		host.set_level(it[1], 0.0 if lv > 1.05 else lv)
 	elif it[1] == "controls":
 		_controls = true
 		_ct = 0.0
@@ -153,10 +165,14 @@ func _input(e: InputEvent) -> void:
 		if _controls:
 			_controls = false
 			return
-		var i := _row_at(get_local_mouse_position())
+		var mp := get_local_mouse_position()
+		var i := _row_at(mp)
 		if i >= 0:
 			_pick(i)
-			_activate(i)
+			if items[i][2] == "level" and mp.x >= LEVEL_X - 8.0:   # on the bar: set it there
+				host.set_level(items[i][1], clampf((mp.x - LEVEL_X + 6.0) / (LEVEL_STEP * 10.0), 0.0, 1.0))
+			else:
+				_activate(i)
 
 
 func _draw() -> void:
@@ -174,7 +190,7 @@ func _draw() -> void:
 		var it: Array = items[i]
 		var y := ROW0 + i * ROW
 		var on := i == sel and not _controls
-		var sw: bool = it[2] == "toggle"
+		var sw: bool = it[2] == "toggle" or it[2] == "level"
 		var lx := X0 + 56.0 if sw else (X0 + X1) * 0.5
 		var col := Ink.INK if on else MI.DIM
 		var w := MI.text(self, Type.italic(700 if on else 600), it[0], Vector2(lx, y + 8), 25, Color(col, col.a * e), -1 if sw else 0)
@@ -182,11 +198,25 @@ func _draw() -> void:
 			var l := lx if sw else lx - w * 0.5
 			MI.underline(self, l, w, y, minf(1.0, _sel_t / SWEEP), 420 + i)
 			MI.tick(self, X0 + 24, y, 430 + i)
-		if sw:
+		if it[2] == "toggle":
 			MI.switch(self, X1 - 116.0, y, _k[i], 440 + i * 3, wash, e)
+		elif it[2] == "level":
+			_level_bar(y, host.level(it[1]), e)
 	draw_set_transform(Vector2.ZERO)
 	if _controls:
 		_draw_controls()
+
+
+## a level: ten slanted ink dashes, solid up to the level and faint past it, growing taller to the right
+func _level_bar(y: float, v: float, e: float) -> void:
+	for j in 10:
+		var x := LEVEL_X + j * LEVEL_STEP
+		var h := 7.0 + j * 0.9
+		var full := j < roundi(v * 10.0)
+		var col := Color(Ink.INK, (0.95 if full else 0.16) * e)
+		var dash := PackedVector2Array([Vector2(x - 2.0, y + h * 0.5 + 1.0), Vector2(x + 2.4, y - h * 0.5), Vector2(x + 6.0, y - h * 0.5 - 0.6),
+			Vector2(x + 1.6, y + h * 0.5 + 1.4)])
+		Ink.fill(self, dash, col, 0.8)
 
 
 ## the Controls pop-up: rises from the bottom

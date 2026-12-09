@@ -30,7 +30,11 @@ What's done and what's next, newest first. Details and file references for each 
       big jolt of the view inward. The HUD portraits, damage % with red goo and the KO skull were already there.
       review.gd `bot_y=` puts the dummy past a knock-out line to see it.
 - Known, not new: "Invalid polygon data, triangulation failed" prints once during some kill captures (also before today).
-- Next: stage polish and the pause menu.
+- [x] Pause menu: it already had every row of the prototype's (bar its dev-only Rollback Test). Added **Volume** (a "level"
+      row: ten ink dashes; left / right step it a tenth, ok or a click steps it up and wraps, a click on the bar sets it
+      there), kept in user://settings.json, so the test and main builds each keep their own. tests/capture.gd `pause=N`
+      opens the menu with row N picked.
+- Next (needs Ray's okay, a new section): stage polish. Fists, sword, effects, sounds, HUD and the pause menu are through.
 
 ## 2026-12-09: fist attack overhaul (Ray's brief)
 

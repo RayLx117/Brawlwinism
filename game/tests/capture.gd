@@ -1,7 +1,8 @@
 extends SceneTree
 ## Screenshot tool (tests and previews, never shipped): loads a scene, lets it run some frames, saves the window as a PNG.
 ##   xvfb-run godot --path game --rendering-driver opengl3 --audio-driver Dummy --script res://tests/capture.gd -- \
-##     scene=res://boot/launcher.tscn frames=30 out=/tmp/shot.png [every=N count=K] (every/count: save K frames, N apart)
+##     scene=res://boot/launcher.tscn frames=30 out=/tmp/shot.png [every=N count=K] [pause=N] (every/count: save K frames, N apart;
+##     pause: the pause menu open, row N picked)
 
 var args := {}
 var frame := 0
@@ -17,6 +18,11 @@ func _initialize() -> void:
 	if "start_home" in node:   # main.tscn: the home screen with home=1, else straight into practice
 		node.start_home = args.has("home")
 	root.add_child(node)
+	if args.has("pause"):   # main.tscn: open the pause menu (pause=N picks row N)
+		await process_frame
+		await process_frame
+		node._pause(true)
+		node.pause_view.sel = int(args.pause) if args.pause != "" else 0
 
 
 func _process(_delta: float) -> bool:
