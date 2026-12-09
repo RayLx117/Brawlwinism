@@ -40,10 +40,15 @@ What's done and what's next, newest first. Details and file references for each 
       pointing at them; it shrinks toward the knock-out line and its ink runs red near it; pops in and out (0.14 s).
 - [x] Camera 4: test_camera also launches a fighter with a real kill blow (zooms out within 1/3 s, smooth); clip for Ray
       (walk apart and back, double jump, a recovery from off the screen, a launch to a KO and the respawn).
-- Next: WAITING for Ray to try the camera in the test .exe. Then section 1, step 1: the fighting stance (remind Ray to
-  /clear first). Steps: 1. map data (camera edge, knock-out lines measured from it, a test
-  that every map has them) and the stage drawn over the whole camera edge; 2. the smooth camera; 3. off-screen bubbles;
-  4. tests (never past the edge, never past 1.2, no jerks) and a clip, then the test .exe.
+- [x] Ray: camera good, "work on the next step".
+- [x] Ground 1: the fighting stance (animations/poses.gd, `STANCE` table + `idle()`). Wider and lower (front foot 13 ahead,
+      back foot 15 behind, hips 23.5 above the floor), the body leaning in (0.34) with the pelvis tucked and the chest rolled
+      forward, the head level; a real guard: the front fist forward at chin height, the back fist by the face, both arms
+      solved with IK from fist targets and the wrists turned so the knuckles face the opponent. The bounce ripples up the body
+      (legs, then hips, chest, arms, head, each a little later). Every attack blends from this pose. frames.gd: the fixed
+      camera is set once the game is ready (it silently did nothing before).
+- Next: WAITING for Ray's look at the stance. Then ground 2: the run cycle (planted feet, no sliding), then 3. start, stop
+  and turn, 4. crouch, 5. tests (run speed, stop distance) and a clip. Remind Ray to /clear between tasks.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

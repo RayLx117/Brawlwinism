@@ -24,7 +24,6 @@ func _initialize() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
-	game.camera.fixed = true   # frame sheets crop fixed screen boxes: hold the full-screen view
 
 
 func _process(_delta: float) -> bool:
@@ -33,6 +32,8 @@ func _process(_delta: float) -> bool:
 		return false
 	if tick == 3:
 		game.paused = true
+		game.camera.fixed = true   # frame sheets crop fixed screen boxes: hold the full-screen view
+		game._look(game.camera.update(0.0))
 		if args.has("bot_x"):
 			game.sim.fighters[1].x = float(args.bot_x)
 	var from := int(args.get("from", "18"))

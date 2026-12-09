@@ -30,18 +30,43 @@ static func make(v: Dictionary) -> Dictionary:
 	return o
 
 
-## Fighting stance: feet planted wide, knees sink and spring back in a steady bounce; guard and head follow a beat late.
-## t = seconds, deep = how far into a crouch (0..1+)
+## Fighting stance (rig v2, 2026-12-09): a wide, low base (front foot forward, back foot braced), pelvis tucked and shoulders
+## rolled forward over it, the head held nearly level, the guard up: front fist forward at chin height, back fist by the face,
+## wrists set so the knuckles face the opponent. The bounce ripples up the body: knees first, then the hips, the chest and
+## the fists a beat later, the head last and least (overlapping action). t = seconds, deep = how far into a crouch (0..1+)
+const STANCE := {
+	"front_foot": 13.0, "back_foot": -15.0,   # ankles, rig units ahead of / behind the hip
+	"height": 23.5,                           # hip to ankle at the top of the bounce (legs are 29 long)
+	"sink": 2.6,                              # how far the knees sink each bounce
+	"lean": 0.34, "pelvis": -0.06, "belly": 0.05, "chest": 0.1,
+	"front_fist": Vector2(26.0, 3.0),         # from the shoulder: forward, up (-)
+	"back_fist": Vector2(13.0, -7.0),
+	"front_aim": -1.75, "back_aim": -1.95,   # where the knuckles point (−π/2 = straight at the opponent, more − = up)
+	"head": 0.06,                             # the head's own tilt against the world (chin a touch down)
+}
+
+
 static func idle(t: float, deep := 0.0) -> Dictionary:
+	var c: Dictionary = STANCE
 	var ph := t * BOB_W
 	var b := 0.5 - 0.5 * cos(ph)            # 0 = top of the bounce, 1 = deepest knee bend
-	var bl := 0.5 - 0.5 * cos(ph - 0.75)    # the upper body lags behind the legs
-	var d := 26.0 - 2.8 * b * (1.0 - deep * 0.6) - 14.5 * deep   # hip-to-ankle height
-	var f := Rig.leg_ik(8.5, d)             # front foot ahead, knee over the toes
-	var k := Rig.leg_ik(-12.5, d)           # back foot braced behind
+	var bh := 0.5 - 0.5 * cos(ph - 0.45)    # the hips follow...
+	var bc := 0.5 - 0.5 * cos(ph - 0.9)     # ...then the chest and the fists...
+	var bd := 0.5 - 0.5 * cos(ph - 1.3)     # ...then the head
+	var d: float = c.height - c.sink * b * (1.0 - deep * 0.6) - 13.0 * deep   # hip-to-ankle height
+	var f := Rig.leg_ik(c.front_foot, d)
+	var k := Rig.leg_ik(c.back_foot, d)
+	var tl: float = c.lean + 0.04 * bh + 0.4 * deep
+	var hp: float = c.pelvis + 0.03 * bh
+	var ab: float = c.belly
+	var ch: float = c.chest + 0.05 * bc
+	var chest_ang := tl + hp + ab + ch
+	var fa := Rig.arm_ik(chest_ang, c.front_fist + Vector2(0.0, 1.6 * bc))
+	var ba := Rig.arm_ik(chest_ang, c.back_fist + Vector2(0.0, 1.3 * bc))
 	return make({
-		"tl": 0.15 + 0.05 * bl + 0.42 * deep, "hd": -0.08 - 0.05 * bl - 0.3 * deep,
-		"fa1": -0.72 + 0.08 * bl, "fa2": -1.6 - 0.14 * bl, "ba1": -0.2 + 0.07 * bl, "ba2": -2.05 - 0.1 * bl,
+		"tl": tl, "hp": hp, "ab": ab, "ch": ch, "hd": c.head - chest_ang - 0.03 * bd - 0.2 * deep,
+		"fa1": fa.x, "fa2": fa.y, "fa3": c.front_aim - chest_ang - fa.x - fa.y, "ba1": ba.x, "ba2": ba.y,
+		"ba3": c.back_aim - chest_ang - ba.x - ba.y,
 		"fl1": f.x, "fl2": f.y, "bl1": k.x, "bl2": k.y, "ff": 0.0, "bf": 0.0, "dx": 0.0, "sp": 0.0,
 	})
 
