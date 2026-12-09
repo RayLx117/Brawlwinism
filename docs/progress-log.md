@@ -117,7 +117,7 @@ What's done and what's next, newest first. Details and file references for each 
       out from 60% through (`DASH_OPEN`). The old one stiff plank pose and the head-first down dash are gone. A dry-brush
       ink streak trails it (fighter_view.gd `_draw_trail`, view only): a point per frame, dark loaded middle, bristle grain
       along it, splitting hairs at the edges, drying out from the tail over `TRAIL_LIFE` 14 frames. Drawn as quads with
-      draw_primitive (a pointed tail broke polygon triangulation). Preview: previews/air-dash.png (columns: side, up,
+      draw_primitive (a pointed tail broke polygon triangulation). Preview: previews/air-dodge-roll.png (columns: side, up,
       up-forward, down-forward, down).
 - Ray (after Air 5): the prototype's spinning ink-drill dash was liked; make it a really polished spin. And the rules:
   the ground dash is a dash with movement input, no invulnerability; the only ground "dodge" is the parry. The air dodge
@@ -137,7 +137,9 @@ What's done and what's next, newest first. Details and file references for each 
   The old dash streak is removed. `_stroke` is the shared dry-brush stroke (draw_primitive quads, so it can curl).
 - [x] Dodge 2.3, the ink ghosts (fighter_view.gd `GHOST_*`): two pale wash copies of the body 2 and 5 sim frames behind it,
   each in its own CanvasGroup behind the fighter so it fades as one flat wash; they dry out over 8 frames after the dodge.
-- Next: Dodge 2.4, all 8 directions + GIF; then Air 6, the combo tools (chase dash, cancels, hit float).
+- [x] Dodge 2.4: checked all 8 directions, both facings (previews/air-dodge-roll.png, air-dodge-directions.png; the old
+  air-dash.png is gone). Waiting on Ray's feedback on the dodge; carrying on meanwhile (Ray: "just keep working").
+- Next: Air 6, the combo tools (chase dash, cancels on hit, hit float), then Air 7 fair juggles, Air 8 tests + a clip.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
