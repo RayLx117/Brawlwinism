@@ -5,19 +5,14 @@ extends Node2D
 
 const Ink = preload("res://art/ink.gd")
 const Stage = preload("res://stages/stage.gd")
+const MI = preload("res://ui/menu_ink.gd")
 
 var map_id := "practice"
-var title_font: Font
 
 
 func _ready() -> void:
-	title_font = load("res://fonts/Gelasio-Italic.ttf")
 	queue_redraw()
 
 
 func _draw() -> void:
-	var name: String = Stage.get_map(map_id).name
-	var size := 34
-	draw_string(title_font, Vector2(40, 66), name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Ink.INK)
-	var tw := title_font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	Ink.fill(self, Ink.brush_path(PackedVector2Array([Vector2(38, 76), Vector2(40 + tw * 0.5, 77), Vector2(44 + tw, 75)]), 4.0, 0.05, 0.55, 0.4, 31), Ink.INK)
+	MI.title(self, Stage.get_map(map_id).name, Vector2(40, 64), 34, 31, -1, Color(Ink.INK, 0.88))   # bold italic, brush underline

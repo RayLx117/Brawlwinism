@@ -87,10 +87,29 @@ func _paint_skyline(ci: CanvasItem) -> void:
 		var bot := floor_y + 120.0
 		var al := 0.2 + r.randf() * 0.08
 		_stain_fill(ci, _wobbly_rect(Rect2(x, top, w, bot - top), 2.0, r.randi()), tex, al)
+		var roof := Color(Ink.INK, 0.2)
+		var rl := PackedVector2Array([Vector2(x - 2.0, top + 0.5), Vector2(x + w * 0.5, top - 0.6), Vector2(x + w + 2.0, top + 0.4)])
+		Ink.fill(ci, Ink.brush_path(rl, 1.6, 0.05, 0.3, 0.5, r.randi()), roof)   # the roof line in light ink
 		if r.randf() < 0.7:   # a stepped roof
 			var sw := w * (0.35 + r.randf() * 0.3)
 			var sx := x + r.randf() * (w - sw)
-			_stain_fill(ci, _wobbly_rect(Rect2(sx, top - 26.0 - r.randf() * 34.0, sw, 70.0), 1.6, r.randi()), tex, al * 0.9)
+			var sy := top - 26.0 - r.randf() * 34.0
+			_stain_fill(ci, _wobbly_rect(Rect2(sx, sy, sw, 70.0), 1.6, r.randi()), tex, al * 0.9)
+			Ink.fill(ci, Ink.brush_path(PackedVector2Array([Vector2(sx - 1.0, sy), Vector2(sx + sw + 1.0, sy + 0.3)]), 1.3, 0.05, 0.3, 0.4, r.randi()), roof)
+		var kind := r.randf()
+		var rx := x + 14.0 + r.randf() * (w - 40.0)
+		if kind < 0.3:   # a water tank on legs
+			_stain_fill(ci, _wobbly_rect(Rect2(rx, top - 30.0, 22.0, 18.0), 1.0, r.randi()), tex, al * 1.2)
+			for lx in [rx + 3.0, rx + 19.0]:
+				ci.draw_line(Vector2(lx, top - 12.0), Vector2(lx, top), roof, 1.2, true)
+			ci.draw_line(Vector2(rx - 1.0, top - 30.0), Vector2(rx + 11.0, top - 37.0), roof, 1.2, true)
+			ci.draw_line(Vector2(rx + 11.0, top - 37.0), Vector2(rx + 23.0, top - 30.0), roof, 1.2, true)
+		elif kind < 0.55:   # an antenna mast with a crossbar or two
+			var h := 40.0 + r.randf() * 50.0
+			Ink.fill(ci, Ink.brush_path(PackedVector2Array([Vector2(rx, top), Vector2(rx + 0.4, top - h)]), 1.4, 0.0, 0.8, 0.3, r.randi()), roof)
+			for k in range(1, 3):
+				var cy := top - h * (0.45 + 0.25 * k)
+				ci.draw_line(Vector2(rx - 7.0 + k, cy), Vector2(rx + 7.0 - k, cy), Color(Ink.INK, 0.14), 1.0, true)
 		var wy := top + 22.0
 		while wy < floor_y - 60.0:   # window slots
 			var wx := x + 12.0
