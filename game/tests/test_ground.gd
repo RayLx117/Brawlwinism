@@ -20,6 +20,12 @@ func run(t) -> void:
 	t.check(m.turn <= 12, "turning round at a run: full speed the other way within 12 frames (%d)" % m.turn)
 	t.check(m.turn_drift <= 20.0, "...after sliding on at most 20 px (%.1f)" % m.turn_drift)
 	t.check(absf(m.crouch - T.CROUCH_SPEED) < 0.5, "the crouch walk holds its speed (%.1f)" % m.crouch)
+	t.check(m.boost_top >= T.SPRINT_BOOST_SPEED - 1.0, "dashing into a run bursts into the sprint (%.0f px/s)" % m.boost_top)
+	t.check(m.boost_frames >= 20 and m.boost_frames <= 45, "...faster than the run for a few steps (%d frames)" % m.boost_frames)
+	t.check(m.boost_lean > 0.85, "...leaning hard into it (%.2f)" % m.boost_lean)
+	t.check(m.boost_end == T.RUN_SPEED, "...then exactly the run again (%.0f)" % m.boost_end)
+	t.check(m.no_hold <= T.RUN_SPEED and m.no_hold_t == 0, "a dash without holding the way: no boost (%.0f px/s)" % m.no_hold)
+	t.check(m.cut_t == 0, "letting go ends the boost")
 
 
 func measure() -> Dictionary:
@@ -60,6 +66,45 @@ func measure() -> Dictionary:
 	for i in 60:
 		_step(sim, In.DOWN | In.RIGHT, i == 0)
 	out.crouch = f.vx
+	# the sprint boost: dash right and keep holding right
+	sim = _fresh()
+	f = sim.fighters[0]
+	for i in 30:
+		_step(sim, 0, false)
+	Sim.step(sim, [In.make(In.RIGHT | In.SHIFT, In.RIGHT | In.SHIFT), In.empty()])
+	while f.st == "dash":
+		_step(sim, In.RIGHT, false)
+	out.boost_top = f.vx
+	out.boost_frames = 0
+	out.boost_lean = 0.0
+	for i in 80:
+		_step(sim, In.RIGHT, false)
+		if f.vx > T.RUN_SPEED:
+			out.boost_frames += 1
+		out.boost_lean = maxf(out.boost_lean, f.pose.tl)
+	out.boost_end = f.vx
+	# a dash with nothing held after it
+	sim = _fresh()
+	f = sim.fighters[0]
+	for i in 30:
+		_step(sim, 0, false)
+	Sim.step(sim, [In.make(In.RIGHT | In.SHIFT, In.RIGHT | In.SHIFT), In.empty()])
+	while f.st == "dash":
+		_step(sim, 0, false)
+	out.no_hold = f.vx
+	out.no_hold_t = f.boost_t
+	# boosting, then let go
+	sim = _fresh()
+	f = sim.fighters[0]
+	for i in 30:
+		_step(sim, 0, false)
+	Sim.step(sim, [In.make(In.RIGHT | In.SHIFT, In.RIGHT | In.SHIFT), In.empty()])
+	while f.st == "dash":
+		_step(sim, In.RIGHT, false)
+	for i in 5:
+		_step(sim, In.RIGHT, false)
+	_step(sim, 0, false)
+	out.cut_t = f.boost_t
 	return out
 
 

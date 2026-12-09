@@ -15,8 +15,8 @@ var report := false     # print the numbers (debugging)
 
 
 func run(t) -> void:
-	for c in [[T.WALK_SPEED, 0.0, 0.0], [270.0, 0.5, 0.0], [T.RUN_SPEED, 1.0, 0.0], [T.CROUCH_SPEED, 0.0, 1.0], [60.0, 0.0, 1.0]]:
-		var r := _pure(c[0], c[1], c[2])
+	for c in [[T.WALK_SPEED, 0.0, 0.0], [270.0, 0.5, 0.0], [T.RUN_SPEED, 1.0, 0.0], [T.CROUCH_SPEED, 0.0, 1.0], [60.0, 0.0, 1.0], [T.SPRINT_BOOST_SPEED, 1.0, 0.0, 1.0], [380.0, 1.0, 0.0, 0.4]]:
+		var r := _pure(c[0], c[1], c[2], c[3] if c.size() > 3 else 0.0)
 		if report:
 			print("gait %s: %s" % [c, r])
 		t.check(r.slip < 0.25, "a planted foot stays put at %d px/s (slid %.2f px)" % [c[0], r.slip])
@@ -61,15 +61,15 @@ func _stop_and_turn(t) -> void:
 
 
 ## the gait on its own at a steady speed: 2 strides, every frame
-func _pure(speed: float, s: float, cr: float) -> Dictionary:
+func _pure(speed: float, s: float, cr: float, bs: float) -> Dictionary:
 	var x := 0.0
 	var p := 0.0
 	var out := { "slip": 0.0, "contacts": 0, "air": 0, "reach_ok": true }
 	var last := {}
-	var stride := Poses.gait_stride(speed, s, cr) * Rig.S
+	var stride := Poses.gait_stride(speed, s, cr, bs) * Rig.S
 	var frames := int(2.0 * 60.0 * stride / speed)
 	for i in frames:
-		var q := Poses.gait(p, speed, s, cr)
+		var q := Poses.gait(p, speed, s, cr, bs)
 		var r := Rig.build(x, 0.0, 1, q)
 		var down := _feet_down(r, 0.0)
 		if down.is_empty():

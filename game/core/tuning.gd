@@ -43,6 +43,9 @@ const DASH_SPEED := 1150.0
 const DASH_END_SPEED := RUN_SPEED
 const DASH_COOLDOWN := 0.3
 const DASH_GRACE := 0.12        # attacking / sliding this soon after a ground dash still counts as out of the dash
+const SPRINT_BOOST_SPEED := 430.0  # still holding the way you dashed as it ends: you burst out at this speed (the dash's last
+const SPRINT_BOOST_TIME := 0.6     # frame is about this fast), easing back to the run over this long (3-4 steps). Letting go,
+                                   # turning, crouching or leaving the floor ends it
 const AIR_DASH_TIME := 0.18     # air dash: any of 8 ways, 11 frames, 1100 -> 420 px/s, about 140 px; no gravity during it
 const AIR_DASH_SPEED := 1100.0
 const AIR_DASH_EXIT := 420.0    # speed kept after it ("carry"): held until you land or push the other way...

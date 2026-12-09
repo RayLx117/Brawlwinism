@@ -13,6 +13,8 @@ static func toward(v: float, target: float, rate: float) -> float:
 
 static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> void:
 	var dt := T.DT
+	if f.boost_t > 0 and (not f.ground or f.st != "free" or dir != f.facing or f.crouch_k > 0.5 or f.knocked):
+		f.boost_t = 0   # the sprint boost only lasts while you keep running the same way
 	# ---- horizontal
 	match f.st:
 		"dash":
@@ -55,6 +57,9 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 				elif dir != 0:
 					f.walk_t += 1
 					var top := T.WALK_SPEED if f.walk_t < T.F(T.WALK_TIME) else T.RUN_SPEED
+					if f.boost_t > 0:
+						top = T.RUN_SPEED + (T.SPRINT_BOOST_SPEED - T.RUN_SPEED) * boost_k(f)
+						f.boost_t -= 1
 					var sp: float = f.vx * dir
 					if sp < 0.0:
 						f.vx += dir * T.GROUND_TURN * dt   # skid and turn
@@ -167,3 +172,8 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 			f.squash = State.LAND_SQUASH
 	State.event(sim, "land", f, { "v": impact })
 
+
+## how much of the sprint boost is left (1 just out of the dash, 0 back to the run): held, then easing off
+static func boost_k(f: Dictionary) -> float:
+	var u := float(f.boost_t) / T.F(T.SPRINT_BOOST_TIME)
+	return 1.0 - (1.0 - u) * (1.0 - u)

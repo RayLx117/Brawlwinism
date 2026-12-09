@@ -5,6 +5,7 @@ const T = preload("res://core/tuning.gd")
 const Rig = preload("res://characters/rig.gd")
 const Poses = preload("res://animations/poses.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
+const Move = preload("res://characters/fighter/move.gd")
 const State = preload("res://characters/fighter/state.gd")
 
 const WRAP := ["fa1", "ba1", "fl1", "bl1"]   # joints that can swing all the way round
@@ -23,7 +24,7 @@ static func base_pose(f: Dictionary) -> Dictionary:
 			var sk := maxf(absf(f.vx) / T.RUN_SPEED, float(f.turn_t) / TURN_HOLD)
 			target = Poses.skid(secs, along, minf(1.0, sk))
 		elif k > 0.0:
-			target = Poses.mix(target, Poses.gait(f.run, f.vx, f.gait_s, c), k)
+			target = Poses.mix(target, Poses.gait(f.run, f.vx, f.gait_s, c, boost(f)), k)
 		return target
 	return Poses.mix(Poses.JUMP, Poses.FALL, clampf((f.vy + 250.0) / 500.0, 0.0, 1.0))
 
@@ -48,8 +49,13 @@ static func gait_step(f: Dictionary) -> void:
 	if sp < 1.0 or braking(f):
 		f.run = Poses.gait_start(f.gait_s, f.crouch_k)   # the next step sets off from the stance: the back foot steps through first
 		return
-	var stride := Poses.gait_stride(sp, f.gait_s, f.crouch_k) * Rig.S
+	var stride := Poses.gait_stride(sp, f.gait_s, f.crouch_k, boost(f)) * Rig.S
 	f.run = fposmod(f.run + TAU * f.vx * f.facing * T.DT / stride, TAU)
+
+
+## the dash sprint's share of the gait (0 = the normal run)
+static func boost(f: Dictionary) -> float:
+	return Move.boost_k(f) if f.boost_t > 0 else 0.0
 
 
 ## sliding to a stop with no direction held, or pushing against the slide (turning round): the skid, not the gait

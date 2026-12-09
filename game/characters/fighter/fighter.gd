@@ -41,7 +41,7 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"move": "", "mt": 0, "mhit": [], "mfrom": {}, "queued": false, "chain": 0, "since_atk": 999, "lunged": false, "hopped": false,
 		"floated": false,
 		# movement
-		"walk_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,
+		"walk_t": 0, "boost_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,
 		"dash_v": Vector2.ZERO, "dash_t": 0, "dash_cd": 0, "airdash_cd": 0, "airdash_ready": 0, "since_dash": 999, "carry": false,
 		"slide_t": 0, "slide_k": 0.0, "slide_hold": false, "slide_y": 0.0, "crouch_k": 0.0, "fastfall": false, "flip": 0,
 		"land_t": 0, "squash": 0,
@@ -116,6 +116,9 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 				State.set_state(f, "free")
 				f.vx = f.dash_v.x * T.DASH_END_SPEED
 				f.walk_t = T.F(T.WALK_TIME)   # you come out of it running
+				if dir != 0 and dir == int(signf(f.dash_v.x)):   # ...or, still holding the way you dashed, sprinting
+					f.boost_t = T.F(T.SPRINT_BOOST_TIME)
+					f.vx = f.dash_v.x * T.SPRINT_BOOST_SPEED
 		"airdash":
 			f.dash_t -= 1
 			if f.dash_t <= 0:

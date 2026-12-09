@@ -72,9 +72,14 @@ What's done and what's next, newest first. Details and file references for each 
 - Ray: tone the run's arm swing down a lot ("more like a hustle"); and a dash into a sprint should give a short leaning
   sprint boost for a few steps.
 - [x] Hustle arms: the run's arm pump is short and quick (swing 0.38 rad, elbows tucked at -1.55..-1.95), `GAIT.run`.
-- Next: the sprint boost out of a ground dash (still holding the direction): ~430 px/s easing back to the run over ~0.6 s,
-  deeper lean and quicker steps; letting go, turning or jumping ends it; numbers in core/tuning.gd. Then 2. air.
-  Remind Ray to /clear between tasks.
+- [x] Sprint boost: a ground dash that ends with the same direction still held bursts into a sprint at 430 px/s (the
+      dash's last frame is about that fast, so there's no bump), held then easing back to the 340 run over 0.6 s (about 35
+      frames above the run). Letting go, turning, crouching, leaving the floor or getting hit ends it. Tuning:
+      `SPRINT_BOOST_SPEED`, `SPRINT_BOOST_TIME` (core/tuning.gd); sim state `boost_t`, ease `move.gd boost_k`. The look: a
+      `GAIT.sprint` column blended in by the boost left: lean 1.0, the head dipped into it, quicker, longer, flatter steps,
+      the hustle pump set further back. test_ground and test_gait cover it. Clip: previews/sprint-boost.mp4.
+- Next: WAITING for Ray's look at the hustle arms and the sprint boost. Then 2. air (take-off, double jump, short hop, fast
+  fall, landing). Remind Ray to /clear between tasks.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
