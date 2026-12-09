@@ -65,10 +65,17 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 					f.vx = signf(f.vx) * maxf(0.0, absf(f.vx) - State.SLIDE_DECEL * dt)
 				elif mv.has("lunge") and f.mt >= mv.lunge[0] and f.mt < mv.lunge[0] + mv.lunge[1] and f.mhit.is_empty() \
 						and not crowded(sim, f, Moves.gap(mv, T.LUNGE_STOP)):
-					f.vx = f.facing * maxf(f.vx * f.facing, float(mv.lunge[2]))   # stepping into it
+					var v: float = maxf(f.vx * f.facing, float(mv.lunge[2]))   # stepping into it...
+					var room := ahead_of(sim, f) - Moves.gap(mv, T.LUNGE_STOP)
+					if room < INF and (mv.has("gap") or mv.has("lock")):   # (moves that declare where they land)
+						v = minf(v, maxf(0.0, room) / dt)   # ...never past the gap in one step
+						if mv.get("arrive", false) and f.mt < mv.startup:   # carried speed spread to land on the contact frame
+							v = minf(v, maxf(0.0, room) / (dt * float(mv.startup - f.mt)))
+					f.vx = f.facing * v
 				elif mv.has("lunge") and f.mt >= mv.lunge[0] and f.mt < mv.lunge[0] + mv.lunge[1] and f.mhit.is_empty():
 					f.vx = 0.0   # the step stops dead at the move's gap (no sliding on inside it)
-				elif mv.has("lunge") and f.mt == mv.lunge[0] + mv.lunge[1] and not mv.get("skid", false):
+				elif mv.has("lunge") and f.mt == mv.lunge[0] + mv.lunge[1] and not mv.get("skid", false) \
+						and (mv.has("gap") or mv.has("lock")):   # (the fists' standard; the sword's swings keep their slide)
 					f.vx = 0.0   # ...and when its window ends: planted, no slide on into the target
 				else:
 					f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)   # ground attacks plant you
@@ -306,6 +313,18 @@ static func crowded(sim: Dictionary, f: Dictionary, stop0 := T.LUNGE_STOP) -> bo
 		if ahead > -4.0 and ahead < stop and absf(o.y - f.y) < 60.0:
 			return true
 	return false
+
+
+## how far ahead (centre to centre) the nearest fighter standing in front of f is, or INF
+static func ahead_of(sim: Dictionary, f: Dictionary) -> float:
+	var best := INF
+	for o in sim.fighters:
+		if o.id == f.id or o.st in ["ragdoll", "dead"]:
+			continue
+		var ahead: float = (o.x - f.x) * f.facing
+		if ahead > -4.0 and absf(o.y - f.y) < 60.0:
+			best = minf(best, ahead)
+	return best
 
 
 ## the fighter holding f in a combo lock, or {} when f isn't locked (any more): the lock lasts while f is in hitstun from that

@@ -10,7 +10,7 @@ const Stage = preload("res://stages/stage.gd")
 
 const MAX_DAMAGE := 150.0
 const LAUNCH_GROW := 1.755   # how much damage adds to knockback: at max damage, launches are 1 + this times as strong
-const GETUP := 0.45          # seconds to roll upright off the floor
+const GETUP := 0.45          # seconds from the end of the ragdoll to control: flat the first half, rolling upright the second
 const MAX_FALL := 1600.0
 
 
@@ -57,7 +57,8 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	var under_y := Stage.floor_below(map, f.x, f.y - 40.0)
 	if g.phase == "ground" and (is_nan(under_y) or under_y - f.y > 40.0):
 		g.phase = "air"   # slid off the edge
-	if g.left <= 0 and ((g.phase == "air" and not g.down) or g.phase == "ground"):
+	# (on the floor, a slide still going finishes first: the get-up never cuts it dead)
+	if g.left <= 0 and ((g.phase == "air" and not g.down) or (g.phase == "ground" and absf(f.vx) < 20.0)):
 		g.phase = "recover" if g.phase == "air" else "getup"
 		g.gt = 0
 	if g.phase == "recover":   # snap upright mid-air and fall normally from there
@@ -78,14 +79,27 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 			if not is_nan(under) and f.y > under:
 				f.y = under   # (righted just under a floor line: back on top, so the landing catches it)
 		return
-	if g.phase == "getup":   # roll upright and settle back into the stance
+	if g.phase == "getup":   # lie there a beat, then roll upright into the stance, reaching it as control returns
 		g.gt += 1
-		var k := 1.0 - exp(-14.0 * dt)
-		f.rot = wrapf(f.rot, -PI, PI) * (1.0 - k)
-		_ease_pose(f, Poses.idle(f.time * dt), k)
+		var n := T.F(GETUP)
+		var half := n / 2
 		f.vx = 0.0
 		f.vy = 0.0
-		if g.gt >= T.F(GETUP):
+		if g.gt <= half:   # still flat: the limbs settle (no actionable-looking pose before control returns)
+			var flat := roundf((f.rot - PI / 2.0) / PI) * PI + PI / 2.0
+			f.rot += (flat - f.rot) * (1.0 - exp(-20.0 * dt))
+			_ease_pose(f, Poses.LIMP, 1.0 - exp(-6.0 * dt))
+			if g.gt == half:
+				g.rot0 = wrapf(f.rot, -PI, PI)
+				g.pose0 = f.pose.duplicate()
+		else:
+			var u := float(g.gt - half) / float(n - half)
+			var sm := u * u * (3.0 - 2.0 * u)
+			f.rot = float(g.rot0) * (1.0 - sm)
+			var idle := Poses.idle(f.time * dt)
+			for q in Rig.KEYS:
+				f.pose[q] = lerpf(float(g.pose0[q]), float(idle[q]), sm)
+		if g.gt >= n:
 			f.rag = {}
 			f.st = "free"
 			f.st_t = 0
@@ -100,7 +114,8 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	f.y += f.vy * dt
 	var sp := Vector2(f.vx, f.vy).length()
 	if g.phase == "ground":   # skidding along the floor: barely any friction while limp (a knockdown slams down and stays put)
-		var fr := 300.0 if g.down else 260.0   # (a knockdown: about 50 px on its back, Ray's spec)
+		# (a knockdown: about 50 px on its back, Ray's spec; a limp skid slows hard once its time is up, then gets up)
+		var fr := 300.0 if g.down else (1400.0 if g.left <= 0 else 260.0)
 		f.vx = maxf(0.0, f.vx - fr * dt) if f.vx > 0.0 else minf(0.0, f.vx + fr * dt)
 		var flat := roundf((f.rot - PI / 2.0) / PI) * PI + PI / 2.0
 		var k := 140.0 if g.down else 60.0   # (a knockdown settles flat on its back at once, no rocking)

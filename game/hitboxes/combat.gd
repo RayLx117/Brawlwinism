@@ -135,8 +135,10 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		b.airdashes = T.AIR_DASHES   # always have a way out once the stun ends
 		b.hurt = State.HURT_FRAMES + 3 * int(mv.get("weight", 0))   # heavier hits hold the flinch longer
 		b.hurt_n = b.hurt
-		# the reaction: launched, or snapped back from a hit to the head, or doubled over one to the body
-		b.hurt_kind = 1 if mv.pop > 200.0 else (0 if pt.y < (b.R.chest as Transform2D).origin.y else 2)
+		# the reaction: launched, or snapped back from a hit to the head, doubled over one to the body, or the leg swept
+		# from under a hit below the hips
+		b.hurt_kind = 1 if mv.pop > 200.0 else (0 if pt.y < (b.R.chest as Transform2D).origin.y \
+			else (3 if pt.y > (b.R.hips as Transform2D).origin.y else 2))
 		b.knocked = true
 		b.facing = -kd   # turned to face the hit, so every reaction reads the right way round
 		var grow := (1.0 + 0.4 * (ls - 1.0)) * kbk

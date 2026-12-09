@@ -18,6 +18,7 @@ extends RefCounted
 ##   push      ...and a locked hit shoves them back this far (px); the next move's lunge closes it again
 ##   gap       the spacing a move lands at (centre to centre, px; default its lock): its lunge stops dead there
 ##   skid      the lunge's speed slides on after its window (otherwise it ends dead: planted, no slide into them)
+##   arrive    the carried speed is spread over the startup so it lands on the gap on the contact frame (the dash punch)
 ##   kill      a kill blow: the target ragdolls and the launch grows with their damage (spin: how fast they tumble)
 ##   down      a knockdown kill: swept flat onto the floor, never a launch (lsk: how much damage grows its launch)
 ##   two_sided knocks them away from you whichever side they're on    front: only hits in front of you
@@ -93,7 +94,7 @@ static var MOVES := {
 	"uppercut": {
 		"name": "uppercut", "air": false, "startup": 18, "active": 4, "recovery": 28, "next": 0,
 		"hitbox": [["fa", 2]], "r": 8.0, "dmg": 6.0, "stun": 33, "kb": 340.0, "pop": 780.0, "kill": true, "spin": -7.5,
-		"gap": 72.0, "lunge": [3, 8, 330.0], "hop": 370.0, "rec": 12.0, "tele": true, "weight": 2, "hold": 8,
+		"gap": 69.0, "lunge": [3, 8, 330.0], "hop": 370.0, "rec": 12.0, "tele": true, "weight": 2, "hold": 8,
 		"keys": [
 			{ "f": 4, "e": "io", "tl": 0.42, "hd": -0.35, "dx": -2.0, "sp": 0.0, "fa": [10.0, 8.0], "ba": [11.0, -6.0],
 				"fl": [21.0, 15.5], "bl": [-22.0, 22.0], "ff": 0.0, "bf": 0.4 },
@@ -146,7 +147,7 @@ static var MOVES := {
 				"fa1": 2.5, "fa2": 0.1, "ba1": 2.25, "ba2": 0.2, "st": 1.4 },
 			{ "f": 20, "e": "out", "tl": -2.25, "bl1": -2.7, "bf": -0.6 },
 			{ "f": 24, "e": "io", "tl": -1.9, "bl1": -2.2, "bl2": 0.35 },
-			{ "f": 29, "e": "io", "st": 1.0 },
+			{ "f": 29, "e": "io", "st": 1.0, "tl": -1.6, "fa1": 0.5, "ba1": 0.3 },
 		],
 	},
 	# ---------------------------------------------------------------- out of movement
@@ -156,45 +157,48 @@ static var MOVES := {
 	"dash_punch": {
 		"name": "dash punch", "air": false, "startup": 7, "active": 4, "recovery": 17, "link": 14, "next": 1,
 		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 3.0, "stun": 38, "kb": 210.0, "pop": 0.0, "lock": 100.0, "push": 12.0, "jc": true,
-		"lunge": [0, 10, 430.0], "skid": true, "rec": 11.0, "weight": 1, "hold": 7,
+		"lunge": [0, 10, 430.0], "skid": true, "arrive": true, "rec": 11.0, "weight": 1, "hold": 7,
 		"keys": [
-			{ "f": 3, "e": "io", "tl": 0.8, "hd": -0.55, "dx": 0.0, "sp": 0.0, "fa": [14.0, -4.0], "fa3": -0.3, "ba": [12.0, -7.0],
+			{ "f": 3, "e": "io", "tl": 0.5, "hd": -0.3, "dx": 0.0, "sp": 0.0, "fa": [14.0, -4.0], "fa3": -0.3, "ba": [12.0, -7.0],
 				"fl": [18.0, 20.0], "bl": [-20.0, 22.0], "ff": 0.2, "bf": 0.8, "st": 1.05 },
-			{ "f": 6, "e": "io", "tl": 0.68, "dx": 6.0, "sp": 3.0, "fa": [26.0, -4.0], "fa3": -0.1 },
-			{ "f": 7, "e": "lin", "tl": 0.56, "hd": -0.42, "dx": 12.0, "sp": 7.0, "fa": [37.0, -4.0], "fa3": 0.0, "ba": [11.0, -9.0],
+			{ "f": 6, "e": "io", "tl": 0.55, "dx": 6.0, "sp": 3.0, "fa": [26.0, -4.0], "fa3": -0.1 },
+			{ "f": 7, "e": "lin", "tl": 0.62, "hd": -0.45, "dx": 12.0, "sp": 7.0, "fa": [37.0, -4.0], "fa3": 0.0, "ba": [11.0, -9.0],
 				"fl": [20.0, 22.5], "bl": [-22.0, 24.0], "ff": 0.0, "bf": 0.9, "st": 1.3 },
-			{ "f": 10, "e": "out", "tl": 0.62, "dx": 14.0, "fa": [37.0, -3.0], "st": 1.34 },
+			{ "f": 10, "e": "out", "tl": 0.66, "dx": 14.0, "fa": [37.0, -3.0], "st": 1.34 },
 			{ "f": 15, "e": "io", "tl": 0.48, "dx": 9.0, "sp": 3.0, "fa": [31.0, 0.0], "fa3": -0.1, "bl": [-17.0, 23.0], "bf": 0.4, "st": 1.1 },
 		],
 	},
-	# crouching: a short snap kick to the shin. The lead knee chambers up under the body as the weight sinks onto the rear
-	# leg, then the foot snaps out low with the body leaning back against it, holds, and folds back into the crouch
+	# crouching: a short snap kick to the shin, staying low. The lead knee starts up and chambers under the body as the
+	# weight sinks onto the planted rear leg (kept at crouch depth), then the foot snaps out along the floor with the body
+	# easing back against it, holds, and folds back into the crouch
 	"low_kick": {
-		"name": "low kick", "air": false, "startup": 8, "active": 3, "recovery": 15, "link": 13, "next": 1,
-		"hitbox": [["fl", 3]], "r": 7.0, "dmg": 2.0, "stun": 35, "kb": 100.0, "pop": 0.0, "lock": 92.0, "push": 8.0, "jc": true,
+		"name": "low kick", "air": false, "startup": 9, "active": 3, "recovery": 15, "link": 14, "next": 1,
+		"hitbox": [["fl", 3]], "r": 7.0, "dmg": 2.0, "stun": 38, "kb": 100.0, "pop": 0.0, "lock": 92.0, "push": 8.0, "jc": true,
 		"lunge": [3, 5, 120.0], "rec": 12.0, "weight": 0, "crouch": true, "hold": 4,
 		"keys": [
-			{ "f": 5, "e": "io", "tl": 0.42, "hd": -0.35, "dx": -3.0, "sp": 0.0, "fa": [20.0, -3.0], "ba": [12.0, -8.0],
-				"fl": [5.0, 12.0], "ff": 0.5, "bl": [-14.0, 17.0], "bf": 0.2 },
-			{ "f": 7, "e": "io", "tl": 0.3, "dx": 0.0, "fl": [12.0, 13.0], "ff": 0.3 },
-			{ "f": 8, "e": "lin", "tl": 0.15, "hd": -0.2, "dx": 4.0, "fl": [28.0, 17.0], "ff": -0.15, "fa": [18.0, -4.0], "bl": [-15.0, 17.5] },
-			{ "f": 11, "e": "out", "tl": 0.1, "dx": 5.0, "fl": [29.0, 18.5] },
-			{ "f": 14, "e": "io", "tl": 0.3, "dx": 2.0, "fl": [12.0, 16.0], "ff": 0.1 },
+			{ "f": 2, "e": "io", "tl": 0.72, "fl": [8.0, 9.0], "ff": 0.3, "bl": [-14.0, 10.5] },
+			{ "f": 5, "e": "io", "tl": 0.6, "hd": -0.45, "dx": -3.0, "sp": 0.0, "fa": [20.0, -3.0], "ba": [12.0, -8.0],
+				"fl": [6.0, 6.0], "ff": 0.5, "bl": [-14.0, 11.0], "bf": 0.2 },
+			{ "f": 8, "e": "io", "tl": 0.52, "dx": 0.0, "fl": [14.0, 8.0], "ff": 0.3 },
+			{ "f": 9, "e": "lin", "tl": 0.45, "hd": -0.35, "dx": 4.0, "fl": [27.0, 10.5], "ff": -0.15, "fa": [18.0, -4.0], "bl": [-15.0, 11.5] },
+			{ "f": 12, "e": "out", "tl": 0.42, "dx": 5.0, "fl": [28.5, 11.0] },
+			{ "f": 15, "e": "io", "tl": 0.6, "dx": 2.0, "fl": [11.0, 10.5], "ff": 0.1 },
 		],
 	},
 	# out of a slide: the lead knee folds in, then the foot flicks up off the floor and lifts them, the body laid right back,
 	# and keeps rising after the contact. The slide carries on
 	"slide_kick": {
-		"name": "slide kick", "air": false, "startup": 5, "active": 9, "recovery": 16, "next": 0,
+		"name": "slide kick", "air": false, "startup": 5, "active": 7, "recovery": 16, "next": 0,
 		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 3.0, "stun": 45, "kb": 120.0, "pop": 760.0, "jc": true,
-		"rec": 12.0, "weight": 1, "slide": true, "keep": 0.9, "hold": 4,
+		"rec": 12.0, "weight": 1, "slide": true, "keep": 0.8, "hold": 6,
 		"keys": [
 			{ "f": 3, "e": "io", "fl2": 1.4, "ff": 0.25, "tl": -0.25, "hd": 0.15 },
-			{ "f": 4, "e": "io", "fl1": -1.2, "fl2": 0.7, "tl": -0.42, "fa1": 0.8, "fa2": -0.7, "ba1": 1.0, "ba2": -1.0 },
-			{ "f": 5, "e": "lin", "fl1": -1.95, "fl2": 0.0, "ff": -0.75, "bl1": -0.95, "bl2": 2.45, "tl": -0.58, "hd": 0.35,
-				"fa1": 1.2, "fa2": -0.6, "ba1": 1.35, "ba2": -1.2 },
-			{ "f": 9, "e": "out", "fl1": -2.2, "ff": -0.9, "tl": -0.66 },
-			{ "f": 15, "e": "io", "fl1": -1.7, "fl2": 0.3, "tl": -0.5 },
+			{ "f": 4, "e": "io", "fl1": -1.4, "fl2": 0.7, "tl": -0.6, "hd": 0.4, "fa1": 0.8, "fa2": -0.7, "ba1": 1.8, "ba2": -0.4 },
+			{ "f": 5, "e": "lin", "fl1": -2.03, "fl2": 0.0, "ff": -0.75, "bl1": -0.95, "bl2": 2.45, "tl": -1.0, "hd": 0.6,
+				"fa1": 1.2, "fa2": -0.6, "ba1": 2.2, "ba2": -0.1 },
+			{ "f": 9, "e": "out", "fl1": -2.5, "ff": -0.95, "tl": -1.25, "hd": 0.7 },
+			{ "f": 12, "e": "lin", "fl1": -2.52, "tl": -1.25 },
+			{ "f": 17, "e": "io", "fl1": -1.7, "fl2": 0.3, "tl": -0.9, "hd": 0.45 },
 		],
 	},
 	# ---------------------------------------------------------------- aerials (picked by the direction held)

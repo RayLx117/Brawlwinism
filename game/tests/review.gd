@@ -3,8 +3,9 @@ extends SceneTree
 ## standing bot, hitboxes shown, and saves one image per sim frame plus a per-frame log (JSON) of both fighters.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --audio-driver Dummy --max-fps 60 \
 ##     --script res://tests/review.gd -- script="0:attack;12:attack;28:attack+right" frames=80 out=/tmp/rev/jab [gap=90] \
-##     [hold=right@20] [boxes=0] [bot_face=1]
-## script: frame:buttons;... (buttons joined with +, pressed and held that frame). hold: buttons held from a frame on.
+##     [hold=right@20,down@6-14] [boxes=0] [bot_face=1] [noimg=1]
+## script: frame:buttons;... (buttons joined with +, pressed and held that frame). hold: buttons held from a frame on (or over
+## a span of frames, from-to), several joined with commas.
 ## Saves <out>_000.png ... and <out>.json; tests/review_sheet.py turns them into the sheet, the trace and the clip.
 
 const Sim = preload("res://core/sim.gd")
@@ -17,8 +18,7 @@ const BUTTONS := { "attack": In.ATTACK, "jump": In.JUMP, "shift": In.SHIFT, "lef
 var args := {}
 var game: Node
 var presses := {}
-var hold_mask := 0
-var hold_from := 0
+var holds := []   # [buttons, from, to]
 var sim_frame := 0
 var tick := 0
 var log := []
@@ -39,10 +39,11 @@ func _initialize() -> void:
 	for part in String(args.get("script", "0:attack")).split(";", false):
 		var kv := part.split(":")
 		presses[int(kv[0])] = _buttons(kv[1])
-	if args.has("hold"):
-		var hv := String(args.hold).split("@")
-		hold_mask = _buttons(hv[0])
-		hold_from = int(hv[1]) if hv.size() > 1 else 0
+	if args.has("hold"):   # buttons@from or buttons@from-to, several joined with commas
+		for part in String(args.hold).split(",", false):
+			var hv := part.split("@")
+			var span := (hv[1] if hv.size() > 1 else "0").split("-")
+			holds.append([_buttons(hv[0]), int(span[0]), int(span[1]) if span.size() > 1 else 1 << 30])
 	game = load("res://main.tscn").instantiate()
 	game.start_home = false
 	root.add_child(game)
@@ -81,7 +82,8 @@ func _process(_delta: float) -> bool:
 	# alternate: step the sim one frame, then save the frame drawn from it on the next tick
 	if tick % 2 == 0:
 		if not pending.is_empty():
-			root.get_viewport().get_texture().get_image().save_png(out + "_%03d.png" % (sim_frame - 1))
+			if args.get("noimg", "0") == "0":
+				root.get_viewport().get_texture().get_image().save_png(out + "_%03d.png" % (sim_frame - 1))
 			log.append(pending)
 			pending = {}
 		if sim_frame >= frames:
@@ -91,7 +93,10 @@ func _process(_delta: float) -> bool:
 			return true
 		return false
 	var p: int = presses.get(sim_frame, 0)
-	var h: int = p | (hold_mask if sim_frame >= hold_from else 0)
+	var h: int = p
+	for hd in holds:
+		if sim_frame >= hd[1] and sim_frame <= hd[2]:
+			h |= hd[0]
 	Sim.step(game.sim, [In.make(h, p), In.empty()])
 	game.fighter_view.on_events(game.sim.events)
 	game.fx_view.on_frame(game.sim.events)

@@ -230,7 +230,7 @@ static func animate(f: Dictionary) -> void:
 				rate = 45.0
 		"hitstun":
 			if f.hurt > 0:
-				var hk: Dictionary = [Poses.RECOIL, Poses.LAUNCH, Poses.GUT][f.hurt_kind]
+				var hk: Dictionary = [Poses.RECOIL, Poses.LAUNCH, Poses.GUT, Poses.LEGS][f.hurt_kind]
 				# snapped there in a frame, a little past it (the whip), then held and let go
 				var over := 1.0 + HURT_WHIP * clampf(float(f.hurt - (f.hurt_n - 4)) / 4.0, 0.0, 1.0)
 				target = Poses.mix(target, Poses.over(target, hk), minf(1.0, f.hurt / 7.0) * over)

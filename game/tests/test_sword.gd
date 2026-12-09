@@ -49,13 +49,16 @@ func run(t) -> void:
 	var moves := []
 	var top := [INF]
 	var y0: float = b.y
+	var killed := [false]
 	_play(s, 90, { 0: In.ATTACK, 16: In.ATTACK }, 0, 0, func(ss, i):
 		_moves(moves).call(ss, i)
-		if ss.fighters[1].st != "ragdoll":
+		if ss.fighters[1].st == "ragdoll":
+			killed[0] = true
+		else:
 			top[0] = minf(top[0], ss.fighters[1].y))
 	t.check(moves == ["sword_rise", "sword_over"], "rising slash > overhead comes out (%s)" % ", ".join(moves))
 	t.check(y0 - top[0] > 120.0 and y0 - top[0] < 240.0, "...the rising slash pops them up about 178 px (%.0f)" % (y0 - top[0]))
-	t.check(b.st == "ragdoll" or b.st == "dead", "...and the overhead lands as a kill blow (%s)" % b.st)
+	t.check(killed[0], "...and the overhead lands as a kill blow (%s)" % b.st)
 	t.check(absf(b.damage - 15.0) < 0.01, "...for half then all of the weapon's damage (%.1f)" % b.damage)
 
 	# the dash stab out of a ground dash: a semi-kill, then a cooldown before the next one
