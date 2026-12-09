@@ -13,6 +13,10 @@ extends RefCounted
 ##             swept since the last frame, so a fast swing can't skip past anyone.
 ##   dmg       % added      stun   frames of hitstun (combo hits)      kb / pop   sideways / upward launch, px/s (pop < 0 spikes)
 ##   push      a combo hit on someone on the floor (no pop): they slide back this many px (more the more damaged they are)
+##   lock      a string hit: the combo lock holds them this many px in front of you (centre to centre) while you keep attacking,
+##             eased onto the spot and moving with your steps, hanging if they're off the floor (core/tuning.gd LOCK_*)
+##   gap       the spacing this move lands at (centre to centre, px; default its lock): its lunge stops there, and a target
+##             locked by the string before it is eased to it while it winds up (a finisher closes in)
 ##   kill      a kill blow: the target ragdolls and the launch grows with their damage (spin: how fast they tumble)
 ##   down      a knockdown kill: swept flat onto the floor, never a launch (lsk: how much damage grows its launch)
 ##   two_sided knocks them away from you whichever side they're on    front: only hits in front of you
@@ -26,7 +30,8 @@ extends RefCounted
 ## Animation (keys): the body is keyed, frame by frame. Each key is { f: frame, e: easing into it, channels... }; a channel holds
 ##   its last key until the hit frames are over, and the recovery eases everything back to the stance at rate rec (per second).
 ##   Channels: tl hd dx sp ff bf, fa1 fa2 ba1 ba2 fl1 fl2 bl1 bl2 (angles, see rig.gd), fl / bl = [x, y] ankle target from the hip
-##   (solved by IK), st = rear-leg stretch. Channels a move never keys follow the stance as usual.
+##   (solved by IK), fa / ba = [x, y] fist target from the shoulder, forward and down, along the chest as keyed so far (IK;
+##   the arm reaches 36.75 at full stretch), st = rear-leg stretch. Channels a move never keys follow the stance as usual.
 ##   Easings: lin, in (speeds up: loading), out (fast then settles: strikes), io (smooth), snap (jumps there at once).
 ##   The first key starts from wherever the body was when the move began, so moves flow out of anything.
 ## Feel:
@@ -40,70 +45,91 @@ const GUARD_BA := { "ba1": -0.15, "ba2": -2.1 }
 ## every move: the fists' below, plus each weapon's table merged in at start-up (weapons/sword/moves.gd)
 static var MOVES := {
 	# ---------------------------------------------------------------- ground string: jab > cross > finisher
+	# the jab: a small load (weight settles back, the lead fist draws in toward the cheek), then the lead shoulder rolls in and
+	# the fist shoots straight out at head height off a short step, the rear fist tight at the chin; it hangs at full reach a
+	# beat, sags as the elbow gives, and comes back along the same line
 	"jab": {
-		"name": "jab", "air": false, "startup": 6, "active": 3, "recovery": 12, "link": 10, "next": 1,
-		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 2.5, "stun": 25, "kb": 110.0, "pop": 0.0, "push": 24.0, "jc": true,
-		"lunge": [3, 8, 250.0], "rec": 16.0, "weight": 0,
+		"name": "jab", "air": false, "startup": 9, "active": 3, "recovery": 14, "link": 14, "next": 1,
+		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 2.5, "stun": 31, "kb": 110.0, "pop": 0.0, "lock": 90.0, "jc": true,
+		"lunge": [4, 6, 150.0], "rec": 11.0, "weight": 0, "hold": 4,
 		"keys": [
-			{ "f": 3, "e": "io", "tl": 0.08, "hd": -0.08, "dx": -3.0, "sp": 0.0, "fa1": -0.45, "fa2": -2.5, "ba1": -0.15, "ba2": -2.1 },
-			{ "f": 6, "e": "out", "tl": 0.48, "hd": -0.26, "dx": 9.0, "sp": 5.0, "fa1": -H - 0.48 + 0.04, "fa2": -0.04 },
+			{ "f": 5, "e": "io", "tl": 0.27, "hd": -0.3, "dx": -4.0, "sp": -1.5, "fa": [19.0, -2.0], "fa3": -0.2, "ba": [12.0, -8.0],
+				"fl": [12.0, 23.0], "bl": [-15.5, 22.0], "bf": 0.0, "st": 1.0 },
+			{ "f": 9, "e": "out", "tl": 0.52, "hd": -0.45, "dx": 10.0, "sp": 6.0, "fa": [37.0, -5.0], "fa3": 0.0, "ba": [11.0, -9.0],
+				"fl": [16.0, 22.5], "bl": [-17.0, 24.0], "bf": 0.45, "st": 1.06 },
+			{ "f": 12, "e": "lin", "fa": [37.0, -4.0], "dx": 10.5 },
+			{ "f": 16, "e": "io", "tl": 0.44, "dx": 7.0, "sp": 3.0, "fa": [31.0, 0.0], "fa3": -0.1, "bf": 0.2, "st": 1.02 },
 		],
 	},
+	# the cross: the rear fist cocks back by the ear as the hips turn away and the knees load; the hips drive round a frame
+	# ahead of the shoulder off the rear foot (heel up, rear leg straightening), the rear fist goes straight through at head
+	# height and the lead fist snaps back to the chin; it carries on past the contact before coming home
 	"cross": {
-		"name": "cross", "air": false, "startup": 7, "active": 3, "recovery": 14, "link": 11, "next": 2,
-		"hitbox": [["ba", 2]], "r": 7.0, "dmg": 3.5, "stun": 18, "kb": 150.0, "pop": 0.0, "push": 34.0, "jc": true,
-		"lunge": [3, 8, 280.0], "rec": 16.0, "weight": 1, "push_arm": "ba",
+		"name": "cross", "air": false, "startup": 11, "active": 3, "recovery": 16, "link": 15, "next": 2,
+		"hitbox": [["ba", 2]], "r": 7.0, "dmg": 3.5, "stun": 32, "kb": 150.0, "pop": 0.0, "lock": 90.0, "jc": true,
+		"lunge": [6, 7, 170.0], "rec": 10.0, "weight": 1, "push_arm": "ba", "hold": 6,
 		"keys": [
-			{ "f": 4, "e": "io", "tl": 0.06, "hd": -0.08, "dx": -3.0, "sp": 0.0, "ba1": -0.45, "ba2": -2.5, "fa1": -0.15, "fa2": -2.1 },
-			{ "f": 7, "e": "out", "tl": 0.48, "hd": -0.26, "dx": 9.0, "sp": 5.0, "ba1": -H - 0.48 + 0.04, "ba2": -0.04 },
+			{ "f": 7, "e": "io", "tl": 0.2, "hp": -0.16, "hd": -0.22, "dx": -7.0, "sp": 0.0, "ba": [6.0, -6.0], "ba3": -0.3,
+				"fa": [23.0, -3.0], "fl": [12.0, 22.0], "bl": [-16.0, 21.5], "bf": 0.0, "st": 0.96 },
+			{ "f": 10, "e": "io", "tl": 0.46, "hp": 0.1, "dx": 6.0, "bf": 0.7, "st": 1.15, "ba": [19.0, -7.0] },
+			{ "f": 11, "e": "out", "tl": 0.62, "hd": -0.7, "dx": 14.0, "sp": 7.0, "ba": [37.0, -5.0], "ba3": 0.0, "fa": [11.0, -9.0],
+				"fl": [18.0, 22.0], "bl": [-19.0, 24.5], "bf": 0.95, "st": 1.3 },
+			{ "f": 14, "e": "lin", "ba": [37.0, -4.0], "dx": 14.5 },
+			{ "f": 20, "e": "io", "tl": 0.55, "hp": 0.05, "dx": 11.0, "sp": 4.0, "ba": [32.0, 0.0], "ba3": -0.1, "bf": 0.5, "st": 1.12 },
 		],
 	},
-	# neutral finisher: sinks into a coil, fist loaded low behind the hip, then explodes up off the floor
+	# neutral finisher: sinks into a tight coil (knees deep under the hips, rear fist loaded low by the hip, lead fist guarding
+	# the chin), holds it a beat while the ink gathers, then explodes up off both feet; the fist rides on past the top
 	"uppercut": {
-		"name": "uppercut", "air": false, "startup": 16, "active": 4, "recovery": 26, "next": 0,
+		"name": "uppercut", "air": false, "startup": 18, "active": 4, "recovery": 28, "next": 0,
 		"hitbox": [["fa", 2]], "r": 8.0, "dmg": 6.0, "stun": 33, "kb": 340.0, "pop": 780.0, "kill": true, "spin": -7.5,
-		"lunge": [9, 7, 210.0], "hop": 370.0, "rec": 16.0, "tele": true, "weight": 2, "hold": 6,
+		"gap": 52.0, "lunge": [10, 8, 190.0], "hop": 370.0, "rec": 12.0, "tele": true, "weight": 2, "hold": 7,
 		"keys": [
-			{ "f": 9, "e": "out", "tl": 0.75, "hd": -0.45, "dx": -6.0, "sp": 0.0, "fa1": 0.85, "fa2": -1.5, "ba1": -0.6, "ba2": -2.2,
-				"fl": [8.5, 10.0], "bl": [-12.5, 10.0], "ff": 0.0, "bf": 0.0 },
-			{ "f": 14, "e": "lin", "tl": 0.8, "hd": -0.5, "dx": -7.0, "fa1": 0.95, "fl": [8.5, 9.0], "bl": [-12.5, 9.0] },
-			{ "f": 16, "e": "out", "tl": -0.3, "hd": -0.35, "dx": 8.0, "sp": 4.0, "fa1": -2.35 + 0.3, "fa2": -0.55, "ba1": 0.95, "ba2": -0.5,
+			{ "f": 9, "e": "io", "tl": 0.72, "hd": -0.45, "dx": -6.0, "sp": 0.0, "fa": [-3.0, 21.0], "fa3": -0.3, "ba": [11.0, -6.0],
+				"fl": [9.5, 15.0], "bl": [-11.5, 15.5], "ff": 0.0, "bf": 0.15 },
+			{ "f": 16, "e": "lin", "tl": 0.8, "hd": -0.5, "dx": -7.0, "fa": [-5.0, 21.0], "fl": [9.5, 13.5], "bl": [-11.5, 14.0] },
+			{ "f": 18, "e": "out", "tl": -0.3, "hd": -0.35, "dx": 8.0, "sp": 4.0, "fa": [13.0, -34.0], "fa3": 0.0, "ba": [-4.0, 14.0],
 				"fl1": 0.15, "fl2": 0.1, "bl1": 0.45, "bl2": 0.35, "ff": 0.9, "bf": 1.0, "fl": null, "bl": null },
+			{ "f": 22, "e": "lin", "fa": [12.0, -35.0], "tl": -0.34 },
+			{ "f": 25, "e": "io", "tl": -0.42, "hd": -0.25, "fa": [5.0, -33.0], "fa3": 0.2, "ba": [2.0, 10.0] },
 		],
 	},
-	# side finisher: an overhand haymaker cocked high behind the head, coming over the top with the body thrown in behind it
+	# side finisher: an overhand haymaker cocked high behind the head (the lead arm reaching out to measure), then coming over
+	# the top with the body thrown in behind it, down through the target and on across the body
 	"sucker": {
-		"name": "sucker punch", "air": false, "startup": 16, "active": 4, "recovery": 28, "next": 0,
+		"name": "sucker punch", "air": false, "startup": 18, "active": 4, "recovery": 30, "next": 0,
 		"hitbox": [["fa", 2]], "r": 8.0, "dmg": 5.5, "stun": 30, "kb": 560.0, "pop": 230.0, "kill": true, "spin": -9.0,
-		"lunge": [10, 8, 330.0], "rec": 14.0, "tele": true, "weight": 2, "hold": 6, "turn": true,
+		"gap": 80.0, "lunge": [11, 8, 330.0], "rec": 11.0, "tele": true, "weight": 2, "hold": 7, "turn": true,
 		"keys": [
-			{ "f": 10, "e": "io", "tl": -0.38, "hd": 0.08, "dx": -7.0, "sp": 0.0, "fa1": 2.75 + 0.38, "fa2": -0.55, "ba1": -1.3 + 0.38, "ba2": -0.35,
+			{ "f": 10, "e": "io", "tl": -0.38, "hd": 0.08, "dx": -7.0, "sp": 0.0, "fa1": 2.75 + 0.38, "fa2": -0.55, "ba": [24.0, -3.0],
 				"fl": [8.5, 22.0], "bl": [-12.5, 22.0], "ff": 0.0, "bf": 0.0 },
-			{ "f": 14, "e": "lin", "tl": -0.42, "dx": -8.0, "fa1": 2.85 + 0.42 },
-			{ "f": 16, "e": "out", "tl": 0.62, "hd": -0.32, "dx": 12.0, "sp": 6.0, "fa1": TAU - 1.5 - 0.62, "fa2": -0.1, "ba1": 0.95, "ba2": -0.55,
+			{ "f": 16, "e": "lin", "tl": -0.44, "dx": -8.5, "fa1": 2.88 + 0.44 },
+			{ "f": 18, "e": "out", "tl": 0.62, "hd": -0.32, "dx": 12.0, "sp": 6.0, "fa1": TAU - 1.5 - 0.62, "fa2": -0.1, "ba1": 0.95, "ba2": -0.55,
 				"fl1": -0.75, "fl2": 0.95, "bl1": 0.8, "bl2": 0.25, "ff": 0.0, "bf": 0.5, "fl": null, "bl": null },
+			{ "f": 22, "e": "lin", "fa1": TAU - 1.3 - 0.62, "tl": 0.68, "dx": 13.0 },
+			{ "f": 25, "e": "io", "fa1": TAU - 0.75 - 0.7, "fa2": -0.45, "tl": 0.7, "hd": -0.25, "sp": 3.0 },
 		],
 	},
 	# down finisher: the rear leg swings round tucked and foreshortened, then whips out straight at head height while the body
 	# seesaws back on the standing leg, head down near the floor. Only the foot and shin hit. A knockdown, never a launch.
 	"spin_kick": {
-		"name": "spin kick", "air": false, "startup": 16, "active": 6, "recovery": 26, "next": 0,
+		"name": "spin kick", "air": false, "startup": 18, "active": 6, "recovery": 28, "next": 0,
 		"hitbox": [["bl", 3]], "r": 10.0, "dmg": 6.0, "stun": 30, "kb": 170.0, "pop": 230.0, "kill": true, "down": true, "lsk": 0.25,
-		"spin": -6.0, "lunge": [6, 7, 140.0], "rec": 12.0, "tele": true, "weight": 2, "hold": 6, "rear_front": true,
+		"spin": -6.0, "gap": 85.0, "lunge": [7, 8, 140.0], "rec": 11.0, "tele": true, "weight": 2, "hold": 7, "rear_front": true,
 		"keys": [
-			{ "f": 6, "e": "io", "tl": 0.45, "hd": -0.2, "dx": -2.0, "fl1": -0.25, "fl2": 0.6, "ff": 0.0, "bl1": 1.0, "bl2": 1.2, "bf": 0.7,
+			{ "f": 7, "e": "io", "tl": 0.45, "hd": -0.2, "dx": -2.0, "fl1": -0.25, "fl2": 0.6, "ff": 0.0, "bl1": 1.0, "bl2": 1.2, "bf": 0.7,
 				"fa1": -1.3, "fa2": -0.6, "ba1": -0.9, "ba2": -0.8, "st": 1.0, "sp": 0.0 },
-			{ "f": 13, "e": "io", "tl": -0.9, "hd": 0.15, "dx": 0.0, "fl1": 0.05, "fl2": 0.15, "bl1": -1.7, "bl2": 2.3, "bf": 0.9,
+			{ "f": 15, "e": "io", "tl": -0.9, "hd": 0.15, "dx": 0.0, "fl1": 0.05, "fl2": 0.15, "bl1": -1.7, "bl2": 2.3, "bf": 0.9,
 				"fa1": 1.6, "fa2": 0.3, "ba1": 1.4, "ba2": 0.4, "st": 0.8 },
-			{ "f": 16, "e": "out", "tl": -2.1, "hd": 0.1, "dx": 4.0, "fl1": 0.12, "fl2": 0.1, "bl1": -2.45, "bl2": 0.02, "bf": -0.5,
+			{ "f": 18, "e": "out", "tl": -2.1, "hd": 0.1, "dx": 4.0, "fl1": 0.12, "fl2": 0.1, "bl1": -2.45, "bl2": 0.02, "bf": -0.5,
 				"fa1": 2.5, "fa2": 0.1, "ba1": 2.25, "ba2": 0.2, "st": 1.4 },
-			{ "f": 28, "e": "io", "st": 1.0 },
+			{ "f": 30, "e": "io", "st": 1.0 },
 		],
 	},
 	# ---------------------------------------------------------------- out of movement
 	"dash_punch": {
 		"name": "dash punch", "air": false, "startup": 5, "active": 4, "recovery": 14, "link": 10, "next": 1,
-		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 3.0, "stun": 30, "kb": 210.0, "pop": 60.0, "jc": true,
+		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 3.0, "stun": 30, "kb": 210.0, "pop": 60.0, "lock": 84.0, "jc": true,
 		"lunge": [0, 10, 430.0], "rec": 16.0, "weight": 1,
 		"keys": [
 			{ "f": 2, "e": "out", "tl": 0.8, "hd": -0.5, "sp": 0.0, "fa1": -0.2, "fa2": -2.5, "ba1": 0.9, "ba2": -0.4,
@@ -114,7 +140,7 @@ static var MOVES := {
 	},
 	"low_kick": {
 		"name": "low kick", "air": false, "startup": 5, "active": 3, "recovery": 12, "link": 9, "next": 1,
-		"hitbox": [["fl", 3]], "r": 7.0, "dmg": 2.0, "stun": 24, "kb": 100.0, "pop": 0.0, "push": 22.0, "jc": true,
+		"hitbox": [["fl", 3]], "r": 7.0, "dmg": 2.0, "stun": 24, "kb": 100.0, "pop": 0.0, "lock": 84.0, "jc": true,
 		"lunge": [2, 5, 120.0], "rec": 18.0, "weight": 0, "crouch": true,
 		"keys": [
 			{ "f": 3, "e": "out", "fa1": -0.55, "fa2": -2.0, "ba1": -0.15, "ba2": -2.1, "fl1": -0.5, "fl2": 1.9, "ff": 0.2, "tl": 0.45 },
@@ -194,6 +220,7 @@ static var TRACKS := {}   # move -> { channel: [[frame, value, easing], ...] } (
 
 static func _static_init() -> void:
 	var Rig = preload("res://characters/rig.gd")
+	var STANCE: Dictionary = preload("res://animations/poses.gd").STANCE
 	var sword: Dictionary = preload("res://weapons/sword/moves.gd").MOVES
 	for id in sword:
 		MOVES[id] = sword[id]
@@ -203,9 +230,21 @@ static func _static_init() -> void:
 		if mv.get("grip", false):   # keyed by the grip (weapons/sword/sword.gd), not by joint
 			TRACKS[id] = tr
 			continue
+		var held := { "tl": STANCE.lean, "hp": STANCE.pelvis, "ab": STANCE.belly, "ch": STANCE.chest }   # the spine so far
 		for key in mv.keys:
 			var k: Dictionary = key.duplicate()
-			# IK goals become angles: legs from an ankle target (no torso dependence)
+			for c in held:
+				if k.has(c):
+					held[c] = float(k[c])
+			# IK goals become angles: arms from a fist target (from the shoulder, along the chest as keyed so far)...
+			for arm in ["fa", "ba"]:
+				if k.has(arm) and k[arm] is Array:
+					var chest: float = held.tl + held.hp + held.ab + held.ch
+					var a: Vector2 = Rig.arm_ik(chest, Vector2(k[arm][0], k[arm][1]))
+					k[arm + "1"] = a.x
+					k[arm + "2"] = a.y
+					k.erase(arm)
+			# ...legs from an ankle target (no torso dependence)
 			for leg in ["fl", "bl"]:
 				if k.has(leg):
 					if k[leg] != null:
@@ -220,6 +259,11 @@ static func _static_init() -> void:
 					tr[ch] = []
 				tr[ch].append([int(k.f), float(k[ch]), String(k.get("e", "io"))])
 		TRACKS[id] = tr
+
+
+## the spacing (centre to centre, px) a move lands at: its `gap`, else its `lock`, else the fallback
+static func gap(mv: Dictionary, fallback: float) -> float:
+	return float(mv.get("gap", mv.get("lock", fallback)))
 
 
 static func total(mv: Dictionary) -> int:

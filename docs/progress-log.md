@@ -19,7 +19,16 @@ for future attacks. When its points look excessive, Ray gets a GIF and decides. 
       chaining press, +3 frames). Calibration on the old string (docs/reviews/old-string-calibration.md; previews
       review-old-string-*): NOT YET, combo F: the target is free 9 frames before the uppercut, every hit lands with the bodies
       overlapping, 6-7 frame startups with no visible wind-up, the cross is a mirrored jab, no follow-through.
-- Next: Step 2, combo lock (light hits place the target at the next hit's spot; the attacker's step aims at it too).
+- [x] Step 2, the combo lock (core/tuning.gd LOCK_*, move fields `lock` and `gap`, move.gd `locker`): a light string hit
+      (jab, cross, low kick, dash punch) locks the target: while the attacker keeps attacking on the floor it's eased onto
+      the spot the running move lands at (`gap`, centre to centre: jab / cross 90, uppercut 52, sucker 80, spin kick 85),
+      moving with the attacker's steps, hanging if off the floor; it lets go when the attacker stops, the stun ends or they
+      end up far off the spot. A lunge stops at its move's gap. Fist keys can now give a fist target (`fa`/`ba` [x, y] from
+      the shoulder, IK). First pass of the string: jab 9 / cross 11 / finishers 18 frames of startup with load keys and
+      follow-through. Ray's v44 rule kept: light hits are true combos, a finisher only when pressed in rhythm (a late one
+      can be parried); combat-standard rules 1-2. test_hits: the lock's spot, the whole string from 55 / 90 / 102 px with
+      every finisher and no free frame, the lock letting go, a late finisher leaving a gap.
+- Next: critic rounds on the string, then low kick / dash punch / slide kick, then the aerials.
 
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
 

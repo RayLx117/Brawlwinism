@@ -1,6 +1,7 @@
 extends RefCounted
-## Hit feel (the sim side): ground hits slide the target back a set distance and turn them to face the hit, a lunge never
-## carries you into someone's body, and the whole ground string (jab > cross > each finisher) connects on a standing dummy.
+## Hit feel (the sim side): the combo lock places the target where the next hit lands and turns them to face the hit, a
+## lunge never carries you into someone's body, and the whole ground string (jab > cross > each finisher) connects on a
+## standing dummy from close, mid and far, with the light hits a true combo and no free frame before an in-rhythm finisher.
 
 const Sim = preload("res://core/sim.gd")
 const T = preload("res://core/tuning.gd")
@@ -28,38 +29,67 @@ func _play(s: Dictionary, frames: int, presses: Dictionary, hold := 0, from := 0
 
 
 func run(t) -> void:
-	# a jab on a standing dummy: slid back by its push, turned to face the hit, the head-or-body reaction
-	var s := _setup(90.0)
+	# a jab on a standing dummy: locked onto the jab's spot in front of you, turned to face the hit, a head-or-body flinch
+	var s := _setup(70.0)
 	var b: Dictionary = s.fighters[1]
-	var x0: float = b.x
 	var hit_at := [-1]
-	_play(s, 40, { 0: In.ATTACK }, 0, 0, func(ss, i):
+	_play(s, 30, { 0: In.ATTACK }, 0, 0, func(ss, i):
 		if hit_at[0] < 0 and ss.fighters[1].st == "hitstun":
 			hit_at[0] = i)
-	t.check(hit_at[0] >= 0, "the jab hits a dummy 90 px away")
-	var slid: float = b.x - x0
-	var want: float = Moves.MOVES.jab.push
-	t.check(slid > want * 0.85 and slid < want * 1.4, "...and slides them back about %.0f px (%.1f)" % [want, slid])
+	t.check(hit_at[0] >= 0, "the jab hits a dummy 70 px away")
+	var want: float = Moves.MOVES.jab.lock
+	var gap: float = b.x - s.fighters[0].x
+	t.check(absf(gap - want) < 4.0, "...and the lock eases them out to the jab's spot, %.0f px (%.1f)" % [want, gap])
 	t.check(b.facing == -1, "...turned round to face the hit")
 	t.check(b.hurt_kind in [0, 2], "...with a head or body flinch, not a launch (%d)" % b.hurt_kind)
 
-	# the full string on a dummy: every hit lands, and no lunge ever carries the attacker into them
-	for fin in [["uppercut", 0], ["sucker", In.RIGHT], ["spin_kick", In.DOWN]]:
-		s = _setup(80.0)
-		var a: Dictionary = s.fighters[0]
-		b = s.fighters[1]
-		var moves := []
-		var closest := [INF]
-		_play(s, 90, { 2: In.ATTACK, 14: In.ATTACK, 30: In.ATTACK }, fin[1], 28, func(ss, i):
-			var aa: Dictionary = ss.fighters[0]
-			if aa.st == "attack" and (moves.is_empty() or moves[-1] != aa.move):
-				moves.append(aa.move)
-			if ss.fighters[1].st != "ragdoll":
-				closest[0] = minf(closest[0], absf(ss.fighters[1].x - aa.x)))
-		t.check(moves == ["jab", "cross", fin[0]], "jab > cross > %s comes out (%s)" % [fin[0], ", ".join(moves)])
-		t.check(b.st == "ragdoll" or b.combo >= 3 or b.damage >= 2.5 + 3.5 + Moves.MOVES[fin[0]].dmg - 0.01,
-			"...and all three land (damage %.1f)" % b.damage)
-		t.check(closest[0] >= T.LUNGE_STOP - 2.0, "...never closer than %.0f px centre to centre (%.1f)" % [T.LUNGE_STOP, closest[0]])
+	# the full string on a dummy from close, mid and far: every hit lands, the light hits leave no free frame, the finisher
+	# pressed in rhythm leaves none either, and no lunge carries the attacker into them
+	for start in [55.0, 90.0, 102.0]:   # (from much further the jab is out of reach, more so at a turned back)
+		for fin in [["uppercut", 0], ["sucker", In.RIGHT], ["spin_kick", In.DOWN]]:
+			s = _setup(start)
+			var a: Dictionary = s.fighters[0]
+			b = s.fighters[1]
+			var moves := []
+			var closest := [INF]
+			var hits := []
+			var free_mid := [0]
+			_play(s, 100, { 2: In.ATTACK, 10: In.ATTACK, 22: In.ATTACK }, fin[1], 20, func(ss, i):
+				var aa: Dictionary = ss.fighters[0]
+				if aa.st == "attack" and (moves.is_empty() or moves[-1] != aa.move):
+					moves.append(aa.move)
+				for e in ss.events:
+					if e.type == "hit":
+						hits.append(e.move)
+				if not hits.is_empty() and hits.size() < 3 and ss.fighters[1].st == "free":
+					free_mid[0] += 1
+				if ss.fighters[1].st != "ragdoll" and aa.move != "uppercut":
+					closest[0] = minf(closest[0], absf(ss.fighters[1].x - aa.x)))
+			var tag := "%s from %.0f px" % [fin[0], start]
+			t.check(moves == ["jab", "cross", fin[0]], "jab > cross > %s comes out (%s)" % [tag, ", ".join(moves)])
+			t.check(hits == ["jab", "cross", fin[0]], "...all three land, %s (%s)" % [tag, ", ".join(hits)])
+			t.check(free_mid[0] == 0, "...a true combo: never free between the hits (%d frames)" % free_mid[0])
+			t.check(closest[0] >= T.LUNGE_STOP - 2.0, "...never closer than %.0f px centre to centre (%.1f)" % [T.LUNGE_STOP, closest[0]])
+
+	# the lock lets go: stop attacking after the jab and they slide to a stop and recover, nowhere near being dragged along
+	s = _setup(90.0)
+	_play(s, 60, { 0: In.ATTACK })
+	t.check(s.fighters[1].lock_by == -1 and s.fighters[1].st == "free", "after a lone jab the lock lets go and they recover")
+	var x1: float = s.fighters[1].x
+	_play(s, 30, {}, In.LEFT, 0)
+	t.check(absf(s.fighters[1].x - x1) < 0.5, "...and walking away doesn't drag them (moved %.1f)" % (s.fighters[1].x - x1))
+
+	# a late finisher (pressed well after the cross's link) leaves a gap to parry: kill blows aren't guaranteed out of rhythm
+	s = _setup(90.0)
+	var free_before := [0]
+	var fin_hit := [false]
+	_play(s, 100, { 2: In.ATTACK, 10: In.ATTACK, 44: In.ATTACK }, 0, 0, func(ss, i):
+		for e in ss.events:
+			if e.type == "hit" and e.move == "uppercut":
+				fin_hit[0] = true
+		if not fin_hit[0] and i > 20 and ss.fighters[1].st == "free":
+			free_before[0] += 1)
+	t.check(free_before[0] > 0, "a late finisher leaves them free first (parryable): %d free frames" % free_before[0])
 
 	# a lunge stops short of someone standing right in front of you (it doesn't push through or overlap them)
 	s = _setup(30.0)

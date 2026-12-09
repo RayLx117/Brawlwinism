@@ -39,7 +39,14 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 		"parried":
 			f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * 0.5 * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt)
 		"hitstun":
-			f.vx = toward(f.vx, 0.0, T.KNOCK_FRICTION * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt) + f.steer * T.KNOCK_STEER * dt
+			var by := locker(sim, f)
+			if not by.is_empty():   # the combo lock: eased onto the spot the attacker's move lands at, moving with their steps
+				var gap := Moves.gap(Moves.MOVES[by.move], f.lock_gap)
+				var want: float = by.x + by.facing * gap
+				var with_them: float = by.vx if (f.x - by.x) * by.facing <= gap + 4.0 else 0.0   # (too far: their step closes it)
+				f.vx = clampf(with_them + (want - f.x) * T.LOCK_RATE, -T.LOCK_MAX, T.LOCK_MAX)
+			else:
+				f.vx = toward(f.vx, 0.0, T.KNOCK_FRICTION * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt) + f.steer * T.KNOCK_STEER * dt
 		"land":
 			f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)
 		"snipe":   # No Scope: down on one knee on the ground; drifting on through the air
@@ -55,7 +62,7 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 				if mv.get("slide", false):
 					f.vx = signf(f.vx) * maxf(0.0, absf(f.vx) - State.SLIDE_DECEL * dt)
 				elif mv.has("lunge") and f.mt >= mv.lunge[0] and f.mt < mv.lunge[0] + mv.lunge[1] and f.mhit.is_empty() \
-						and not crowded(sim, f):
+						and not crowded(sim, f, Moves.gap(mv, T.LUNGE_STOP + 2.0) - 2.0):
 					f.vx = f.facing * maxf(f.vx * f.facing, float(mv.lunge[2]))   # stepping into it
 				else:
 					f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)   # ground attacks plant you
@@ -103,7 +110,11 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 					g *= mv.grav[0]
 				elif f.mt < mv.startup + mv.active:
 					g *= mv.grav[1]
-		f.vy = minf(T.FAST_FALL if f.fastfall else T.MAX_FALL, f.vy + g * dt)
+		var top := T.FAST_FALL if f.fastfall else T.MAX_FALL
+		if f.st == "hitstun" and not locker(sim, f).is_empty():   # locked in the air: they hang for the next hit
+			g *= T.LOCK_GRAV
+			top = T.LOCK_FALL
+		f.vy = minf(top, f.vy + g * dt)
 	if f.flip > 0:
 		f.flip -= 1
 
@@ -278,15 +289,33 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 	State.event(sim, "land", f, { "v": impact })
 
 
-## a lunge stops short of stepping into someone's body: anyone standing in front of you, closer than LUNGE_STOP (centre to centre)
-static func crowded(sim: Dictionary, f: Dictionary) -> bool:
+## a lunge stops short of stepping into someone's body: anyone standing in front of you, closer than `stop` (centre to centre:
+## the move's gap, where it lands at full reach; otherwise LUNGE_STOP); someone you've locked moves with you, so only once
+## they're held up (a wall) well inside it
+static func crowded(sim: Dictionary, f: Dictionary, stop0 := T.LUNGE_STOP) -> bool:
 	for o in sim.fighters:
 		if o.id == f.id or o.st in ["ragdoll", "dead"]:
 			continue
 		var ahead: float = (o.x - f.x) * f.facing
-		if ahead > -4.0 and ahead < T.LUNGE_STOP and absf(o.y - f.y) < 60.0:
+		var stop := stop0
+		if o.lock_by == f.id and o.st == "hitstun":
+			stop -= 10.0
+		if ahead > -4.0 and ahead < stop and absf(o.y - f.y) < 60.0:
 			return true
 	return false
+
+
+## the fighter holding f in a combo lock, or {} when f isn't locked (any more): the lock lasts while f is in hitstun from that
+## string hit and the attacker is still attacking on the ground, and lets go if f ends up far off the spot
+static func locker(sim: Dictionary, f: Dictionary) -> Dictionary:
+	if f.lock_by < 0 or f.lock_t <= 0 or f.st != "hitstun":
+		return {}
+	var a: Dictionary = sim.fighters[f.lock_by]
+	if a.st != "attack" or not a.ground:
+		return {}
+	if absf(f.x - (a.x + a.facing * Moves.gap(Moves.MOVES[a.move], f.lock_gap))) > T.LOCK_LEASH:
+		return {}
+	return a
 
 
 ## how much of the sprint boost is left (1 just out of the dash, 0 back to the run): held, then easing off

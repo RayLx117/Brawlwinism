@@ -5,6 +5,7 @@ extends RefCounted
 ##   - a combo hit: hitstun that shrinks the longer the combo goes (stun_for), knocked back a little (more the more damaged
 ##     they are), popped up if the move pops; it gives back their double jump and air dash, and they can bend their flight;
 ##   - a kill blow: they ragdoll, launched harder the more damaged they are.
+##   - a string hit (move field `lock`) locks them: held that far in front of the attacker while the string goes on (move.gd).
 ## Ragdolled or knocked-out fighters can't be hit, and neither can anyone in the air dodge (the whole of it; attacking or
 ## jumping out of it ends it). On the ground there's no dodge: the dash only moves you, the parry is the ground's defence.
 
@@ -115,6 +116,7 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 	b.damage = minf(Ragdoll.MAX_DAMAGE, b.damage + dmg)
 	var kill: bool = mv.get("kill", false)
 	var launch := Vector2.ZERO
+	b.lock_by = -1
 	if kill:
 		launch = Vector2(kd * mv.kb * ls, -mv.pop * ls) * kbk
 		Ragdoll.start(sim, b, launch.x, launch.y, float(mv.get("spin", -7.5)), Ragdoll.rag_time(b.damage), mv.get("down", false))
@@ -122,6 +124,12 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		b.merge({ "st": "hitstun", "st_t": 0, "move": "", "slide_hold": false, "push_arm": "fa", "dash_t": 0, "flip": 0,
 			"fastfall": false, "carry": false, "parry_t": 0, "chain": 0, "hit": [], "confirm": 0, "float_t": 0 }, true)
 		b.stun = stun_for(mv, b.combo) + stun_add
+		# the combo lock: a string hit on someone in front of you holds them on the spot for the next hit (see move.gd lock)
+		b.lock_by = -1
+		if mv.has("lock") and (b.x - a.x) * a.facing > -4.0 and absf(b.y - a.y) < 60.0:
+			b.lock_by = a.id
+			b.lock_gap = float(mv.lock)
+			b.lock_t = b.stun
 		b.jumps = T.AIR_JUMPS   # being hit gives back the double jump and the air dash (still on its cooldown), so you
 		b.airdashes = T.AIR_DASHES   # always have a way out once the stun ends
 		b.hurt = State.HURT_FRAMES + 3 * int(mv.get("weight", 0))   # heavier hits hold the flinch longer
@@ -135,7 +143,9 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 			pass
 		else:
 			b.vx = kd * mv.kb * grow
-		if b.ground and mv.pop == 0.0 and mv.has("push"):   # on the floor: slid back a set distance, so a string never runs
+		if b.lock_by >= 0:
+			b.vx = a.vx   # (the lock places them from the next frame)
+		elif b.ground and mv.pop == 0.0 and mv.has("push"):   # on the floor: slid back a set distance, so a string never runs
 			b.vx = kd * sqrt(2.0 * T.KNOCK_FRICTION * float(mv.push) * grow)   # you into them
 		if mv.pop != 0.0:
 			b.vy = -mv.pop * (1.0 if mv.get("fixed_pop", false) else 1.0 + 0.3 * (ls - 1.0)) * kbk

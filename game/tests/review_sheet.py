@@ -1,5 +1,5 @@
 """The critic's packet from a tests/review.gd capture: a frame sheet, a spacing trace and a clip.
-   python3 game/tests/review_sheet.py <out prefix> [title=jab] [from=0] [to=-1] [every=1] [cols=8] [scale=2] [gif=1]
+   python3 game/tests/review_sheet.py <out prefix> [title=jab] [from=0] [to=-1] [every=1] [cols=8] [scale=2] [gif=1] [tag=_x]
 Writes <prefix>_sheet.png (each tile: the frame, the attacker's move frame and phase; HIT on a hit frame),
 <prefix>_trace.png (the gap between the fighters, the target's height, phases, hitstun and hits on a time line) and
 <prefix>.gif (real speed) + <prefix>_slow.gif (quarter speed) for Ray."""
@@ -14,6 +14,7 @@ if last < 0:
     last = len(log) - 1
 every, cols, sc = int(opt.get("every", 1)), int(opt.get("cols", 8)), int(opt.get("scale", 2))
 title = opt.get("title", prefix.split("/")[-1])
+out = prefix + opt.get("tag", "")   # several sheets from one capture: tag=_jab, tag=_fin ...
 
 PAPER = (243, 236, 221)
 INK = (25, 22, 20)
@@ -58,7 +59,7 @@ for n, i in enumerate(idx):
         d.text((x + tw - 34, y + 26), "HIT", fill=(200, 30, 20))
         d.rectangle((x + 1, y + 22, x + tw - 2, y + 22 + th - 2), outline=(200, 30, 20), width=3)
     d.rectangle((x, y, x + tw - 1, y + 22 + th - 1), outline=(150, 140, 120))
-sheet.save(prefix + "_sheet.png")
+sheet.save(out + "_sheet.png")
 
 # ---- the trace: one column per frame
 W, PX = 1200, 0
@@ -113,7 +114,7 @@ for k, f in enumerate(span):
 for k, m in moves:
     d.text((L + cw * k + 2, rows_y["attacker"] - 13), m, fill=INK)
 d.text((10, H - 20), "target row: purple hitstun, dark ragdoll, grey free.  frame numbers under the input row.", fill=(110, 100, 90))
-tr.save(prefix + "_trace.png")
+tr.save(out + "_trace.png")
 
 # ---- the clips (whole frames cropped the same way), real speed and quarter speed
 if opt.get("gif", "1") != "0":
@@ -122,5 +123,5 @@ if opt.get("gif", "1") != "0":
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(rate), "-start_number", str(first),
             "-i", prefix + "_%03d.png", "-frames:v", str(n), "-vf",
             crop + ",fps=%d,scale=iw*1.5:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse" % fps,
-            prefix + name + ".gif"], check=True)
-print(prefix + "_sheet.png", sheet.size, prefix + "_trace.png", (W, H))
+            out + name + ".gif"], check=True)
+print(out + "_sheet.png", sheet.size, out + "_trace.png", (W, H))

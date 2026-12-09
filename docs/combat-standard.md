@@ -15,11 +15,16 @@ attack critic's reviews (below): a finding that holds up across moves becomes a 
 
 ## Rules
 
-1. **A string is a true combo.** Each hit's hitstun (after combo decay) lasts until the next hit's first live frame when
-   the next press comes at *any* frame that still chains (up to the end of this move's recovery), plus 3 spare frames.
-   Checked on the review trace: the purple hitstun bar reaches the next HIT. (2026-12-09, critic calibration: today's
-   cross leaves the target free for 9 frames before the uppercut lands; its 16-frame stun never grew with the uppercut's
-   16-frame startup.)
+1. **Light string hits are true combos; finishers only in rhythm.** A light hit's hitstun (after combo decay) covers the next
+   light hit pressed at *any* frame that still chains, plus 3 spare. A finisher (a kill blow) lands for sure only when it's
+   pressed in rhythm (buffered, or up to about 7 frames past the link frame): a late one leaves a gap they can parry (Ray's
+   v44 rule: kill blows are telegraphed and parryable). Checked on the review trace: the purple hitstun bar reaches the
+   next HIT. (2026-12-09; the critic's calibration found the old cross left 9 free frames before the uppercut.)
+2. **The combo lock places the target** (move fields `lock`, `gap`; core/tuning.gd LOCK_*): a light string hit holds the
+   target in front of the attacker while the string runs, eased onto the spot where the move running lands (its `gap`,
+   centre to centre), moving with the attacker's steps. Each string move's reach must cover the gap it declares; a lunge
+   stops at its gap, so a first hit from too close doesn't step into the body. Ray: "the light punches position the target
+   in the right spot for the next hit." (2026-12-09)
 
 **Candidate rules** (from the critic's calibration review of the old string, 2026-12-09; confirmed or dropped as the moves
 are reworked):
