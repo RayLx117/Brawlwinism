@@ -138,6 +138,11 @@ Everywhere:
   dry-brush shading on half the parts. A shape minus a shifted copy of itself has no holes anyway.
 - Self-crossing brush polygons don't triangulate; `Ink.fill` untangles them with `offset_polygon` first.
 - GL Compatibility has no 2D MSAA: antialias with thin AA polylines along edges (`Ink.fill` does).
+- Anything a view redraws while the camera moves must be cheap: GDScript noise per vertex every frame made the ground's
+  redraw 47 ms (lag). Build a shape once and reuse it moved / stretched (`Ink.dry_stroke`'s cache), batch it into one
+  triangle array (no per-piece AA polylines: bake a transparent fringe into the mesh), and redraw only when something would
+  move a visible amount. Time it in a real draw pass (calling `_draw()` by hand fails: drawing is only allowed in a draw
+  pass).
 - Sample the dry-brush texture without mipmaps (a CanvasTexture with `TEXTURE_FILTER_LINEAR`), or the bristles blur to grey.
 - In the build workflow, don't end a step on a `grep` that may match nothing: with pipefail it fails the build.
 - Lines thinner than a pixel drawn as rects (the graph grid) come out heavier or lighter depending on where they land on the

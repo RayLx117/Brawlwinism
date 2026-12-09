@@ -88,19 +88,71 @@ const LANES := 6   # a dry-brush stroke's bristle lanes across its width
 ## A dry-brush ink line along pts, width w ("dry brush, bristle break" on reference/line-styles-round1.jpg). Across its width it
 ## is LANES bristle lanes: where the brush is loaded they merge into one solid line whose width swells and thins with ragged
 ## sides; where it runs dry the outer lanes break into dashes (one side stays solid); at a free end the lanes run out at
-## different lengths, fanning apart past the end, with a few flecks flicked off beyond. The noise follows world position, not
-## the stroke's ends, so an edge that moves a little (turning with the camera) keeps its look. Every piece is a strip it
-## triangulates itself, so it can never fail to fill.
+## different lengths, fanning apart past the end, with a few flecks flicked off beyond. Every piece is a strip it triangulates
+## itself, so it can never fail to fill.
 ## o: col, swell (share the width varies), rough (px), wander (px off the line), dry (0..1 how often it runs dry),
 ##    taper_a / taper_b (px, for an end with no break), break_a / break_b (px of bristle break at the start / end, 0 = none),
 ##    break_in (share of a break that reaches back inside the line: 1 = all, less keeps a corner clean), flecks (bool),
 ##    out (an Array: each piece's outline is appended to it as well, for tests)
+## A straight stroke's shape is built once and kept (DRY_CACHE): an edge that slides or stretches as the camera turns the blocks
+## reuses it, moved and stretched onto the new line (its look rides along with its start), so redrawing is cheap.
+## The whole stroke is one mesh, its edges softened by a transparent fringe (no separate outlines).
 static func dry_stroke(ci: CanvasItem, pts: PackedVector2Array, w: float, seed: int, o := {}) -> void:
+	if pts.size() != 2 or ci == null or o.has("out"):
+		var m := _dry_mesh(pts, w, seed, o)
+		if ci != null:
+			_draw_mesh(ci, m)
+		return
+	var a := pts[0]
+	var d := pts[1] - a
+	var length := d.length()
+	if length < 0.5:
+		return
+	var dir := d / length
+	var q := maxf(4.0, pow(2.0, floorf(log(length * 0.03) / log(2.0))))   # lengths share a shape in steps of q (4, 8, 16 px)
+	var lq := maxf(q, roundf(length / q) * q)                               # (stretched to fit: 1.5% at most)
+	var key := [seed, w, lq, o].hash()
+	var m: Dictionary = _dry_cache.get(key, {})
+	if m.is_empty() and dry_budget <= 0:   # out of builds this redraw: a neighbouring length's shape, stretched, for now
+		for nq in [lq - q, lq + q, lq - 2.0 * q, lq + 2.0 * q]:
+			m = _dry_cache.get([seed, w, nq, o].hash(), {})
+			if not m.is_empty():
+				lq = nq
+				break
+	if m.is_empty():
+		dry_budget -= 1
+		if _dry_cache.size() > DRY_CACHE:
+			_dry_cache.clear()
+		m = _dry_mesh(PackedVector2Array([Vector2.ZERO, Vector2(lq, 0.0)]), w, seed, o)   # built lying along +x from 0
+		_dry_cache[key] = m
+	# turned onto the real line, stretched along it by length / lq, moved to its start (its look rides along with the start)
+	var t := Transform2D(dir * (length / lq), Vector2(-dir.y, dir.x), a)
+	var rid := ci.get_canvas_item()
+	RenderingServer.canvas_item_add_set_transform(rid, t)
+	_draw_mesh(ci, m)
+	RenderingServer.canvas_item_add_set_transform(rid, Transform2D.IDENTITY)
+
+
+const DRY_CACHE := 600   # kept stroke shapes
+const DRY_BUILDS := 2    # new stroke shapes per redraw (others use a neighbouring length's for a frame or two)
+static var _dry_cache := {}
+static var dry_budget := 999   # stroke shapes that may still be built this redraw (ground_view sets it per redraw)
+
+
+static func _draw_mesh(ci: CanvasItem, m: Dictionary) -> void:
+	if m.idx.is_empty():
+		return
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), m.idx, m.pts, m.cols)
+
+
+## a dry-brush stroke's mesh: { pts, cols, idx }
+static func _dry_mesh(pts: PackedVector2Array, w: float, seed: int, o: Dictionary) -> Dictionary:
+	var mesh := { "pts": PackedVector2Array(), "cols": PackedColorArray(), "idx": PackedInt32Array() }
 	var col: Color = o.get("col", INK)
 	var ba: float = o.get("break_a", 0.0)
 	var bb: float = o.get("break_b", 0.0)
 	if pts.size() < 2:
-		return
+		return mesh
 	var ext := pts.duplicate()   # a break runs on past the end
 	var oa := ba * 0.6
 	var ob := bb * 0.6
@@ -109,14 +161,14 @@ static func dry_stroke(ci: CanvasItem, pts: PackedVector2Array, w: float, seed: 
 	if ob > 0.0:
 		var m := pts.size()
 		ext.append(pts[m - 1] + (pts[m - 1] - pts[m - 2]).normalized() * ob)
-	var path := _resample(ext, 3.0)
+	var path := _resample(ext, 4.0)
 	var n := path.size()
 	var cum := PackedFloat32Array([0.0])
 	for i in range(1, n):
 		cum.append(cum[i - 1] + path[i].distance_to(path[i - 1]))
 	var total: float = cum[n - 1]
 	if total < 0.5:
-		return
+		return mesh
 	var swell: float = o.get("swell", 0.22)
 	var rough: float = o.get("rough", 0.5)
 	var wander: float = o.get("wander", 0.6)
@@ -212,7 +264,7 @@ static func dry_stroke(ci: CanvasItem, pts: PackedVector2Array, w: float, seed: 
 				start = maxi(0, i - 1)
 			continue
 		if start >= 0:
-			_lane_run(ci, mids, norms, hw, rl, rr, bk, start, mini(n - 1, i), -1.0, 1.0, 0.0, col, out)
+			_lane_run(mesh, mids, norms, hw, rl, rr, bk, start, mini(n - 1, i), -1.0, 1.0, 0.0, col, out)
 			start = -1
 	for j in LANES:
 		var L: Dictionary = lanes[j]
@@ -227,9 +279,9 @@ static func dry_stroke(ci: CanvasItem, pts: PackedVector2Array, w: float, seed: 
 				var a := maxi(0, start - 1) if start > 0 and full[start - 1] else start
 				var e := mini(n - 1, i) if i < n and full[i] else i - 1
 				if e > a:
-					_lane_run(ci, mids, norms, hw, rl, rr, bk, a, e, L.lo, L.hi, L.fan, col, out)
+					_lane_run(mesh, mids, norms, hw, rl, rr, bk, a, e, L.lo, L.hi, L.fan, col, out)
 				start = -1
-	if o.get("flecks", false) and ci != null:
+	if o.get("flecks", false):
 		for end in ([0] if ba > 0.0 else []) + ([n - 1] if bb > 0.0 else []):
 			var q := RandomNumberGenerator.new()
 			q.seed = seed + 71 + end
@@ -239,11 +291,12 @@ static func dry_stroke(ci: CanvasItem, pts: PackedVector2Array, w: float, seed: 
 			var reach: float = ba if end == 0 else bb
 			for f in 1 + q.randi() % 2:   # just past the bristle tips
 				var p := mids[end] + dir * reach * (0.05 + q.randf() * 0.2) + nv * (q.randf() - 0.5) * w
-				ci.draw_circle(p, 0.5 + q.randf() * 0.9, col)
+				_dot(mesh, p, 0.5 + q.randf() * 0.9, col)
+	return mesh
 
 
 ## one lane of a dry-brush stroke from sample a to b, across [lo, hi] of the width: fanning apart and pinching off out in a break
-static func _lane_run(ci: CanvasItem, mids: PackedVector2Array, norms: PackedVector2Array, hw: PackedFloat32Array, rl: PackedFloat32Array, rr: PackedFloat32Array, bk: PackedFloat32Array, a: int, b: int, lo: float, hi: float, fan: float, col: Color, out: Array) -> void:
+static func _lane_run(mesh: Dictionary, mids: PackedVector2Array, norms: PackedVector2Array, hw: PackedFloat32Array, rl: PackedFloat32Array, rr: PackedFloat32Array, bk: PackedFloat32Array, a: int, b: int, lo: float, hi: float, fan: float, col: Color, out: Array) -> void:
 	var left := PackedVector2Array()
 	var right := PackedVector2Array()
 	for i in range(a, b + 1):
@@ -264,7 +317,7 @@ static func _lane_run(ci: CanvasItem, mids: PackedVector2Array, norms: PackedVec
 		right[0] = right[0].lerp(left[0], tip)
 		left[left.size() - 1] = left[left.size() - 1].lerp(right[right.size() - 1], tip)
 		right[right.size() - 1] = right[right.size() - 1].lerp(left[left.size() - 1], tip)
-	_strip(ci, left, right, col)
+	_strip(mesh, left, right, col)
 	var outline := left.duplicate()
 	var back := right.duplicate()
 	back.reverse()
@@ -287,23 +340,57 @@ static func _resample(pts: PackedVector2Array, step: float) -> PackedVector2Arra
 	return out
 
 
-## a strip between two edges (filled as triangles pairwise, so it never fails), its two long sides antialiased
-static func _strip(ci: CanvasItem, left: PackedVector2Array, right: PackedVector2Array, col: Color) -> void:
-	if ci == null:   # (only measuring)
-		return
+## a strip between two edges into the mesh (triangles pairwise, so it never fails), with a transparent fringe FRINGE px wide
+## outside each long side (the antialiasing)
+const FRINGE := 0.8
+static func _strip(mesh: Dictionary, left: PackedVector2Array, right: PackedVector2Array, col: Color) -> void:
 	var n := left.size()
-	var pts := PackedVector2Array()
-	pts.append_array(left)
-	pts.append_array(right)
-	var idx := PackedInt32Array()
+	if n < 2:
+		return
+	var clear := Color(col, 0.0)
+	var pts: PackedVector2Array = mesh.pts
+	var cols: PackedColorArray = mesh.cols
+	var idx: PackedInt32Array = mesh.idx
+	var base := pts.size()
+	for i in n:   # rows: left fringe, left, right, right fringe
+		var tng := left[mini(n - 1, i + 1)] - left[maxi(0, i - 1)]
+		var nv := tng.orthogonal().normalized()
+		if nv.dot(left[i] - right[i]) < 0.0:
+			nv = -nv
+		pts.append(left[i] + nv * FRINGE)
+		pts.append(left[i])
+		pts.append(right[i])
+		pts.append(right[i] - nv * FRINGE)
+		cols.append(clear)
+		cols.append(col)
+		cols.append(col)
+		cols.append(clear)
 	for i in n - 1:
-		idx.append_array([i, i + 1, n + i, n + i, i + 1, n + i + 1])
-	var cols := PackedColorArray()
-	cols.resize(pts.size())
-	cols.fill(col)
-	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
-	ci.draw_polyline(left, col, 1.0, true)
-	ci.draw_polyline(right, col, 1.0, true)
+		var r0 := base + i * 4
+		var r1 := r0 + 4
+		for c in 3:
+			idx.append_array([r0 + c, r1 + c, r0 + c + 1, r0 + c + 1, r1 + c, r1 + c + 1])
+	mesh.pts = pts
+	mesh.cols = cols
+	mesh.idx = idx
+
+
+## a small round fleck into the mesh
+static func _dot(mesh: Dictionary, p: Vector2, r: float, col: Color) -> void:
+	var pts: PackedVector2Array = mesh.pts
+	var cols: PackedColorArray = mesh.cols
+	var idx: PackedInt32Array = mesh.idx
+	var base := pts.size()
+	pts.append(p)
+	cols.append(col)
+	for j in 8:
+		pts.append(p + Vector2.from_angle(TAU * j / 8.0) * (r + FRINGE * 0.5))
+		cols.append(Color(col, 0.4))
+	for j in 8:
+		idx.append_array([base, base + 1 + j, base + 1 + (j + 1) % 8])
+	mesh.pts = pts
+	mesh.cols = cols
+	mesh.idx = idx
 
 
 ## smooth 1D value noise in 0..1 (seeded, the same everywhere for the same x)

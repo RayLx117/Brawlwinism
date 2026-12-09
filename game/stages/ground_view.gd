@@ -55,7 +55,7 @@ func _ready() -> void:
 ## the camera shows this part of the world: the vanishing x follows its middle
 func look(view: Rect2) -> void:
 	vx = view.get_center().x
-	if absf(vx - _drawn_vx) > 0.25:
+	if absf(vx - _drawn_vx) * SIDE_K > 0.25:   # redrawn once an edge would move a quarter pixel (not every frame of a pan)
 		queue_redraw()
 
 
@@ -99,6 +99,7 @@ func _stands(map: Dictionary, i: int) -> bool:
 
 
 func _draw() -> void:
+	Ink.dry_budget = 999 if _drawn_vx == INF else Ink.DRY_BUILDS   # the first drawing builds every edge; after that a few a frame
 	_drawn_vx = vx
 	if _tex.is_empty():
 		return

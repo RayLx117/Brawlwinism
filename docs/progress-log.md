@@ -236,6 +236,12 @@ What's done and what's next, newest first. Details and file references for each 
       A side face's back corner is now bold (LIP x 0.85). The lip's middle stays solid; it splinters past open corners only.
       tests/test_edges.gd (a full line at every camera position, 800 strokes never thin, the break really fans out). Preview:
       previews/stage-edges.png. Also: rule 1 changed, Ray okays only major steps now (CLAUDE.md).
+- [x] Ray: the new edges made it feel frame-laggy. They were: every camera move redrew the ground, rebuilding ~30 dry strokes
+      in GDScript (47 ms a redraw, was 5). Now each stroke's mesh is built once, lying flat, and cached by seed, width and
+      length (in 4/8/16 px steps); a redraw turns, stretches (<1.5%) and moves it onto its edge with one draw call; its soft
+      edge is a transparent fringe in the mesh (no AA polylines); at most 2 new shapes are built a redraw (others borrow a
+      neighbouring length for a frame); the ground redraws only when an edge would move 0.25 px. Panning: 1.1-1.4 ms a
+      redraw (as before the edges), rare 3-8 ms when a stroke is rebuilt.
 - Dashes step (slide, walls, stages) done; WAITING for Ray's feedback on the stages, the slide and the walls. Next after that:
   hit feel (jab and cross first).
 
