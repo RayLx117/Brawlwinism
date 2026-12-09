@@ -66,7 +66,7 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 		f.vx *= pow(0.3, dt)
 		var k := 1.0 - exp(-28.0 * dt)
 		f.rot = wrapf(f.rot, -PI, PI) * (1.0 - k)
-		_ease_pose(f, Poses.mix(Poses.JUMP, Poses.FALL, clampf((f.vy + 250.0) / 500.0, 0.0, 1.0)), k)
+		_ease_pose(f, Poses.air(clampf(f.vy / 700.0, -1.0, 1.0), 0.0, 0.0), k)
 		if absf(f.rot) < 0.08:
 			f.rot = 0.0
 			f.rag = {}

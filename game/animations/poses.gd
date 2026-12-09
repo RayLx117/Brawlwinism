@@ -247,6 +247,61 @@ static func _planted(u: float, L: float, duty: float, g: Dictionary, floor_y: fl
 	return Vector3(ankle.x, ankle.y, ang)
 
 
+## ---- in the air (Air 1, 2026-12-09): the jump's arc. Built like the stance, from ankle and fist targets (rig units, from the
+## hip / the shoulder; x forward, y down), so every column blends smoothly into the next:
+##   takeoff  the first frames off the floor: legs driven straight, toes pointed, the arms thrown up (a push, not a hop)
+##   rise     going up: the lead knee comes up, the back leg trails, the guard comes back to the chin
+##   apex     the top: gathered small, both knees up, guard tight (a moment of hang)
+##   fall     coming down: the legs reach for the floor (lead foot lower, toes first), the arms open a little for balance
+## drift (−1..1, the way you're drifting against the way you face) leans the body into it and swings the legs behind.
+const AIR := {
+	"takeoff": { "lean": 0.12, "pelvis": -0.12, "chest": -0.05, "head": -0.1,
+		"front_ankle": Vector2(2.0, 28.9), "back_ankle": Vector2(-10.0, 27.2), "ff": 1.2, "bf": 1.3,
+		"front_fist": Vector2(24.0, -17.0), "back_fist": Vector2(13.0, -24.0), "front_aim": -2.5, "back_aim": -2.8 },
+	"rise": { "lean": 0.22, "pelvis": -0.02, "chest": 0.06, "head": 0.0,
+		"front_ankle": Vector2(9.0, 15.5), "back_ankle": Vector2(-9.0, 24.5), "ff": 0.55, "bf": 0.95,
+		"front_fist": Vector2(22.0, -2.0), "back_fist": Vector2(10.0, -10.0), "front_aim": -1.9, "back_aim": -2.1 },
+	"apex": { "lean": 0.3, "pelvis": 0.04, "chest": 0.1, "head": 0.06,
+		"front_ankle": Vector2(8.0, 13.5), "back_ankle": Vector2(-3.0, 15.5), "ff": 0.45, "bf": 0.55,
+		"front_fist": Vector2(20.0, 1.0), "back_fist": Vector2(11.0, -6.0), "front_aim": -1.8, "back_aim": -2.0 },
+	"fall": { "lean": 0.1, "pelvis": -0.06, "chest": 0.02, "head": 0.16,
+		"front_ankle": Vector2(6.5, 26.5), "back_ankle": Vector2(-8.0, 22.0), "ff": 0.25, "bf": 0.45,
+		"front_fist": Vector2(23.0, 9.0), "back_fist": Vector2(-3.0, 8.0), "front_aim": -1.4, "back_aim": -1.0 },
+	"drift_lean": 0.16, "drift_legs": 5.0,   # leaning into the drift, and how far the feet swing behind (rig units)
+}
+
+
+static func _air_col(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+	var o := {}
+	for k in a:
+		o[k] = lerp(a[k], b[k], t)
+	return o
+
+
+## the airborne pose. arc: −1 rising fast, 0 at the top, 1 falling; drift: −1..1; take: 1 just off the floor → 0
+static func air(arc: float, drift: float, take: float) -> Dictionary:
+	var c: Dictionary
+	if arc < 0.0:
+		c = _air_col(AIR.apex, AIR.rise, smoothstep(0.0, 1.0, -arc))
+	else:
+		c = _air_col(AIR.apex, AIR.fall, smoothstep(0.0, 1.0, arc))
+	if take > 0.0:
+		c = _air_col(c, AIR.takeoff, take)
+	var sw: float = AIR.drift_legs * drift
+	var f := Rig.leg_ik(c.front_ankle.x - sw, c.front_ankle.y)
+	var k := Rig.leg_ik(c.back_ankle.x - sw, c.back_ankle.y)
+	var tl: float = c.lean + AIR.drift_lean * drift
+	var chest_ang: float = tl + c.pelvis + 0.05 + c.chest
+	var fa := Rig.arm_ik(chest_ang, c.front_fist)
+	var ba := Rig.arm_ik(chest_ang, c.back_fist)
+	return make({
+		"tl": tl, "hp": c.pelvis, "ab": 0.05, "ch": c.chest, "hd": c.head - chest_ang,
+		"fa1": fa.x, "fa2": fa.y, "fa3": c.front_aim - chest_ang - fa.x - fa.y, "ba1": ba.x, "ba2": ba.y,
+		"ba3": c.back_aim - chest_ang - ba.x - ba.y,
+		"fl1": f.x, "fl2": f.y, "bl1": k.x, "bl2": k.y, "ff": c.ff, "bf": c.bf, "dx": 0.0, "sp": 0.0,
+	})
+
+
 static var TUCK := make({ "tl": 0.45, "hd": 0.25, "fa1": -1.35, "fa2": -1.7, "ba1": -1.05, "ba2": -1.9, "fl1": -1.95, "fl2": 2.35, "bl1": -1.6, "bl2": 2.25, "ff": 0.3, "bf": 0.3 })
 static var AIRDASH := make({ "tl": 0.15, "hd": -0.2, "fa1": 0.5, "fa2": -0.1, "ba1": 0.7, "ba2": -0.1, "fl1": 0.25, "fl2": 0.5, "bl1": 0.55, "bl2": 0.35, "ff": 0.6, "bf": 0.7 })
 ## ground dash: thrown forward low, arms swept back

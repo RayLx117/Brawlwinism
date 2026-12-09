@@ -78,8 +78,17 @@ What's done and what's next, newest first. Details and file references for each 
       `SPRINT_BOOST_SPEED`, `SPRINT_BOOST_TIME` (core/tuning.gd); sim state `boost_t`, ease `move.gd boost_k`. The look: a
       `GAIT.sprint` column blended in by the boost left: lean 1.0, the head dipped into it, quicker, longer, flatter steps,
       the hustle pump set further back. test_ground and test_gait cover it. Clip: previews/sprint-boost.mp4.
-- Next: WAITING for Ray's look at the hustle arms and the sprint boost. Then 2. air (take-off, double jump, short hop, fast
-  fall, landing). Remind Ray to /clear between tasks.
+- [x] Ray: "continue to the next step" (hustle arms and sprint boost okay). For the air, Ray: "big overhaul, add mechanics
+      that feel good and allow for good air combos similar to Brawlhalla ... whatever you see fit for a super good and
+      rewarding fighting game. Also spend a lot of time cleaning up the air dash: it should look and feel really polished."
+- [x] Air 1: take-off and the arc (animations/poses.gd `AIR` table + `air()`, built from ankle and fist targets like the
+      stance). Columns: takeoff (legs driven straight, toes pointed, arms thrown up; the first 7 frames of a ground jump, looks
+      only), rise (lead knee up, back leg trailing), apex (gathered small), fall (legs reaching for the floor, back arm out for
+      balance). Sim keys `arc` (−1 rising .. 1 falling) and `drift` are smoothed (fighter_anim.gd `air_step`), so a short hop,
+      a hit or an air dash ending eases the pose round; drift leans into it and swings the legs back, mirrored on an air
+      turn. `leap` counts frames since a ground jump. The respawn and ragdoll recovery use the same air pose.
+      Preview: previews/air-jump-arc.png.
+- Next: the revised air plan (mechanics for air combos, the air dash rebuilt) is WAITING for Ray's okay.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

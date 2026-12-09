@@ -11,6 +11,10 @@ const State = preload("res://characters/fighter/state.gd")
 const WRAP := ["fa1", "ba1", "fl1", "bl1"]   # joints that can swing all the way round
 const GAIT_EASE := 12.0                     # how quickly the walk opens into the run (per second)
 const TURN_HOLD := 6                        # frames the turn-round skid shows (the turn itself is instant)
+const TAKEOFF := 7                          # frames the jump's push-off shows (looks only: the jump leaves at once)
+const ARC_V := 700.0                        # px/s up / down that counts as fully rising / falling
+const ARC_EASE := 16.0                      # how quickly the arc's pose follows a sudden change of speed (per second)
+const DRIFT_EASE := 9.0
 
 
 static func base_pose(f: Dictionary) -> Dictionary:
@@ -26,7 +30,8 @@ static func base_pose(f: Dictionary) -> Dictionary:
 		elif k > 0.0:
 			target = Poses.mix(target, Poses.gait(f.run, f.vx, f.gait_s, c, boost(f)), k)
 		return target
-	return Poses.mix(Poses.JUMP, Poses.FALL, clampf((f.vy + 250.0) / 500.0, 0.0, 1.0))
+	var take := 1.0 - smoothstep(0.0, float(TAKEOFF), float(f.leap)) if f.leap < TAKEOFF else 0.0
+	return Poses.air(f.arc, f.drift, take)
 
 
 ## the gait's clock: walk (0) to run (1) eases with the speed, and the cycle turns with the distance travelled (backwards when
@@ -51,6 +56,23 @@ static func gait_step(f: Dictionary) -> void:
 		return
 	var stride := Poses.gait_stride(sp, f.gait_s, f.crouch_k, boost(f)) * Rig.S
 	f.run = fposmod(f.run + TAU * f.vx * f.facing * T.DT / stride, TAU)
+
+
+## the jump's arc and drift, smoothed so a sudden change of speed (a short hop, a hit, an air dash ending) eases the pose
+## round instead of snapping it
+static func air_step(f: Dictionary) -> void:
+	var arc := clampf(f.vy / ARC_V, -1.0, 1.0)
+	var drift := clampf(f.vx * f.facing / T.AIR_SPEED, -1.0, 1.0)
+	if f.ground:
+		f.arc = arc
+		f.drift = 0.0
+		return
+	if f.facing != f.face_prev:
+		f.drift = -f.drift   # turned round: the drift is the other way round to the body now
+	if f.leap < 2:
+		f.arc = arc   # off the floor: straight into the rise
+	f.arc += (arc - f.arc) * (1.0 - exp(-ARC_EASE * T.DT))
+	f.drift += (drift - f.drift) * (1.0 - exp(-DRIFT_EASE * T.DT))
 
 
 ## the dash sprint's share of the gait (0 = the normal run)
@@ -83,11 +105,14 @@ static func source(f: Dictionary) -> String:
 static func animate(f: Dictionary) -> void:
 	var dt := T.DT
 	var secs: float = f.time * T.DT
+	air_step(f)
 	var target := base_pose(f)
 	gait_step(f)
 	var rate := 20.0
 	match f.st:
 		"free":
+			if f.leap < TAKEOFF and not f.ground:
+				rate = 34.0   # the push-off snaps out of the stance
 			if f.fastfall and not f.ground:
 				target = Poses.FASTFALL
 			if f.wall_slide:   # the faster the slide, the more the trailing foot digs in and the head ducks

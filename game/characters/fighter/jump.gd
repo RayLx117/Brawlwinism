@@ -48,6 +48,7 @@ static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int
 		f.vy = -T.JUMP_V
 		f.ground = false
 		f.coyote = 0
+		f.leap = 0
 		State.event(sim, "jump", f)
 	else:
 		f.jumps -= 1
