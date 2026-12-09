@@ -16,11 +16,15 @@ extends RefCounted
 ##   lock      a string hit: locks them while you keep attacking (core/tuning.gd LOCK_*): they hang if off the floor, and are
 ##             eased out if closer than your running move's gap; never pulled in or carried along (this is their spot, px)
 ##   push      ...and a locked hit shoves them back this far (px); the next move's lunge closes it again
-##   gap       the spacing a move lands at (centre to centre, px; default its lock): its lunge stops dead there
+##   gap       the spacing a move lands at (centre to centre, px; default its lock): its lunge stops dead there (an aerial:
+##             its drift never closes inside it before the hit, and doesn't speed back up after it)
 ##   skid      the lunge's speed slides on after its window (otherwise it ends dead: planted, no slide into them)
 ##   arrive    the carried speed is spread over the startup so it lands on the gap on the contact frame (the dash punch)
 ##   kill      a kill blow: the target ragdolls and the launch grows with their damage (spin: how fast they tumble)
 ##   down      a knockdown kill: swept flat onto the floor, never a launch (lsk: how much damage grows its launch)
+##   floor_kb  a spike kill on someone standing floors them instead (a knockdown, swept this fast away from you)
+##   rise_cap  an aerial that hits cuts your own rise to this (px/s up), so a juggle pops them clear above you
+##   rebound   an aerial that kills bounces you up off them this fast (px/s), never through them
 ##   two_sided knocks them away from you whichever side they're on    front: only hits in front of you
 ##   jc        on hit, jump straight out once the hit frames are over (the attack ends: you're free in the air)
 ## Movement:
@@ -189,8 +193,8 @@ static var MOVES := {
 	# and keeps rising after the contact. The slide carries on
 	"slide_kick": {
 		"name": "slide kick", "air": false, "startup": 5, "active": 7, "recovery": 16, "next": 0,
-		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 3.0, "stun": 45, "kb": 120.0, "pop": 760.0, "jc": true,
-		"rec": 12.0, "weight": 1, "slide": true, "keep": 0.8, "hold": 6,
+		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 3.0, "stun": 45, "kb": 200.0, "pop": 760.0, "jc": true,
+		"rec": 12.0, "weight": 1, "slide": true, "keep": 0.6, "hold": 6,
 		"keys": [
 			{ "f": 3, "e": "io", "fl2": 1.4, "ff": 0.25, "tl": -0.25, "hd": 0.15 },
 			{ "f": 4, "e": "io", "fl1": -1.4, "fl2": 0.7, "tl": -0.6, "hd": 0.4, "fa1": 0.8, "fa2": -0.7, "ba1": 1.8, "ba2": -0.4 },
@@ -209,8 +213,8 @@ static var MOVES := {
 		"hitbox": [["fl", 3], ["bl", 3]], "r": 8.0, "dmg": 2.5, "stun": 30, "kb": 150.0, "pop": 300.0, "two_sided": true, "jc": true,
 		"grav": [0.5, 0.5], "land": 6, "rec": 14.0, "weight": 0, "hold": 5,
 		"keys": [
-			{ "f": 4, "e": "io", "fl1": -1.3, "fl2": 2.3, "bl1": -1.0, "bl2": 2.2, "ff": 0.4, "bf": 0.4, "tl": 0.2, "hd": 0.05,
-				"fa1": -0.6, "fa2": -2.2, "ba1": -0.3, "ba2": -2.2, "dx": 0.0, "sp": 0.0 },
+			{ "f": 4, "e": "io", "fl1": -1.3, "fl2": 2.3, "bl1": -1.0, "bl2": 2.2, "ff": 0.4, "bf": 0.4, "tl": -0.15, "hd": 0.05,
+				"fa1": -1.6, "fa2": -1.4, "ba1": -1.6, "ba2": -1.4, "dx": 0.0, "sp": 0.0 },
 			{ "f": 6, "e": "io", "fl1": -1.4, "fl2": 1.2, "bl1": 0.3, "bl2": 1.1, "tl": 0.1, "fa1": -1.6, "ba1": -1.4 },
 			{ "f": 7, "e": "lin", "fl1": -1.5, "fl2": 0.04, "ff": -0.05, "bl1": 1.45, "bl2": 0.06, "bf": 1.4, "tl": 0.02, "hd": 0.0,
 				"fa1": -2.5, "fa2": -0.6, "ba1": -2.2, "ba2": -0.7 },
@@ -222,7 +226,7 @@ static var MOVES := {
 	# then the lead leg drives out with the body laid back behind it, and the body keeps laying back past the contact
 	"fair": {
 		"name": "flying kick", "air": true, "startup": 13, "active": 5, "recovery": 19,
-		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 5.0, "stun": 30, "kb": 520.0, "pop": 300.0, "kill": true, "spin": -8.0,
+		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 5.0, "stun": 30, "kb": 520.0, "pop": 300.0, "kill": true, "spin": -8.0, "gap": 88.0,
 		"grav": [0.55, 0.55], "land": 12, "rec": 12.0, "tele": true, "weight": 2, "hold": 6, "turn": true,
 		"float": [200.0, 520.0, 0.4],
 		"keys": [
@@ -240,7 +244,7 @@ static var MOVES := {
 	# and on over the head
 	"uair": {
 		"name": "flip kick", "air": true, "startup": 7, "active": 6, "recovery": 13,
-		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 3.5, "stun": 24, "kb": 60.0, "pop": 720.0, "jc": true,
+		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 3.5, "stun": 24, "kb": 60.0, "pop": 720.0, "jc": true, "rise_cap": 250.0,
 		"grav": [0.6, 0.6], "land": 7, "rec": 14.0, "weight": 1, "float_up": -250.0, "hold": 5,
 		"keys": [
 			{ "f": 4, "e": "io", "fl1": -1.2, "fl2": 2.1, "ff": 0.4, "bl1": -0.5, "bl2": 1.6, "bf": 0.5, "tl": 0.22,
@@ -257,7 +261,8 @@ static var MOVES := {
 	"dair": {
 		"name": "stomp", "air": true, "startup": 15, "active": 8, "recovery": 14,
 		"hitbox": [["fl", 3], ["bl", 3]], "r": 9.0, "dmg": 5.5, "stun": 30, "kb": 90.0, "pop": -760.0, "kill": true, "spin": 6.0,
-		"grav": [0.25, 1.0], "land": 13, "rec": 14.0, "tele": true, "weight": 2, "hold": 3, "float_down": 520.0, "hang": 80.0,
+		"floor_kb": 250.0, "rebound": 350.0, "grav": [0.25, 1.0], "land": 13, "rec": 14.0, "tele": true, "weight": 2, "hold": 3,
+		"float_down": 520.0, "hang": 80.0,
 		"keys": [
 			{ "f": 10, "e": "io", "fl1": -1.45, "fl2": 2.3, "ff": 0.3, "bl1": -1.25, "bl2": 2.2, "bf": 0.3, "tl": 0.05, "hd": 0.1,
 				"fa1": -2.5, "fa2": -0.9, "ba1": -2.3, "ba2": -0.8, "dx": 0.0, "sp": 0.0 },

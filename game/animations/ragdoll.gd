@@ -92,13 +92,22 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 			if g.gt == half:
 				g.rot0 = wrapf(f.rot, -PI, PI)
 				g.pose0 = f.pose.duplicate()
-		else:
+		else:   # sit up off the back (knees tucked, a hand planted), then stand into the stance: a body getting up
 			var u := float(g.gt - half) / float(n - half)
-			var sm := u * u * (3.0 - 2.0 * u)
-			f.rot = float(g.rot0) * (1.0 - sm)
-			var idle := Poses.idle(f.time * dt)
+			var a: Dictionary = g.pose0
+			var b: Dictionary = Poses.GETUP
+			var r0: float = g.rot0
+			var r1: float = g.rot0 * 0.45
+			if u >= 0.5:
+				a = Poses.GETUP
+				b = Poses.idle(f.time * dt)
+				r0 = r1
+				r1 = 0.0
+			var w := fmod(u, 0.5) * 2.0 if u < 1.0 else 1.0
+			var sm := w * w * (3.0 - 2.0 * w)
+			f.rot = lerpf(r0, r1, sm)
 			for q in Rig.KEYS:
-				f.pose[q] = lerpf(float(g.pose0[q]), float(idle[q]), sm)
+				f.pose[q] = lerpf(float(a[q]), float(b[q]), sm)
 		if g.gt >= n:
 			f.rag = {}
 			f.st = "free"
@@ -119,11 +128,14 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 		f.vx = maxf(0.0, f.vx - fr * dt) if f.vx > 0.0 else minf(0.0, f.vx + fr * dt)
 		var flat := roundf((f.rot - PI / 2.0) / PI) * PI + PI / 2.0
 		var k := 140.0 if g.down else 60.0   # (a knockdown settles flat on its back at once, no rocking)
-		g.av += ((flat - f.rot) * k - g.av * (18.0 if g.down else 9.0)) * dt
+		g.av += ((flat - f.rot) * k - g.av * (24.0 if g.down else 9.0)) * dt
 	elif g.down:   # knockdown: swept a quarter turn onto the back and held there till it lands
 		if is_nan(g.flat):
 			g.flat = f.rot + signf(g.av if g.av != 0.0 else -1.0) * PI / 2.0
-		g.av += ((g.flat - f.rot) * 70.0 - g.av * 11.0) * dt
+		g.av += ((g.flat - f.rot) * 70.0 - g.av * 17.0) * dt   # (damped: lands flat, never rocks past it head first)
+		if signf(g.flat - f.rot) != signf(g.flat - (f.rot + g.av * dt)):
+			f.rot = g.flat   # (crossing flat this frame: stop on it)
+			g.av = 0.0
 	else:   # the spin follows the flight: faster the faster you're going, tumbling backwards over the hit
 		var away: float = f.vx * f.facing
 		var want := (signf(away) if away != 0.0 else -1.0) * minf(16.0, 3.0 + sp / 120.0)

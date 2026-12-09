@@ -80,7 +80,17 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 				else:
 					f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)   # ground attacks plant you
 			else:
+				var v0: float = f.vx * f.facing
 				air_control(f, dir, false)
+				if mv.has("gap"):   # an aerial's drift arrives like a lunge: never inside its reach before the hit, and
+					var v: float = f.vx * f.facing   # no speeding back up after it
+					if not f.mhit.is_empty():
+						v = minf(v, maxf(v0, 0.0))
+					elif f.mt < mv.startup + mv.active:
+						var room := ahead_of(sim, f) - float(mv.gap)
+						if room < INF:
+							v = minf(v, maxf(0.0, room) / dt)
+					f.vx = f.facing * v
 		_:
 			if f.knocked and dir == 0:   # knocked about with no control: sliding to a stop / drifting through the air
 				f.vx = toward(f.vx, 0.0, T.KNOCK_FRICTION * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt)

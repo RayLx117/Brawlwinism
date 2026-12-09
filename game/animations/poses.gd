@@ -358,13 +358,17 @@ static var CLIMB_PUSH := make({ "tl": 0.2, "hd": 0.0, "fa1": -2.3, "fa2": -0.7, 
 ## ...then the front hand reaching high, the back hand pushing down, the back leg straight, driving up
 static var CLIMB_REACH := make({ "tl": 0.08, "hd": -0.4, "fa1": -2.95, "fa2": -0.15, "ba1": -1.2, "ba2": -1.3, "fl1": -1.5, "fl2": 1.8, "bl1": 0.15, "bl2": 0.25, "ff": -0.2, "bf": 0.8 })
 ## ragdoll: weak springs pull the limbs toward this loose sprawl while the body tumbles
+## the get-up's middle: sat up off the back, knees tucked, the rear hand planted on the floor behind
+static var GETUP := make({ "tl": 0.35, "hd": 0.2, "fa1": -0.5, "fa2": -0.9, "ba1": 1.9, "ba2": 0.15, "fl1": -1.5,
+	"fl2": 2.1, "bl1": -1.1, "bl2": 2.0, "ff": 0.2, "bf": 0.3 })
 static var LIMP := make({ "tl": -0.25, "hd": -0.35, "fa1": 0.7, "fa2": -0.6, "ba1": 1.5, "ba2": -0.35, "fl1": -0.6, "fl2": 0.8, "bl1": 0.35, "bl2": 0.45, "ff": 0.3, "bf": 0.4 })
 # partial poses (laid over another)
 const XGUARD := { "tl": 0.08, "hd": 0.12, "fa1": -0.3, "fa2": -2.35, "ba1": -1.3, "ba2": -2.5 }
 const RECOIL := { "tl": -0.42, "hd": -0.62, "dx": -4.0, "sp": 0.0, "fa1": 0.35, "fa2": -0.85, "ba1": 0.85, "ba2": -0.7 }   # head snapped back
 const GUT := { "tl": 0.62, "hd": 0.5, "dx": -6.0, "sp": 0.0, "fa1": -0.55, "fa2": -2.0, "ba1": -0.25, "ba2": -2.2 }   # doubled over
-const LEGS := { "tl": 0.1, "hd": -0.12, "dx": -2.0, "sp": 0.0, "fa1": -1.25, "fa2": -0.7, "ba1": 0.95, "ba2": -0.5,
-	"fl1": 0.3, "fl2": 0.95, "ff": 0.45 }   # the lead leg swept back and buckling, arms flung out for balance, head up
+const LEGS := { "tl": 0.1, "hd": -0.12, "dx": -2.0, "sp": 0.0, "fa1": -2.4, "fa2": -0.2, "ba1": 1.3, "ba2": -0.5,
+	"fl1": 0.3, "fl2": 0.95, "ff": 0.45 }   # the lead leg swept back and buckling, the lead arm flung up open (never a fist
+	# at the attacker) and the rear one back for balance, head up
 const LAUNCH := { "tl": -0.55, "hd": -0.45, "fa1": 0.85, "fa2": -0.35, "ba1": 1.2, "ba2": -0.25 }
 const DAZED := { "tl": -0.05, "hd": 0.25, "fa1": -0.2, "fa2": -0.9, "ba1": 0.25, "ba2": -1.1 }
 

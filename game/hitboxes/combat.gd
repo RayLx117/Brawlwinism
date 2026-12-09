@@ -120,7 +120,15 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 	b.lock_by = -1
 	if kill:
 		launch = Vector2(kd * mv.kb * ls, -mv.pop * ls) * kbk
-		Ragdoll.start(sim, b, launch.x, launch.y, float(mv.get("spin", -7.5)), Ragdoll.rag_time(b.damage), mv.get("down", false))
+		var down: bool = mv.get("down", false)
+		if mv.has("floor_kb") and b.ground:   # a spike on someone standing: floored and swept out from under you, not bounced
+			var side: int = int(signf(b.x - a.x)) if absf(b.x - a.x) > 0.5 else a.facing
+			launch = Vector2(side * float(mv.floor_kb) * ls * kbk, 0.0)
+			down = true
+		Ragdoll.start(sim, b, launch.x, launch.y, float(mv.get("spin", -7.5)), Ragdoll.rag_time(b.damage), down)
+		if mv.has("rebound") and not a.ground:   # a stomp bounces you off them, never through them
+			a.vy = minf(a.vy, -float(mv.rebound))
+			a.fastfall = false
 	else:
 		b.merge({ "st": "hitstun", "st_t": 0, "move": "", "slide_hold": false, "push_arm": "fa", "dash_t": 0, "flip": 0,
 			"fastfall": false, "carry": false, "parry_t": 0, "chain": 0, "hit": [], "confirm": 0, "float_t": 0 }, true)
@@ -169,6 +177,8 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 			a.confirm = State.F_CONFIRM
 			if not a.ground and mv.air:
 				a.vy = minf(a.vy, T.HIT_FLOAT_VY)
+				if mv.has("rise_cap"):   # a juggle pops them clear above you: your own rise is cut, never riding up into them
+					a.vy = maxf(a.vy, -float(mv.rise_cap))
 				a.float_t = State.F_HIT_FLOAT
 				a.float_n = State.F_HIT_FLOAT
 				a.fastfall = false
