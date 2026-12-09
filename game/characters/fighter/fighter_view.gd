@@ -30,6 +30,7 @@ var _brush: CanvasTexture    # sampled without mipmaps, so the bristles stay cri
 var _goo := {}               # per fighter id: its liquid-ink border
 var _drawn := {}             # per fighter id: [bones, centre] as drawn this frame
 var _fx := {}                # per fighter id: cosmetic timers { flash, shake, shake_dir, parry_flash }
+var _trail := {}             # per fighter id: the air dash's ink streak, [[centre, age in sim frames], ...] oldest first
 
 
 func _ready() -> void:
@@ -54,6 +55,18 @@ func on_events(events: Array) -> void:
 				fx.shake_dir = Vector2(e.dir, 0)
 			"parried":
 				_fx_of(e.f).parry_flash = 10
+	for f in sim.fighters:   # the air dash's streak: a point a frame while it lasts; they dry out a few frames later
+		var tr: Array = _trail.get(f.id, [])
+		for pt in tr:
+			pt[1] += 1
+		while not tr.is_empty() and tr[0][1] > TRAIL_LIFE:
+			tr.pop_front()
+		if f.st == "airdash" and not f.R.is_empty():
+			tr.append([f.R.centre, 0])
+		if tr.is_empty():
+			_trail.erase(f.id)
+		else:
+			_trail[f.id] = tr
 	for id in _fx:
 		var fx: Dictionary = _fx[id]
 		for k in ["flash", "shake", "parry_flash"]:
@@ -91,6 +104,9 @@ func _draw() -> void:
 		if _drawn.has(f.id):
 			_contact_shadow(f)
 	for f in sim.fighters:
+		if _trail.has(f.id):
+			_draw_trail(f)
+	for f in sim.fighters:
 		if _drawn.has(f.id):
 			draw_fighter(self, f)
 	if show_boxes:
@@ -98,6 +114,75 @@ func _draw() -> void:
 			if f.st != "dead":
 				_draw_boxes(f)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+# ---------------------------------------------------------------- the air dash's streak
+## a dry-brush stroke laid down behind the dash: thick and dark at the fighter, splitting into hairs and thinning to nothing at
+## the tail, and drying out from the tail once the dash is over
+const TRAIL_LIFE := 14       # sim frames a point of the streak lasts
+const TRAIL_W := 14.0        # half-width at its fullest (px)
+
+func _draw_trail(f: Dictionary) -> void:
+	var tr: Array = _trail[f.id]
+	var pts := PackedVector2Array()
+	var life := PackedFloat32Array()
+	for pt in tr:
+		pts.append(pt[0])
+		life.append(1.0 - float(pt[1]) / TRAIL_LIFE)
+	if f.st == "airdash" and _drawn.has(f.id):   # the head of the stroke stays with the fighter as drawn this frame
+		pts.append(_drawn[f.id][1])
+		life.append(1.0)
+	if pts.size() < 2:
+		return
+	pts = Ink.catmull(pts, 4)
+	var n := pts.size()
+	var lk := PackedFloat32Array()
+	lk.resize(n)
+	for i in n:   # life along the smoothed line
+		var t := float(i) / (n - 1) * (life.size() - 1)
+		lk[i] = lerpf(life[int(floor(t))], life[mini(life.size() - 1, int(floor(t)) + 1)], t - floor(t))
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	var along := PackedFloat32Array()
+	var widths := PackedFloat32Array()
+	var run := 0.0
+	for i in n:
+		var d := (pts[mini(n - 1, i + 1)] - pts[maxi(0, i - 1)]).normalized()
+		var nrm := Vector2(-d.y, d.x)
+		var s := float(i) / (n - 1)                 # 0 at the tail, 1 at the fighter
+		var w := TRAIL_W * pow(s, 0.35) * smoothstep(0.0, 0.6, lk[i]) * (1.0 - 0.3 * smoothstep(0.9, 1.0, s))
+		if i > 0:
+			run += pts[i].distance_to(pts[i - 1])
+		widths.append(w)
+		along.append(run)
+		left.append(pts[i] + nrm * w)
+		right.append(pts[i] - nrm * w)
+	# a quad per step (no triangulating a whole outline, which a pointed tail or a sharp turn can break); the dry-brush grain
+	# runs along the stroke at the same scale as the body's shading
+	var grain := BRUSH_TILE * S
+	for i in n - 1:
+		if widths[i] + widths[i + 1] < 0.4:
+			continue
+		var q := PackedVector2Array([left[i], left[i + 1], right[i + 1], right[i]])
+		var uv := PackedVector2Array([Vector2(along[i], widths[i]) / grain, Vector2(along[i + 1], widths[i + 1]) / grain,
+			Vector2(along[i + 1], -widths[i + 1]) / grain, Vector2(along[i], -widths[i]) / grain])
+		var core := PackedVector2Array([pts[i].lerp(left[i], 0.4), pts[i + 1].lerp(left[i + 1], 0.4),
+			pts[i + 1].lerp(right[i + 1], 0.4), pts[i].lerp(right[i], 0.4)])
+		# (draw_primitive takes a quad as it is: a pointed end or a zero-length step can't break it)
+		draw_primitive(q, PackedColorArray([Color(Ink.INK, 0.16)]), PackedVector2Array())        # the wash
+		draw_primitive(q, PackedColorArray([Color(Ink.INK, 0.95)]), uv, _brush)                   # the bristles' grit
+		draw_primitive(core, PackedColorArray([Color(Ink.INK, 0.9 * lk[i + 1])]), PackedVector2Array())   # the loaded middle
+	# the hairs: fine dry strokes along it at fixed offsets, each ending a little short of the last so the tail splinters
+	for h in TRAIL_HAIRS:
+		var line := PackedVector2Array()
+		var from := int(float(h[1]) * (n - 1))
+		for i in range(from, n):
+			var d := (pts[mini(n - 1, i + 1)] - pts[maxi(0, i - 1)]).normalized()
+			line.append(pts[i] + Vector2(-d.y, d.x) * widths[i] * float(h[0]))
+		if line.size() >= 2:
+			draw_polyline(line, Color(Ink.INK, 0.8 * lk[n - 1]), float(h[2]), true)
+
+const TRAIL_HAIRS := [[1.3, 0.35, 1.3], [0.75, 0.12, 1.0], [-0.2, 0.05, 1.2], [-0.8, 0.2, 1.0], [-1.25, 0.45, 1.5]]   # [side, start, width]
 
 
 # ---------------------------------------------------------------- a fighter

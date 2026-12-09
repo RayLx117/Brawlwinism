@@ -110,7 +110,16 @@ What's done and what's next, newest first. Details and file references for each 
       anything over the exit speed braking off at `AIR_DASH_BRAKE`. A stick's aim snaps to the 8 ways. Shift pressed up to
       2 frames before the direction (`SHIFT_GRACE`) still dashes instead of parrying (the parry's cooldown is given back;
       event `parry_cancel`). Cooldown 1.5 -> 1.0 s.
-- Next: Air 5, the air-dash look.
+- [x] Air 5: the air-dash look. Three shapes (poses.gd `DASH_CHARGE` sideways, shoulder first with the lead fist at the chin;
+      `DASH_RISE` up / up-forward, the lead arm reaching past the face; `DASH_DIVE` down / down-forward, feet first like a dive
+      kick, back knee tucked, arms up). The whole body turns to the dash (fighter_anim.gd `dash_rot`: head first going up
+      or along, feet first going down, `DASH_TILT` 0.8 of the way) taking the short way round, snaps into the shape and opens
+      out from 60% through (`DASH_OPEN`). The old one stiff plank pose and the head-first down dash are gone. A dry-brush
+      ink streak trails it (fighter_view.gd `_draw_trail`, view only): a point per frame, dark loaded middle, bristle grain
+      along it, splitting hairs at the edges, drying out from the tail over `TRAIL_LIFE` 14 frames. Drawn as quads with
+      draw_primitive (a pointed tail broke polygon triangulation). Preview: previews/air-dash.png (columns: side, up,
+      up-forward, down-forward, down).
+- Next: Air 6, the combo tools (chase dash, cancels, hit float).
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

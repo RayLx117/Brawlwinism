@@ -17,6 +17,8 @@ const FLIP_PUSH := 0.14                     # the double jump, as shares of FLIP
 const FLIP_TUCK := [0.04, 0.2]              # ...ball up...
 const FLIP_SPIN := [0.08, 0.7]              # ...turn over once...
 const FLIP_OPEN := [0.58, 0.9]              # ...and open out into the fall
+const DASH_TILT := 0.8                      # the body turns this share of the way to the dash's line
+const DASH_OPEN := 0.6                      # the dash starts opening out this far through
 const ARC_V := 700.0                        # px/s up / down that counts as fully rising / falling
 const ARC_EASE := 16.0                      # how quickly the arc's pose follows a sudden change of speed (per second)
 const DRIFT_EASE := 9.0
@@ -70,6 +72,28 @@ static func landing(f: Dictionary) -> float:
 		return 0.0
 	var u := float(f.squash) / State.LAND_SQUASH   # 1 on the impact -> 0
 	return f.land_k * u * u * (3.0 - 2.0 * u)
+
+
+## the air dash's shape: which way it goes against the way you face (forward x, down y)
+static func dash_dir(f: Dictionary) -> Vector2:
+	return Vector2(absf(f.dash_v.x), f.dash_v.y)
+
+
+static func dash_pose(f: Dictionary) -> Dictionary:
+	var d := dash_dir(f)
+	if d.y > 0.3:
+		return Poses.DASH_DIVE
+	if d.y < -0.3:
+		return Poses.DASH_RISE
+	return Poses.DASH_CHARGE
+
+
+## the whole body's turn into the dash: head first up and along (a little short of flat sideways), feet first down
+static func dash_rot(f: Dictionary) -> float:
+	var d := dash_dir(f)
+	if d.y > 0.3:
+		return -DASH_TILT * atan2(d.x, d.y)
+	return DASH_TILT * atan2(d.x, -d.y)
 
 
 ## how far through the double jump's somersault (0..1)
@@ -150,8 +174,9 @@ static func animate(f: Dictionary) -> void:
 		"dash":
 			target = Poses.DASH
 			rate = 40.0
-		"airdash":
-			target = Poses.AIRDASH
+		"airdash":   # snaps into the dash's shape, and starts to open out toward the fall as it glides out
+			var u := 1.0 - float(f.dash_t) / State.F_AIR_DASH
+			target = Poses.mix(dash_pose(f), target, 0.55 * smoothstep(DASH_OPEN, 1.0, u))
 			rate = 40.0
 		"slide":
 			target = Poses.SLIDE
@@ -233,9 +258,7 @@ static func spin(f: Dictionary) -> void:
 		var u := clampf((flip_e(f) - FLIP_SPIN[0]) / (FLIP_SPIN[1] - FLIP_SPIN[0]), 0.0, 1.0)
 		f.rot = TAU * (0.5 * u * u * (3.0 - 2.0 * u) + 0.5 * (1.0 - pow(1.0 - u, 2.4)))   # gets going quickly, settles softly
 	elif f.st == "airdash":
-		var dv: Vector2 = f.dash_v
-		var aim := atan2(dv.y, dv.x * f.facing if absf(dv.x) > 0.1 else 0.0001) + PI / 2.0
-		f.rot += (aim - f.rot) * (1.0 - exp(-40.0 * dt))
+		f.rot += wrapf(dash_rot(f) - f.rot, -PI, PI) * (1.0 - exp(-40.0 * dt))
 	else:
 		f.rot = wrapf(f.rot, -PI, PI) * exp(-14.0 * dt)
 		if absf(f.rot) < 0.002:
