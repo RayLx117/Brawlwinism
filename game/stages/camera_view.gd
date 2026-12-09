@@ -84,6 +84,8 @@ func min_zoom() -> float:
 
 
 ## after every sim frame: where each fighter is now (the camera interpolates between the last two, like the fighters' drawing)
+const DG_KEY := 9000
+
 func on_frame(sim: Dictionary) -> void:
 	for f in sim.fighters:
 		var p = null
@@ -94,6 +96,14 @@ func on_frame(sim: Dictionary) -> void:
 				lead = p + Vector2(f.vx, f.vy) * LEAD
 		_track(f.id, p)
 		_track(f.id + LEAD_KEY, lead)
+	var g: Dictionary = sim.get("dg", {})   # the Divine General: his middle, once he's down from the sky
+	var gp = null
+	var gw = null
+	if not g.is_empty() and not g.B.is_empty() and g.y > float(g.floor) - 700.0:
+		gp = g.B.centre
+		gw = (g.B.wheel as Vector2) + Vector2(0, 40)   # and his wheel (he's three times a fighter's height)
+	_track(DG_KEY, gp)
+	_track(DG_KEY + 1, gw)
 
 
 func _track(key: int, p) -> void:

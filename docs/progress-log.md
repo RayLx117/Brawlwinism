@@ -37,7 +37,17 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Stage polish 1 (Ray: "continue polishing everything... and bringing it over"): the stage name is bold italic with
       its brush underline (art direction; the old underline never rendered), via MI.title like the menus; the skyline towers
       get light ink roof lines (and on their stepped tops) and rooftop silhouettes: water tanks on legs, antenna masts.
-- Next: the Divine General (Ray: port him and genuinely improve him; "whatever you think improves him").
+- [x] **The Divine General** in Godot (game/companions/general/; the card is playable now): the whole prototype boss
+      (entrance drop onto his owner, the owner sits out, the walk-and-pick AI, cleave / backhand / heaven / quake + sweep /
+      leap / pierce with its crown of thorns, skewer and slam, the 60% intake capped at 20, regen, the speed-up, ragdoll at
+      500%, wins and falls) in the deterministic sim, plus three upgrades: **Break** (three parries in a row: down on a
+      knee, no armour, launchable), **Ascension** (at 250%: a roar that throws you back, the wheel burns) and the **Wheel of
+      Judgement** (the burning wheel thrown as a boomerang; parry it back). Drawn from the prototype's art (his SVG parts with
+      curves, the gold wheel, scarf, zones, goo border with the red rising, regen shimmer), sounds from the recordings, the
+      camera keeps him and his wheel in view, his portrait flies into his owner's HUD slot. test_general (18 checks,
+      rollback replay with him in play). His draw was 26 ms a frame at first; the wheel's and parts' shapes are now kept
+      (cache), about 6 ms. tests/capture.gd `dg=1` brings him.
+- Next: more polish and porting (Ray: "continue polishing everything and bringing it over").
 
 ## 2026-12-09: fist attack overhaul (Ray's brief)
 

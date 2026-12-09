@@ -172,6 +172,20 @@ Redrawn in v52 from Ray's second reference sketch (a horned, faceless god with a
 
 Part detail is drawn with `strokes` in `DG_SRC`: tapered brush marks as `[[points], width]`. Joins that should read as one body, not separate pieces, use an open `ink` path (no outline across the join), `root` (no shading across a part's root) and `coreSkip` (no dark edge stroke in a box). The arms use these: no line over the shoulder caps or armpits, and the torso is open where the far (blade) arm joins.
 
+**In Godot (2026-12-09):** ported to `game/companions/general/` (general.gd the sim, attacks.gd his numbers and poses,
+rig.gd his skeleton and hurt shapes, shapes.gd his parts from `DG_SRC`, general_view.gd the drawing). Everything above and
+below carries over (no prototype banner column: he drops straight in). Three upgrades, Claude's answer to Ray's "genuinely
+improve him":
+- **Break** (the skill route through him): every parried attack cracks his wheel (a dark break across the rim, gold chips
+  flung off). Three parries in a row, with no hit on you in between (`BREAK_AT`), and he's **broken**: down on one knee, the
+  blade planted, the wheel slumped over his hung head, for 2.5 s (`BROKEN`). Broken he has no armour (full damage, no 60%,
+  no cap), doesn't regenerate, and kill blows ragdoll him at any damage. Then he gets up and the cracks are gone.
+- **Ascension:** the first time he reaches 250% (`ASCEND`) he roars: an ink and red ring opens out, anyone within 330 px is
+  thrown back (no damage), and his wheel catches fire (red and ink tongues licking up off it) for the rest of the round.
+- **Wheel of Judgement** (ascended only): from 160-520 px away he tears the burning wheel off his crown and hurls it along
+  your height; it flies out spinning, slows at the far end and swings back to him (a boomerang, live both ways). Jump it or
+  parry it: a parry knocks it straight back to him (and cracks it, toward a Break).
+
 **Flow:**
 1. At round start a red column follows his owner for 0.6 s. Then he drops out of the sky onto them, with shockwaves and a "Divine General" banner, and launches them off the map.
 2. The owner sits out. The other fighter has to beat him 1v1.

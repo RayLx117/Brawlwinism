@@ -115,6 +115,9 @@ stages/
 fx/
   fx_view.gd                 hit effects from sim events: swing swoosh, ink impact star and spikes, drops, telegraph, parry
   debris_view.gd             stage debris (shared): chips and dust in the hit surface's paint, from Stage.debris events
+companions/general/          the Divine General (companion card): general.gd the boss in the sim (AI, attacks, Break,
+                             Ascension, Wheel of Judgement), attacks.gd his numbers and poses, rig.gd his bones and hurt
+                             shapes, shapes.gd his parts; general_view.gd draws him (and his HUD bust)
 cards/                       one small data file per card (sword, no_scope, divine_general) + art/
   cards.gd / mods.gd         the card list; weapon copies, modifier rolls and their stats
   effects.gd                 modifier effects in the sim (stats and hooks); effects_view.gd draws them

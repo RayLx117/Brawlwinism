@@ -232,6 +232,12 @@ func _impact(e: Dictionary) -> void:
 	var launch: Vector2 = e.launch
 	if launch.length() > 30.0:
 		dir = (dir * 0.5 + launch.normalized()).normalized()   # along where it sends them
+	burst(p, dir, w)
+
+
+## an ink impact at p along dir, weight w (0 light .. 3 kill): the star, spikes, drops and a camera kick (also the Divine
+## General's hits, companions/general/general_view.gd)
+func burst(p: Vector2, dir: Vector2, w: int) -> void:
 	var spikes := []
 	for i in SPIKES[w]:
 		var back: bool = i >= SPIKES[w] - 1 - w / 2   # a couple thrown back the other way, shorter
@@ -263,6 +269,19 @@ func _spray(p: Vector2, a: float, spread: float, n: int, vmin: float, vmax: floa
 		var v := Vector2.from_angle(a + _rng.randf_range(-spread, spread)) * _rng.randf_range(vmin, vmax)
 		_drops.append({ "p": p + Vector2(_rng.randf_range(-8.0, 8.0), 0.0), "v": v, "r": _rng.randf_range(0.9, rmax), "t": 0.0,
 			"floor": floor_y, "splat": -1.0 })
+
+
+## _spray in a colour: share = how many of the drops take it (the rest ink)
+func spray_col(p: Vector2, a: float, spread: float, n: int, vmin: float, vmax: float, rmax: float, col: Color, share := 1.0) -> void:
+	_spray(p, a, spread, n, vmin, vmax, rmax)
+	if col != Ink.INK:
+		for i in range(maxi(0, _drops.size() - n), _drops.size()):
+			if _rng.randf() < share:
+				_drops[i].c = col
+
+
+func ko(e: Dictionary) -> void:
+	_ko(e)
 
 
 ## a knock-out: a heavy spray of ink thrown in from the edge of the view they left by, redder the more damage they had,

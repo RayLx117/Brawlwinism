@@ -24,6 +24,7 @@ const SKULL_RED := Color8(170, 26, 20)
 
 var sim: Dictionary
 var fighter_view: Node2D
+var general_view: Node2D   # the Divine General takes his owner's slot while he fights (companions/general/)
 var font: Font
 var _p := {}               # fighter id -> { node, mask, bust, top, ring, last, pop, death, fade, burst, ... }
 var _drops := []           # red ink thrown off a portrait by a knock-out: [pos, vel, r, life, t]
@@ -44,12 +45,18 @@ func _process(delta: float) -> void:
 		var i: int = f.id
 		var x := GW * 0.5 + (i - (n - 1) * 0.5) * GAP
 		p.face = 1.0 if x < GW * 0.5 or (n == 1) else -1.0
-		var d: float = f.damage
+		var gen := _general_for(f.id)
+		var d: float = gen.damage if not gen.is_empty() else float(f.damage)
+		if gen.is_empty() != (not p.get("gen", false)):   # he's arrived (or fallen): the slot changes hands
+			p.gen = not gen.is_empty()
+			p.last = d
+			p.swap = 0.0
+		p.swap = p.get("swap", 1.0) + delta
 		if d > p.last + 0.01:
 			p.pop = POP   # took a hit: the portrait jolts and the number swells
 		p.last = d
 		p.pop = maxf(0.0, p.pop - delta)
-		var dead: bool = f.st == "dead"
+		var dead: bool = f.st == "dead" and gen.is_empty()
 		if dead and not p.dead:   # knocked out: the skull slams on
 			p.death = 0.0
 			p.burst = false
@@ -64,7 +71,11 @@ func _process(delta: float) -> void:
 		var u: float = p.pop / POP
 		var sh: float = 6.0 * u * u
 		var node: Node2D = p.node
-		node.position = Vector2(x, Y) + Vector2(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)) * sh
+		var fly := 0.0   # his portrait flies in from the outside edge, accelerating into the slot
+		if p.get("gen", false) and p.swap < 0.22:
+			var e: float = p.swap / 0.22
+			fly = (1.0 if x > GW * 0.5 else -1.0) * 560.0 * (1.0 - e * e)
+		node.position = Vector2(x + fly, Y) + Vector2(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)) * sh
 		if p.death >= DEATH.slam and not p.burst:
 			p.burst = true
 			for j in DEATH.drops:
@@ -109,6 +120,14 @@ func _portrait(id: int) -> Dictionary:
 	return p
 
 
+## the Divine General, if he's fighting for fighter id (else {})
+func _general_for(id: int) -> Dictionary:
+	var g: Dictionary = sim.get("dg", {})
+	if g.is_empty() or int(g.owner) != id or (g.st == "atk" and g.atk.k == "drop" and not g.atk.struck):
+		return {}   # (not until he's landed)
+	return g
+
+
 func _fighter(id: int) -> Dictionary:
 	for f in sim.fighters:
 		if f.id == id:
@@ -124,6 +143,9 @@ static func dmg_share(f: Dictionary) -> float:
 func _draw_disc(ci: CanvasItem, id: int) -> void:
 	var pts := _circle(R + 0.5, 48)
 	ci.draw_colored_polygon(pts, Ink.PAPER)
+	if not _general_for(id).is_empty():
+		ci.draw_colored_polygon(pts, Color8(200, 152, 46, 76))
+		return
 	ci.draw_colored_polygon(pts, Color(Ink.PLAYER[id % Ink.PLAYER.size()], 0.3))
 
 
@@ -132,6 +154,11 @@ func _draw_disc(ci: CanvasItem, id: int) -> void:
 func _draw_bust(ci: CanvasItem, id: int, p: Dictionary) -> void:
 	var f := _fighter(id)
 	if f.is_empty() or fighter_view._stain.is_empty():
+		return
+	var gen := _general_for(id)
+	if not gen.is_empty() and general_view != null:
+		general_view.draw_bust(ci, Vector2(0, -2), 0.5, _clock, p.face, clampf(float(gen.damage) / 500.0, 0.0, 1.0))
+		ci.draw_arc(Vector2.ZERO, R, 0.0, TAU, 64, Color(Ink.INK, 0.13), 9.0, true)
 		return
 	var t: float = _clock + float(p.seed)
 	var face: float = p.face
@@ -202,6 +229,10 @@ func _draw_top(ci: CanvasItem, id: int, p: Dictionary) -> void:
 		Ink.fill_stroke(ci, g[0], Color(Ink.INK, g[1]))
 	var u: float = p.pop / POP
 	var d01 := dmg_share(f)
+	var gen := _general_for(id)
+	if not gen.is_empty():   # his damage (out of 500)
+		f = { "damage": gen.damage }
+		d01 = clampf(float(gen.damage) / 500.0, 0.0, 1.0)
 	if not p.dead:   # the number sits over the bottom of the portrait, cut out of it with a paper halo
 		var big := 30.0 * (1.0 + 0.35 * u * u)
 		if d01 >= 1.0:

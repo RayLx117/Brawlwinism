@@ -96,6 +96,38 @@ func on_frame(sim: Dictionary) -> void:
 			"airdash":
 				play("cloth", Vector2(e.x, e.y), -11.0, 0.95)
 				play("swing", Vector2(e.x, e.y), -17.0, 1.3)
+			"dg_attack":   # the Divine General (companions/general/): a heavy cloth swirl as he winds up
+				play("cloth", Vector2(e.x, e.y - 200.0), -6.0, 0.7)
+			"dg_step":
+				play("step", Vector2(e.x, e.y), -6.0, 0.6)
+				play("land", Vector2(e.x, e.y), -16.0, 0.6)
+			"dg_slam", "dg_entrance":
+				play("thud", Vector2(e.x, e.y), 0.0 if e.type == "dg_entrance" else -2.0, 0.55)
+				play("land", Vector2(e.x, e.y), -4.0, 0.6)
+			"dg_hit":
+				play("hit_heavy", Vector2(e.x, e.y), -1.0, 0.75)
+				play("slash", Vector2(e.x, e.y), -4.0, 0.8)
+			"dg_lock":
+				play("parry", Vector2(e.x, e.y), -14.0, 1.6)
+			"dg_boom", "dg_throw":
+				play("swing", Vector2(e.x, e.y), -3.0, 0.65)
+			"dg_catch":
+				play("parry", Vector2(e.x, e.y), -10.0, 0.8)
+			"dg_crown", "dg_bounce":
+				play("thud", Vector2(e.x, e.y), -3.0, 0.7)
+			"dg_crack":
+				play("parry", Vector2(e.x, e.y), -2.0, 0.7)
+			"dg_break":
+				play("parry", Vector2(e.x, e.y), 0.0, 0.55)
+				play("hit_heavy", Vector2(e.x, e.y), -2.0, 0.6)
+			"dg_roar", "dg_ascend":
+				play("thud", Vector2(e.x, e.y), 0.0, 0.45)
+				play("cloth", Vector2(e.x, e.y), -4.0, 0.55)
+			"dg_regen":
+				play("cloth", Vector2(e.x, e.y), -14.0, 1.4)
+			"dg_falls":
+				play("hit_heavy", Vector2(e.x, e.y), 0.0, 0.55)
+				play("thud", Vector2(e.x, e.y), -2.0, 0.5)
 			"ko":
 				var at: Vector2 = e.get("at", Vector2(e.x, e.y))
 				play("hit_heavy", at, 0.0, 0.7)

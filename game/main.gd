@@ -25,6 +25,7 @@ const FxView = preload("res://fx/fx_view.gd")
 const EffectsView = preload("res://cards/effects_view.gd")
 const NoScopeView = preload("res://cards/no_scope_view.gd")
 const AudioView = preload("res://audio/audio_view.gd")
+const GeneralView = preload("res://companions/general/general_view.gd")
 
 const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch the game slows rather than jumping)
 
@@ -37,6 +38,7 @@ var world: Node2D
 var stage_view: Node2D
 var fighter_view: Node2D
 var fx_view: Node2D
+var general_view: Node2D
 var effects_view: Node2D
 var no_scope_view: Node2D
 var no_card_cd := false   # practice switch: your card cooldowns off
@@ -75,6 +77,10 @@ func _ready() -> void:
 	stage_view = StageView.new()
 	stage_view.map_id = sim.map_id
 	world.add_child(stage_view)
+	general_view = GeneralView.new()   # the Divine General: behind the fighters (companions/general/)
+	general_view.sim = sim
+	general_view.camera = camera
+	world.add_child(general_view)
 	fighter_view = FighterView.new()
 	fighter_view.sim = sim
 	world.add_child(fighter_view)
@@ -83,6 +89,7 @@ func _ready() -> void:
 	fx_view.map = Stage.get_map(sim.map_id)
 	fx_view.camera = camera
 	world.add_child(fx_view)
+	general_view.fx = fx_view
 	effects_view = EffectsView.new()
 	effects_view.sim = sim
 	world.add_child(effects_view)
@@ -109,6 +116,7 @@ func _ready() -> void:
 	var portraits := PortraitView.new()
 	portraits.sim = sim
 	portraits.fighter_view = fighter_view
+	portraits.general_view = general_view
 	hud.add_child(portraits)
 	var menus := CanvasLayer.new()   # over the HUD
 	menus.layer = 20
@@ -183,6 +191,7 @@ func _process(delta: float) -> void:
 	for i in steps:
 		_frame()
 	fighter_view.alpha = 1.0 if lockstep else clampf(acc / T.DT, 0.0, 1.0)
+	general_view.alpha = fighter_view.alpha
 	_look(camera.update(delta, fighter_view.alpha))
 
 
@@ -199,6 +208,7 @@ func _frame() -> void:
 	camera.on_frame(sim)
 	fighter_view.on_events(sim.events)
 	fx_view.on_frame(sim.events)
+	general_view.on_frame(sim.events)
 	effects_view.on_frame(sim.events)
 	no_scope_view.on_frame(sim.events)
 	practice_view.on_frame(sim.events)

@@ -88,7 +88,7 @@ const KNEEL := { "tl": 0.85, "hd": 0.25, "fa1": -0.75, "fa2": -0.25, "ba1": -0.3
 const ROAR := { "tl": -0.22, "hd": -0.55, "fa1": -1.2, "fa2": -0.9, "ba1": 1.2, "ba2": 0.9, "hip": 62.0, "ffx": 28.0, "bfx": -28.0, "flare": 1.25 }
 const RAG := { "tl": -0.3, "hd": -0.3, "fa1": 1.3, "fa2": -0.4, "ba1": 2.0, "ba2": -0.3, "hip": 58.0, "ffx": 26.0, "ffy": 6.0, "bfx": -8.0, "bfy": 10.0, "flare": 0.4 }
 ## NEW, broken: down on one knee, the blade planted, head hung, the sword arm propping him up
-const BROKE := { "tl": 0.7, "hd": 0.55, "fa1": -0.35, "fa2": -0.1, "ba1": 0.4, "ba2": -0.9, "hip": 34.0, "ffx": 30.0, "ffy": 0.0, "bfx": -34.0, "bfy": 0.0, "flare": 0.05 }
+const BROKE := { "tl": 0.32, "hd": 0.5, "fa1": 0.1, "fa2": -0.05, "ba1": 0.55, "ba2": -1.1, "hip": 36.0, "ffx": 34.0, "ffy": 0.0, "bfx": -44.0, "bfy": 0.0, "flare": 0.05 }
 
 
 ## the quake's charge, k 0..1 as the zone fills: the front knee lifting higher and higher, standing tall, leaning back
