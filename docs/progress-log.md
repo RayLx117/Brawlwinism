@@ -21,7 +21,11 @@ What's done and what's next, newest first. Details and file references for each 
       body part's liquid and lets go, or (30%) a bead slips off the head's crest and falls behind; moving fast, ink flings
       off the side the slosh drags toward. Drops fall as teardrops and splat into motes on whatever floor they reach
       (Stage.landing); red ones more often the more damage. View only, its own randomness.
-- Next: sounds (only swings, hits, thuds and the parry so far).
+- [x] Sounds (audio/audio_view.gd; Kenney CC0 recordings, CREDITS.md): footsteps on concrete as each foot comes down in the
+      walk / run (from the gait phase, louder and lower the faster), landings (a soft thud and a step, scaled by how hard),
+      a cloth rustle on jumps, double jumps, wall jumps, dashes and slides (plus a light whoosh on the air dodge), sword hits
+      cut with a knife slice over the punch, a knock-out a deep heavy hit and a thud.
+- Next: HUD and round flow (the KO splash), then stage polish and the pause menu.
 
 ## 2026-12-09: fist attack overhaul (Ray's brief)
 

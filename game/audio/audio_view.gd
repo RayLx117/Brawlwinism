@@ -4,6 +4,10 @@ extends Node2D
 ##   swing    a whoosh just before the strike: deeper and louder the heavier the move
 ##   hit      a punch for light and medium hits, a heavy punch for heavy ones; kill blows add a body thud under it
 ##   parried  a sharp metal cling
+##   sword    a blade's hit cuts (a knife slice) over the punch
+##   steps    a footstep on concrete each time a foot comes down in the walk or run (from the gait, not an event)
+##   land     a soft thud and a step, louder the harder the landing; jumps, dashes and slides a cloth rustle (and a light
+##            whoosh for the air dodge); a knock-out a deep heavy hit and a thud
 ## (Online, a rolled-back frame replays its events: play each event only once, keyed by frame, when rollback lands.)
 
 const Moves = preload("res://weapons/fists/moves.gd")
@@ -15,6 +19,10 @@ const SOUNDS := {
 	"hit_heavy": ["hit_heavy_1", "hit_heavy_2", "hit_heavy_3", "hit_heavy_4", "hit_heavy_5"],
 	"thud": ["thud_1", "thud_2", "thud_3"],
 	"parry": ["parry_1", "parry_2", "parry_3"],
+	"step": ["step_1", "step_2", "step_3", "step_4", "step_5"],
+	"land": ["land_1", "land_2", "land_3", "land_4", "land_5"],
+	"cloth": ["cloth_1", "cloth_2", "cloth_3", "cloth_4"],
+	"slash": ["slash_1", "slash_2", "slash_3"],
 }
 # per weight (light, medium, heavy, kill): [volume dB, pitch]
 const SWING := [[-11.0, 0.95], [-8.0, 0.85], [-5.0, 0.74], [-3.0, 0.68]]
@@ -25,6 +33,7 @@ var _voices := []
 var _next := 0
 var _rng := RandomNumberGenerator.new()
 var _last := {}   # sound group -> its last pick (never the same one twice running)
+var _run := {}    # fighter id -> its gait phase last frame (a footstep as it crosses a foot-down point)
 
 
 func _ready() -> void:
@@ -62,6 +71,8 @@ func on_frame(sim: Dictionary) -> void:
 				play(h[0], p, h[1], h[2])
 				if e.kill:
 					play("thud", p, -3.0, 0.8)
+				if Moves.MOVES[e.move].get("grip", false) or String(e.move).begins_with("sword"):
+					play("slash", p, -4.0 if not e.kill else -1.0, 1.0)
 			"parried":
 				play("parry", Vector2(e.x, e.y), -4.0, 1.25)
 			"planted":   # the sword driven into the floor
@@ -69,6 +80,43 @@ func on_frame(sim: Dictionary) -> void:
 				play("parry", e.at, -12.0, 0.7)
 			"unplanted":
 				play("swing", e.at, -12.0, 1.1)
+			"land":
+				var k := clampf(float(e.get("v", 300.0)) / 1100.0, 0.0, 1.0)
+				var at := Vector2(e.x, e.y)
+				play("land", at, lerpf(-16.0, -6.0, k), lerpf(1.15, 0.9, k))
+				play("step", at, lerpf(-14.0, -8.0, k), 0.9)
+			"jump", "walljump":
+				play("cloth", Vector2(e.x, e.y), -14.0, 1.2)
+				play("step", Vector2(e.x, e.y), -15.0, 1.05)
+			"djump":
+				play("cloth", Vector2(e.x, e.y), -12.0, 1.0)
+			"dash", "slide":
+				play("cloth", Vector2(e.x, e.y), -12.0, 1.1)
+				play("step", Vector2(e.x, e.y), -13.0, 1.1)
+			"airdash":
+				play("cloth", Vector2(e.x, e.y), -11.0, 0.95)
+				play("swing", Vector2(e.x, e.y), -17.0, 1.3)
+			"ko":
+				var at: Vector2 = e.get("at", Vector2(e.x, e.y))
+				play("hit_heavy", at, 0.0, 0.7)
+				play("thud", at, -2.0, 0.65)
+	_steps(sim)
+
+
+## a footstep each time a foot comes down in the walk or run: the gait phase crossing 0 or half a turn, on the floor, moving
+func _steps(sim: Dictionary) -> void:
+	for f in sim.fighters:
+		var r: float = f.get("run", 0.0)
+		var was: float = _run.get(f.id, r)
+		_run[f.id] = r
+		if not f.ground or f.st != "free" or absf(f.vx) < 40.0:
+			continue
+		var d := wrapf(r - was, -PI, PI)
+		if absf(d) < 0.0001 or absf(d) > 1.5:
+			continue
+		if floori(was / PI) != floori((was + d) / PI):   # a foot came down
+			var sp := clampf(absf(f.vx) / 500.0, 0.0, 1.0)
+			play("step", Vector2(f.x, f.y), lerpf(-20.0, -12.0, sp), lerpf(1.1, 0.95, sp))
 
 
 func play(group: String, at: Vector2, db: float, pitch: float) -> void:
