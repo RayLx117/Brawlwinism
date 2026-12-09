@@ -13,6 +13,7 @@ const FighterView = preload("res://characters/fighter/fighter_view.gd")
 const HudView = preload("res://ui/hud_view.gd")
 const CameraView = preload("res://stages/camera_view.gd")
 const OffscreenView = preload("res://ui/offscreen_view.gd")
+const PortraitView = preload("res://ui/portrait_view.gd")
 const Stage = preload("res://stages/stage.gd")
 const FxView = preload("res://fx/fx_view.gd")
 const AudioView = preload("res://audio/audio_view.gd")
@@ -75,6 +76,10 @@ func _ready() -> void:
 	offscreen.fighter_view = fighter_view
 	offscreen.map = Stage.get_map(sim.map_id)
 	hud.add_child(offscreen)
+	var portraits := PortraitView.new()
+	portraits.sim = sim
+	portraits.fighter_view = fighter_view
+	hud.add_child(portraits)
 
 
 func _process(delta: float) -> void:
