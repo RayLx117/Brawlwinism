@@ -150,6 +150,8 @@ static func air_control(f: Dictionary, dir: int, can_turn: bool) -> void:
 
 static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 	var impact: float = f.vy
+	f.land_k = clampf((impact - State.LAND_SOFT) / (State.LAND_HARD - State.LAND_SOFT), 0.15, 1.0)
+	f.squash = State.LAND_SQUASH
 	f.y = floor_y
 	f.vy = 0.0
 	f.ground = true
@@ -168,8 +170,6 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 			f.dash_t = mini(f.dash_t, State.F_DASH)
 		"hitstun":
 			f.stun = maxi(f.stun, 7)   # knocked down onto the floor: a beat before they can act
-		"free":
-			f.squash = State.LAND_SQUASH
 	State.event(sim, "land", f, { "v": impact })
 
 

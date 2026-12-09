@@ -9,6 +9,7 @@ const Move = preload("res://characters/fighter/move.gd")
 const State = preload("res://characters/fighter/state.gd")
 
 const WRAP := ["fa1", "ba1", "fl1", "bl1"]   # joints that can swing all the way round
+const LEGS := ["fl1", "fl2", "bl1", "bl2", "ff", "bf", "ly"]
 const GAIT_EASE := 12.0                     # how quickly the walk opens into the run (per second)
 const TURN_HOLD := 6                        # frames the turn-round skid shows (the turn itself is instant)
 const TAKEOFF := 7                          # frames the jump's push-off shows (looks only: the jump leaves at once)
@@ -26,6 +27,7 @@ static func base_pose(f: Dictionary) -> Dictionary:
 	if f.ground:
 		var c: float = f.crouch_k
 		var k := minf(1.0, absf(f.vx) / lerpf(90.0, T.CROUCH_SPEED * 0.6, c))
+		c = maxf(c, landing(f))   # the knees soaking up a landing (the gait's feet stay planted through it)
 		var target := Poses.idle(secs, c)
 		if braking(f):
 			var along := signf(f.vx * f.facing) if f.turn_t == 0 else -1.0
@@ -60,6 +62,14 @@ static func gait_step(f: Dictionary) -> void:
 		return
 	var stride := Poses.gait_stride(sp, f.gait_s, f.crouch_k, boost(f)) * Rig.S
 	f.run = fposmod(f.run + TAU * f.vx * f.facing * T.DT / stride, TAU)
+
+
+## how deep the landing's knee bend is now: all at once on the impact, then easing back up
+static func landing(f: Dictionary) -> float:
+	if f.squash <= 0:
+		return 0.0
+	var u := float(f.squash) / State.LAND_SQUASH   # 1 on the impact -> 0
+	return f.land_k * u * u * (3.0 - 2.0 * u)
 
 
 ## how far through the double jump's somersault (0..1)
@@ -124,6 +134,7 @@ static func animate(f: Dictionary) -> void:
 				rate = 34.0   # the push-off snaps out of the stance
 			if f.fastfall and not f.ground:
 				target = Poses.FASTFALL
+				rate = 40.0
 			if f.wall_slide:   # the faster the slide, the more the trailing foot digs in and the head ducks
 				var k := minf(1.0, f.vy / 600.0)
 				target = Poses.WALLSLIDE.duplicate()
@@ -135,7 +146,7 @@ static func animate(f: Dictionary) -> void:
 				target = Poses.mix(target, Poses.TUCK, smoothstep(FLIP_TUCK[0], FLIP_TUCK[1], e) * (1.0 - smoothstep(FLIP_OPEN[0], FLIP_OPEN[1], e)))
 				rate = 34.0
 			if f.squash > 0 and f.ground:
-				target = Poses.mix(target, Poses.idle(secs, 0.8), float(f.squash) / State.LAND_SQUASH)
+				rate = 48.0   # the impact lands on the first frame
 		"dash":
 			target = Poses.DASH
 			rate = 40.0
@@ -177,6 +188,8 @@ static func animate(f: Dictionary) -> void:
 			var d: float = f.pose[key] - target[key]
 			if key in WRAP:
 				d = wrapf(d, -PI, PI)   # swing back the short way round after an over-the-top swing
+			if key in LEGS and f.ground and f.squash == State.LAND_SQUASH:
+				d = 0.0   # just landed: the feet are on the floor now and take the landing at once; the body eases in
 			f.off[key] = d
 	var k := exp(-rate * dt)
 	for key in Rig.KEYS:

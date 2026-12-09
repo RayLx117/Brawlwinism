@@ -95,7 +95,13 @@ What's done and what's next, newest first. Details and file references for each 
       kick down off the air, it balls up tight (poses.gd `TUCK`, tighter) and turns over once forward (quick to start, soft to
       settle), then opens out into the fall. The short hop drops the push-off pose the moment the rise is cut.
       Preview: previews/air-double-jump.png.
-- Next: Air 3, fast fall and landing.
+- [x] Air 3: fast fall and landing. The fast fall snaps into its stamp pose (blend rate 40). Landings soak up the impact by
+      how hard you came down (state.gd `LAND_SOFT` 250 .. `LAND_HARD` 1400 px/s -> `land_k`): all at once on the contact frame,
+      easing back up over 10 frames (`LAND_SQUASH`); out of a fast fall right down into a crouch, a short hop barely bends. It
+      goes through the stance / gait crouch, so a running landing keeps its feet planted. On landing the legs plant at once
+      (their blend offset is dropped) while the body eases in. Looks only: you can act on the first frame.
+      Preview: previews/air-landings.png (rows: fast fall, full jump, short hop, running jump).
+- Next: Air 4, the air-dash feel.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
