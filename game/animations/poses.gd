@@ -304,17 +304,14 @@ static func air(arc: float, drift: float, take: float) -> Dictionary:
 
 ## the double jump's somersault: balled up tight, knees hauled to the chest, arms wrapped over them, chin tucked
 static var TUCK := make({ "tl": 0.6, "hd": 0.35, "fa1": -1.55, "fa2": -1.95, "ba1": -1.2, "ba2": -2.05, "fl1": -2.25, "fl2": 2.5, "bl1": -1.9, "bl2": 2.45, "ff": 0.5, "bf": 0.5 })
-## the air dash (Air 5): the whole body turns to the dash (fighter_anim.gd dash_rot) and takes one of three shapes
-## charge: sideways, shoulder first: the lead fist tucked at the chin, the back arm swept back, the legs trailing, toes pointed
-static var DASH_CHARGE := make({ "tl": 0.25, "hd": -0.35, "fa1": -2.0, "fa2": -2.2, "ba1": 0.55, "ba2": -0.25,
-	"fl1": 0.0, "fl2": 0.35, "ff": 1.2, "bl1": 0.4, "bl2": 0.85, "bf": 1.2, "ch": 0.1 })
-## rise: up / up and forward: the lead arm reaching overhead, the body long behind it, legs trailing
-static var DASH_RISE := make({ "tl": 0.08, "hd": -0.3, "fa1": -2.4, "fa2": -0.12, "fa3": -0.2, "ba1": 0.3, "ba2": -0.25,
-	"fl1": -0.15, "fl2": 0.4, "ff": 1.1, "bl1": 0.3, "bl2": 0.7, "bf": 1.2 })
-## dive: down / down and forward, feet first like a dive kick: the lead leg driven out straight, the back knee tucked up, the
-## arms thrown up and back
-static var DASH_DIVE := make({ "tl": 0.25, "hd": 0.35, "fa1": -2.2, "fa2": -1.0, "ba1": -2.7, "ba2": -0.7,
-	"fl1": -0.25, "fl2": 0.08, "ff": 0.2, "bl1": -1.3, "bl2": 2.1, "bf": 0.6 })
+## the air dodge (Dodge 2): an ink roll, one forward somersault while it dodges (fighter_anim.gd). It snaps from the air pose
+## into TUCK, squeezes into ROLL_TIGHT through the fastest part of the turn, and flings open into ROLL_OPEN as it comes round.
+## tight: smaller still, knees crushed to the chest, both arms clamped round the shins, chin buried
+static var ROLL_TIGHT := over(TUCK, { "tl": 0.75, "hd": 0.5, "fl1": -2.45, "bl1": -2.1, "fa1": -1.75, "fa2": -2.2, "ba1": -1.45,
+	"ba2": -2.25 })
+## open: thrown wide out of the roll: lead arm flung up and out, back arm swept down behind, legs opening, chest up
+static var ROLL_OPEN := make({ "tl": -0.15, "hd": -0.1, "fa1": -2.3, "fa2": -0.5, "ba1": 0.9, "ba2": -0.4, "fl1": -0.9, "fl2": 0.6,
+	"bl1": 0.5, "bl2": 0.9, "ff": 0.6, "bf": 0.7 })
 ## ground dash: thrown forward low, arms swept back
 static var DASH := make({ "tl": 0.85, "hd": -0.55, "fa1": 1.0, "fa2": -0.05, "ba1": 1.15, "ba2": -0.05, "fl1": -0.9, "fl2": 1.5, "bl1": 0.75, "bl2": 0.9, "ff": 0.3, "bf": 0.6 })
 ## slide: leaning back, lead leg shot out flat along the floor, back leg tucked, trailing hand down

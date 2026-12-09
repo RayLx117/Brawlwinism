@@ -127,7 +127,13 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Dodge 1: the air dodge can't be hit for the whole of it (hitboxes/combat.gd `can_be_hit`); attacking or jumping out of
       it ends it. With hitboxes shown (H), its hurtboxes are greyed out. tests/test_air.gd: a jab passes through the air
       dodge, lands in the air without it, and lands on a ground dash.
-- Next: Dodge 2, the spin (replaces the Air 5 shapes), then Air 6, the combo tools (chase dash, cancels, hit float).
+- [x] Dodge 2 look: Ray turned down the flat 2D spin ("no spinning 2d things, it should have its own frames"); from four
+  mocks (roll, smear, ghosts, burst) Ray picked the Ink Roll with Ink Ghost after-images.
+- [x] Dodge 2.1, the roll frames (animations/fighter_anim.gd `ROLL_*`, poses.gd `ROLL_TIGHT` / `ROLL_OPEN`): snaps into a
+  ball, squeezes tight through one forward somersault (paced like the dodge's speed), flings open as it comes round. The Air 5
+  shapes (DASH_CHARGE / RISE / DIVE) and the turn to the dash line are gone.
+- Next: Dodge 2.2, the ink wheel (a dry-brush crescent chasing the turn, speed hairs; replaces the dash streak), 2.3 the two
+  ink ghosts, 2.4 all 8 directions + GIF; then Air 6, the combo tools (chase dash, cancels, hit float).
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
