@@ -199,7 +199,7 @@ func _draw_top(ci: CanvasItem, id: int, p: Dictionary) -> void:
 	if f.is_empty():
 		return
 	for g in p.ring:
-		_strip(ci, g[0], Color(Ink.INK, g[1]))
+		Ink.fill_stroke(ci, g[0], Color(Ink.INK, g[1]))
 	var u: float = p.pop / POP
 	var d01 := dmg_share(f)
 	if not p.dead:   # the number sits over the bottom of the portrait, cut out of it with a paper halo
@@ -312,25 +312,6 @@ static func _ring(seed: int) -> Array:
 		var c := Vector2(cos(a), sin(a)) * rad
 		out.append([_circle(0.7 + rr.randf() * 0.9, 8, c), 0.85])
 	return out
-
-
-## a brush stroke (its left edge, then its right edge back) filled as a strip of quads, edges antialiased: safe for a stroke
-## that laps over itself, which a polygon fill would fill solid
-static func _strip(ci: CanvasItem, poly: PackedVector2Array, col: Color) -> void:
-	var m := poly.size() / 2
-	if m < 2:
-		return
-	var idx := PackedInt32Array()
-	for i in m - 1:
-		var r0 := 2 * m - 1 - i
-		idx.append_array([i, i + 1, r0 - 1, i, r0 - 1, r0])
-	var cols := PackedColorArray()
-	cols.resize(poly.size())
-	cols.fill(col)
-	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, poly, cols)
-	var edge := poly.duplicate()
-	edge.append(poly[0])
-	ci.draw_polyline(edge, col, 0.9, true)
 
 
 static func _circle(r: float, n: int, c := Vector2.ZERO) -> PackedVector2Array:

@@ -14,6 +14,8 @@ const HudView = preload("res://ui/hud_view.gd")
 const CameraView = preload("res://stages/camera_view.gd")
 const OffscreenView = preload("res://ui/offscreen_view.gd")
 const PortraitView = preload("res://ui/portrait_view.gd")
+const PauseView = preload("res://ui/pause_view.gd")
+const PracticeView = preload("res://ui/practice_view.gd")
 const Stage = preload("res://stages/stage.gd")
 const FxView = preload("res://fx/fx_view.gd")
 const AudioView = preload("res://audio/audio_view.gd")
@@ -29,6 +31,8 @@ var stage_view: Node2D
 var fighter_view: Node2D
 var fx_view: Node2D
 var audio_view: Node2D
+var practice_view: Node2D
+var pause_view: Node2D
 var hud: CanvasLayer          # fixed on the screen, over the world
 var camera: RefCounted        # the dynamic camera (stages/camera_view.gd): moves the world, never the sim
 var acc := 0.0
@@ -62,6 +66,9 @@ func _ready() -> void:
 	fx_view.map = Stage.get_map(sim.map_id)
 	fx_view.camera = camera
 	world.add_child(fx_view)
+	practice_view = PracticeView.new()
+	practice_view.sim = sim
+	world.add_child(practice_view)
 	audio_view = AudioView.new()
 	world.add_child(audio_view)
 	hud = CanvasLayer.new()
@@ -80,14 +87,20 @@ func _ready() -> void:
 	portraits.sim = sim
 	portraits.fighter_view = fighter_view
 	hud.add_child(portraits)
+	var menus := CanvasLayer.new()   # over the HUD
+	menus.layer = 20
+	add_child(menus)
+	pause_view = PauseView.new()
+	pause_view.host = self
+	menus.add_child(pause_view)
 
 
 func _process(delta: float) -> void:
 	var ui: Dictionary = controls.take_ui()
 	if ui.has("boxes"):
-		fighter_view.show_boxes = not fighter_view.show_boxes
+		set_toggle("boxes", not fighter_view.show_boxes)
 	if ui.has("botmode"):
-		bot.mode = "dummy" if bot.mode == "parry" else "parry"
+		set_toggle("botparry", bot.mode != "parry")
 	for i in 2:   # practice: the sword on or off (between sim frames, like a loadout change)
 		if ui.has(["weapon", "botweapon"][i]) and sim.fighters.size() > i:
 			var f: Dictionary = sim.fighters[i]
@@ -95,7 +108,11 @@ func _process(delta: float) -> void:
 	if ui.has("fullscreen"):
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
-	if paused:
+	if pause_view.is_open:
+		pause_view.step(ui, delta)
+		return
+	if ui.has("pause"):
+		_pause(true)
 		return
 	acc += minf(delta, 0.25)
 	var steps := 0
@@ -133,4 +150,63 @@ func _frame() -> void:
 	camera.on_frame(sim)
 	fighter_view.on_events(sim.events)
 	fx_view.on_frame(sim.events)
+	practice_view.on_frame(sim.events)
 	audio_view.on_frame(sim)
+
+
+## pause or resume: the world stops (its views too, so effects freeze mid-air); the HUD keeps breathing
+func _pause(on: bool) -> void:
+	paused = on
+	world.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	if on:
+		pause_view.open()
+	else:
+		pause_view.close()
+		controls.clear()
+		acc = 0.0
+
+
+## a fresh round on the same map, each fighter keeping its loadout
+func restart_round() -> void:
+	var wpns := []
+	for f in sim.fighters:
+		wpns.append(f.wpn)
+	Sim.restore(sim, Sim.create(sim.map_id, sim.fighters.size()))
+	for i in wpns.size():
+		sim.fighters[i].wpn = wpns[i]
+	practice_view.clear()
+	camera.on_frame(sim)
+	camera.snap()
+
+
+# ---- the pause menu's rows (pause_view.gd calls these)
+
+func act(id: String) -> void:
+	match id:
+		"resume":
+			_pause(false)
+		"restart":
+			_pause(false)
+			restart_round()
+
+
+func toggle(id: String) -> bool:
+	match id:
+		"botparry":
+			return bot.mode == "parry"
+		"boxes":
+			return fighter_view.show_boxes
+		"dmgnums":
+			return practice_view.show_dmg
+	return false
+
+
+func set_toggle(id: String, on: bool) -> void:
+	match id:
+		"botparry":
+			bot.mode = "parry" if on else "dummy"
+			practice_view.say(1, "bot parries" if on else "bot stands still")
+		"boxes":
+			fighter_view.show_boxes = on
+		"dmgnums":
+			practice_view.show_dmg = on

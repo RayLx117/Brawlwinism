@@ -75,6 +75,26 @@ static func fill(ci: CanvasItem, poly: PackedVector2Array, col: Color, aa_w := 1
 		ci.draw_polyline(ring, col, aa_w, true)
 
 
+## a brush stroke from brush_path (its left edge, then its right edge back) filled as a strip of quads, edges antialiased:
+## safe for any stroke, whichever way it runs and even when it laps over itself (where fill() can drop or flood it)
+static func fill_stroke(ci: CanvasItem, poly: PackedVector2Array, col: Color, aa_w := 0.9) -> void:
+	var m := poly.size() / 2
+	if m < 2:
+		return
+	var idx := PackedInt32Array()
+	for i in m - 1:
+		var r0 := 2 * m - 1 - i
+		idx.append_array([i, i + 1, r0 - 1, i, r0 - 1, r0])
+	var cols := PackedColorArray()
+	cols.resize(poly.size())
+	cols.fill(col)
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, poly, cols)
+	if aa_w > 0.0:
+		var edge := poly.duplicate()
+		edge.append(poly[0])
+		ci.draw_polyline(edge, col, aa_w, true)
+
+
 ## fill pieces of poly that fall inside clip (for marks drawn only on one face of the terrain)
 static func fill_clipped(ci: CanvasItem, poly: PackedVector2Array, clip: PackedVector2Array, col: Color, aa_w := 0.8) -> void:
 	for piece in Geometry2D.intersect_polygons(poly, clip):   # (strokes are thin: the pieces never have holes)
