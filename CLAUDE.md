@@ -28,9 +28,10 @@ continue with <step description>?"
 - ✅ Folder map in this file.
 - ✅ Main and test branches, each with its own .exe.
 - ✅ Core game ported to Godot (movement and a fight running).
-- Rig the character (joints, slimmer proportions, same art style), then stop and show Ray a jab preview before animating
-  anything else. (Moved before the overhaul: Ray wants the new character model right first.)
-- Overhaul movement and hitboxes, one section at a time.
+- ✅ Rig the character (more joints, same art style; v2.5 approved 2026-12-09).
+- Dynamic camera with hidden camera edges (before the movement overhaul, Ray's call).
+- Overhaul everything, one section at a time, each approved before the next: ground movement, air, dashes, hit feel (jab and
+  cross first), the other fist moves, effects, sounds, HUD, stage polish, pause menu (`docs/progress-log.md`).
 
 ## Key decisions (Ray's answers)
 
@@ -38,6 +39,9 @@ continue with <step description>?"
   telegraphed; animations have a real fighting feel.
 - Movement leans Brawlhalla: fixed-distance dashes, strong air control, little momentum stacking, short walk-to-run.
 - Real recorded sounds, never bit/synth.
+- **Rule for every stage:** each map is built with a hidden camera edge (a box the camera never looks past) and its art
+  covers that whole box; the knock-out lines sit beyond it, so fighters can be off-screen and still recover (like Brawlhalla).
+  The camera is dynamic and smooth, zooms in to 1.2 at most, and on small stages barely moves.
 - The new combat system is the ruleset for every future weapon and move.
 - Ink splash effects can wait; feel first. Online mode later, so everything is built rollback-ready now.
 - The look: ink on paper, bold dry-brush strokes, watercolor stain fills, the liquid-ink goo border; no glows, digital

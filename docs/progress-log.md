@@ -2,6 +2,26 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## 2026-12-09: third session (the overhaul begins)
+
+- [x] Rig v2.5 approved by Ray ("made the characters look a little better with more joints").
+- Ray: "overhaul the game, literally everything needs to look and feel really really good", in sections Ray approves one at a
+  time. Order agreed: dynamic camera first (Ray asked for it), then 1. ground movement (stance, walk > run, stop, turn,
+  crouch), 2. air (take-off, double jump, short hop, fast fall, landing), 3. dashes (ground, air dash drill, slide, wall slide
+  and jump), 4. hit feel on the jab and cross (readable wind-up, clear strike, hit reaction, knockback arc, screen kick, a
+  recorded punch; no hitstop), approved before it spreads, 5. the other fist moves, 6. effects, 7. sounds, 8. HUD and round
+  flow, 9. stage polish, 10. pause menu. Each step: frame sheets and a clip for Ray, a commit to `test`.
+- Camera decisions (Ray): dynamic like Brawlhalla; closest zoom 1.2 (on Practice the whole floor still fits, so it barely
+  moves); the movement must be smooth; a hidden hard camera edge per stage, with the knock-out lines beyond it so fighters can
+  be off-screen and recover. Made a rule for every stage (CLAUDE.md, key decisions).
+- Proposed for Practice (waiting for Ray's okay): camera edge x -160..1280, y -90..720 (16:9, fully zoomed out 0.89);
+  knock-out lines 240 px past it (left -400, top -330, bottom 960, right 1520; today -110 / -150 / 880 / 1390, so KOs need
+  more knockback until the hit-feel section retunes it); off-screen bubbles at the screen edge (an ink ring with a small copy
+  of the fighter, pointing at them, shrinking with distance).
+- Next: WAITING for Ray's okay on the camera plan. Steps: 1. map data (camera edge, knock-out lines measured from it, a test
+  that every map has them) and the stage drawn over the whole camera edge; 2. the smooth camera; 3. off-screen bubbles;
+  4. tests (never past the edge, never past 1.2, no jerks) and a clip, then the test .exe.
+
 ## 2026-12-08: second session (overhaul steps 11-13)
 
 - Ray's branch naming: **main** = the live .exe, **test** = the test .exe. All work now goes to the `test` branch (moved off
