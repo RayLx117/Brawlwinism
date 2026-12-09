@@ -5,6 +5,7 @@ const T = preload("res://core/tuning.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
 const Stage = preload("res://stages/stage.gd")
 const State = preload("res://characters/fighter/state.gd")
+const Dash = preload("res://characters/fighter/dash.gd")
 
 
 static func toward(v: float, target: float, rate: float) -> float:
@@ -31,7 +32,7 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 			f.vx = f.dash_v.x * sp
 			f.vy = 0.0 if f.ground else f.dash_v.y * sp
 		"slide":
-			f.vx = signf(f.vx) * maxf(T.SLIDE_END_SPEED, absf(f.vx) - State.SLIDE_DECEL * dt)
+			f.vx = f.facing * Dash.slide_speed(f, 1.0 - float(f.slide_t) / maxf(1.0, f.slide_n))
 		"parry", "parrylock":
 			f.vx = 0.0 if f.ground else toward(f.vx, 0.0, 900.0 * dt)
 		"parried":
@@ -159,12 +160,12 @@ static func air_control(f: Dictionary, dir: int, can_turn: bool) -> void:
 		f.vx = toward(f.vx, 0.0, carry_drag(f, absf(f.vx)) * dt)
 
 
-## how fast speed over the top bleeds off in the air: an air dash's carry hardly slows (above its exit speed, from a cancel,
-## it brakes quickly down to it); anything else slows like normal drift
+## how fast speed over the top bleeds off in the air: a carry (out of an air dash, a slide jump) hardly slows (above its top,
+## from a dash cancel, it brakes quickly down to it); anything else slows like normal drift
 static func carry_drag(f: Dictionary, sp: float) -> float:
 	if not f.carry:
 		return T.AIR_FRICTION
-	return T.AIR_DASH_BRAKE if sp > T.AIR_DASH_EXIT + 1.0 else T.CARRY_DRAG
+	return T.AIR_DASH_BRAKE if sp > f.carry_top + 1.0 else T.CARRY_DRAG
 
 
 ## the vertical part's share of that speed: a touch quicker through the dash, fading to AIR_DASH_UP_KEEP at its end, so an
@@ -200,10 +201,14 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 			if mv.air:   # landing cuts an aerial short, with a little landing lag
 				State.set_state(f, "land")
 				f.land_t = int(mv.get("land", 4))
-		"airdash":   # an air dash into the floor carries on as a ground dash
-			f.st = "dash"
-			f.dash_v = Vector2(signf(f.vx) if absf(f.vx) > 1.0 else float(f.facing), 0.0)
-			f.dash_t = mini(f.dash_t, State.F_DASH)
+		"airdash":
+			if f.dash_v.y > 0.3 and absf(f.dash_v.x) > 0.3:   # diagonally down into the floor: the dash-slide, even faster
+				Dash.start_slide(sim, f, int(signf(f.dash_v.x)), true)
+			else:   # straight down: a hard landing, right where it comes down
+				State.set_state(f, "free")
+				f.dash_t = 0
+				f.vx = 0.0
+				f.land_k = 1.0
 		"chase":   # a chase into the floor ends there, still moving
 			State.set_state(f, "free")
 			f.dash_t = 0

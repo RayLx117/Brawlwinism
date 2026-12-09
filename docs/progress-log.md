@@ -193,6 +193,15 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Stage 4: Practice has two drop-through platforms, 140 px up (a full jump of 188 lands on them): x 280-510 and
       790-1020; the respawn drop-in points moved between them (600 and 700). Running + down on one is still a slide; standing
       or walking + down drops through. Preview: previews/stage-practice-platforms.png.
+- [x] Slide 1, the feel (core/tuning.gd "slide", dash.gd `start_slide` / `slide_speed` / `slide_carry`): a burst out of a run
+      or a dash at 760 px/s easing off (SLIDE_EASE 2) to 430 over 0.44 s, about 240 px (was 620 -> 230, 170 px, then up into
+      the plain run). Still holding the way at its end it hands straight into the sprint boost (same speed, no bump); let go
+      and it skids to a stop. A slide jump keeps the slide's speed, and so does sliding off a ledge (a carry up to
+      SLIDE_JUMP_KEEP 560 px/s, bleeding off at CARRY_DRAG; `carry_top` = the speed a carry holds, the air dash's is its exit
+      speed). SLIDE_COOLDOWN 0.35 s after a slide, so chaining slides can't beat the run.
+- [x] Slide 2, the dash-slide: an air dash diagonally down into the floor becomes a faster slide (DASH_SLIDE_SPEED 950, 0.5 s,
+      about 300 px). A straight-down air dash into the floor is now a hard landing on the spot (it used to turn into a sideways
+      ground dash). tests/test_slide.gd covers all of it.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

@@ -43,7 +43,7 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		# movement
 		"walk_t": 0, "boost_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,
 		"dash_v": Vector2.ZERO, "dash_t": 0, "dash_cd": 0, "airdash_cd": 0, "airdash_ready": 0, "since_dash": 999, "carry": false,
-		"slide_t": 0, "slide_k": 0.0, "slide_hold": false, "slide_y": 0.0, "crouch_k": 0.0, "fastfall": false, "flip": 0,
+		"slide_t": 0, "slide_n": 1, "slide_v0": 0.0, "slide_cd": 0, "carry_top": 0.0, "slide_k": 0.0, "slide_hold": false, "slide_y": 0.0, "crouch_k": 0.0, "fastfall": false, "flip": 0,
 		"land_t": 0, "squash": 0, "arc": 0.0, "drift": 0.0, "leap": 99, "land_k": 0.0, "float_t": 0, "float_n": 1, "confirm": 0, "steer": 0, "parry_cd_was": 0,
 		"wall_touch": false, "wall_slide": false, "wall_t": 0.0, "wall_coyote": 0, "wall_x": 0.0, "wall_y": 0.0, "wall_n": -1, "drop": 0,
 		# defence and damage
@@ -142,8 +142,17 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 				f.vy = 0.0 if grounded else f.dash_v.y * T.AIR_DASH_EXIT * T.AIR_DASH_UP_KEEP
 		"slide":
 			f.slide_t -= 1
-			if not f.ground or f.slide_t <= 0:
+			if not f.ground:   # slid off a ledge: the speed carries on through the air
 				State.set_state(f, "free")
+				Dash.slide_carry(f)
+				f.slide_cd = T.F(T.SLIDE_COOLDOWN)
+			elif f.slide_t <= 0:
+				State.set_state(f, "free")
+				f.slide_cd = T.F(T.SLIDE_COOLDOWN)
+				f.walk_t = T.F(T.WALK_TIME)   # up and running...
+				if dir == f.facing:   # ...still holding the way you slid: straight into the sprint boost
+					f.boost_t = T.F(T.SPRINT_BOOST_TIME)
+					f.vx = f.facing * T.SPRINT_BOOST_SPEED
 		"land":
 			f.land_t -= 1
 			if f.land_t <= 0:
@@ -171,7 +180,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 	if f.st == "free" and f.ground:
 		var running: bool = absf(f.vx) >= T.SLIDE_MIN_ENTRY * T.RUN_SPEED and dir == int(signf(f.vx))
 		var out_of_dash: bool = f.since_dash <= T.F(T.DASH_GRACE) and absf(f.vx) > 200.0
-		if (In.pressed(inp, In.DOWN) and running) or (down and out_of_dash):
+		if f.slide_cd <= 0 and ((In.pressed(inp, In.DOWN) and running) or (down and out_of_dash)):
 			Dash.start_slide(sim, f, int(signf(f.vx)))
 	var crouching: bool = f.st == "free" and f.ground and down and absf(f.vx) < 200.0
 	f.crouch_k += ((1.0 if crouching else 0.0) - f.crouch_k) * (1.0 - exp(-18.0 * T.DT))
@@ -232,6 +241,7 @@ static func _timers(sim: Dictionary, f: Dictionary) -> void:
 	f.coyote = T.F(T.COYOTE) if f.ground else maxi(0, f.coyote - 1)
 	f.wall_coyote = maxi(0, f.wall_coyote - 1)
 	f.drop = maxi(0, f.drop - 1)
+	f.slide_cd = maxi(0, f.slide_cd - 1)
 	f.parry_ready = maxi(0, f.parry_ready - 1)
 	f.airdash_ready = maxi(0, f.airdash_ready - 1)
 	if f.parry_cd > 0 and f.st != "parry":

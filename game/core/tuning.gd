@@ -66,11 +66,17 @@ const CHASE_CANCEL := 0.05      # attack or jump out of it from frame 3
 const HIT_FLOAT := 0.22         # an aerial that hits holds you up there: your fall is cut to HIT_FLOAT_VY and gravity eases
 const HIT_FLOAT_VY := -90.0     # back in over HIT_FLOAT, so you stay level with them for the next hit
 
-# ---- slide (down while running, or during / just after a ground dash)
-const SLIDE_SPEED := 620.0      # starts at this...
-const SLIDE_END_SPEED := 230.0  # ...eases down to this...
-const SLIDE_TIME := 0.42        # ...over this long, then you stand up (about 170 px)
+# ---- slide (down while running, or during / just after a ground dash): a speed boost
+const SLIDE_SPEED := 760.0      # bursts out at this...
+const SLIDE_END_SPEED := 430.0  # ...easing off (SLIDE_EASE) to this (the sprint boost's speed)...
+const SLIDE_TIME := 0.44        # ...over this long (about 240 px). Still holding the way you slide, it rolls straight into
+const SLIDE_EASE := 2.0         # the sprint boost; let go and you skid to a stop
 const SLIDE_MIN_ENTRY := 0.8    # share of the run speed needed to start a slide from a run
+const SLIDE_COOLDOWN := 0.35    # after a slide ends, before the next (no chaining slides faster than the run)
+const SLIDE_JUMP_KEEP := 560.0  # jumping out of a slide or sliding off a ledge: you keep its speed up to this, bleeding off
+                                # only at CARRY_DRAG
+const DASH_SLIDE_SPEED := 950.0 # an air dash diagonally down into the floor: an even faster slide...
+const DASH_SLIDE_TIME := 0.5    # ...that lasts a little longer (about 300 px)
 
 # ---- drop-through platforms (press down standing on one)
 const DROP_TIME := 0.15         # platforms are ignored this long after dropping (you fall about 30 px clear of it)

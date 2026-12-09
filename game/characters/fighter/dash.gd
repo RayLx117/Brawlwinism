@@ -58,6 +58,7 @@ static func end_airdash(f: Dictionary) -> void:
 	f.dash_t = 0
 	if absf(f.dash_v.x) > 0.1:
 		f.carry = true
+		f.carry_top = T.AIR_DASH_EXIT
 	f.float_t = State.F_AIR_DASH_FLOAT
 	f.float_n = State.F_AIR_DASH_FLOAT
 
@@ -113,12 +114,28 @@ static func try_parry(sim: Dictionary, f: Dictionary) -> void:
 	State.event(sim, "parry", f)
 
 
-static func start_slide(sim: Dictionary, f: Dictionary, d: int) -> void:
+## the slide: a burst of speed along the floor, easing off to the sprint boost's speed. fast = the dash-slide (an air dash
+## diagonally down into the floor)
+static func start_slide(sim: Dictionary, f: Dictionary, d: int, fast := false) -> void:
 	if d == 0:
 		d = f.facing
 	State.set_state(f, "slide")
-	f.slide_t = State.F_SLIDE
+	f.slide_n = T.F(T.DASH_SLIDE_TIME if fast else T.SLIDE_TIME)
+	f.slide_t = f.slide_n
+	f.slide_v0 = T.DASH_SLIDE_SPEED if fast else T.SLIDE_SPEED
 	f.facing = d
-	f.vx = d * T.SLIDE_SPEED
+	f.vx = d * f.slide_v0
 	f.chain = 0
-	State.event(sim, "slide", f)
+	f.boost_t = 0
+	State.event(sim, "slide", f, { "fast": fast })
+
+
+## the slide's speed u of the way through (0..1)
+static func slide_speed(f: Dictionary, u: float) -> float:
+	return T.SLIDE_END_SPEED + (f.slide_v0 - T.SLIDE_END_SPEED) * pow(1.0 - u, T.SLIDE_EASE)
+
+
+## leaving the floor out of a slide (a jump, or off a ledge): the slide's speed is kept as a carry, up to SLIDE_JUMP_KEEP
+static func slide_carry(f: Dictionary) -> void:
+	f.carry = true
+	f.carry_top = minf(absf(f.vx), T.SLIDE_JUMP_KEEP)

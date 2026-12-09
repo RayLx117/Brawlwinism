@@ -37,6 +37,9 @@ static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int
 	f.jbuf = 0
 	if f.st == "dash":
 		f.vx = f.dash_v.x * T.DASH_END_SPEED   # a dash-jump keeps the run
+	elif f.st == "slide":
+		Dash.slide_carry(f)   # a slide jump keeps the slide's speed
+		f.slide_cd = T.F(T.SLIDE_COOLDOWN)
 	elif f.st in ["airdash", "chase"]:
 		Dash.end_airdash(f)   # keeps the dash's sideways speed
 		f.float_t = 0
