@@ -71,6 +71,26 @@ func run(t) -> void:
 			t.check(free_mid[0] == 0, "...a true combo: never free between the hits (%d frames)" % free_mid[0])
 			t.check(closest[0] >= T.LUNGE_STOP - 2.0, "...never closer than %.0f px centre to centre (%.1f)" % [T.LUNGE_STOP, closest[0]])
 
+	# a cross pressed at any frame that still chains (buffered, after the link, after the jab ends within its window) combos
+	var jab: Dictionary = Moves.MOVES.jab
+	var last := 2 + Moves.total(jab) + Moves.chain_after("jab")
+	var late_ok := true
+	var worst := ""
+	for p in range(2 + jab.startup, last + 1):
+		s = _setup(90.0)
+		var seen := []
+		var free := [false]
+		_play(s, 80, { 2: In.ATTACK, p: In.ATTACK }, 0, 0, func(ss, i):
+			for e in ss.events:
+				if e.type == "hit":
+					seen.append(e.move)
+			if seen.size() == 1 and ss.fighters[1].st == "free":
+				free[0] = true)
+		if seen != ["jab", "cross"] or free[0]:
+			late_ok = false
+			worst = "press at %d: %s%s" % [p, ", ".join(seen), " (free first)" if free[0] else ""]
+	t.check(late_ok, "a cross pressed on any frame that still chains (to %d) combos %s" % [last, worst])
+
 	# the lock lets go: stop attacking after the jab and they slide to a stop and recover, nowhere near being dragged along
 	s = _setup(90.0)
 	_play(s, 60, { 0: In.ATTACK })

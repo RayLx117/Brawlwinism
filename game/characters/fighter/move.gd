@@ -39,12 +39,14 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 		"parried":
 			f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * 0.5 * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt)
 		"hitstun":
+			f.lock_v = maxf(0.0, f.lock_v - T.KNOCK_FRICTION * dt)
 			var by := locker(sim, f)
-			if not by.is_empty():   # the combo lock: eased onto the spot the attacker's move lands at, moving with their steps
-				var gap := Moves.gap(Moves.MOVES[by.move], f.lock_gap)
-				var want: float = by.x + by.facing * gap
-				var with_them: float = by.vx if (f.x - by.x) * by.facing <= gap + 4.0 else 0.0   # (too far: their step closes it)
-				f.vx = clampf(with_them + (want - f.x) * T.LOCK_RATE, -T.LOCK_MAX, T.LOCK_MAX)
+			var gap := Moves.gap(Moves.MOVES[by.move], f.lock_gap) if not by.is_empty() else 0.0
+			if not by.is_empty() and (f.x - by.x) * by.facing < gap - 2.0:
+				# the combo lock: too close for the attacker's move (a first hit from point-blank, pinned on a wall), eased out
+				# onto its spot. It never pulls anyone in or carries them along: each hit's shove shows, the next lunge closes it
+				var out: float = minf((by.x + by.facing * gap - f.x) * by.facing * T.LOCK_RATE, T.LOCK_MAX)
+				f.vx = by.facing * maxf(out, f.lock_v)   # (a hit's shove still plays out)
 			else:
 				f.vx = toward(f.vx, 0.0, T.KNOCK_FRICTION * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt) + f.steer * T.KNOCK_STEER * dt
 		"land":
@@ -62,8 +64,10 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 				if mv.get("slide", false):
 					f.vx = signf(f.vx) * maxf(0.0, absf(f.vx) - State.SLIDE_DECEL * dt)
 				elif mv.has("lunge") and f.mt >= mv.lunge[0] and f.mt < mv.lunge[0] + mv.lunge[1] and f.mhit.is_empty() \
-						and not crowded(sim, f, Moves.gap(mv, T.LUNGE_STOP + 2.0) - 2.0):
+						and not crowded(sim, f, Moves.gap(mv, T.LUNGE_STOP)):
 					f.vx = f.facing * maxf(f.vx * f.facing, float(mv.lunge[2]))   # stepping into it
+				elif mv.has("lunge") and f.mt >= mv.lunge[0] and f.mt < mv.lunge[0] + mv.lunge[1] and f.mhit.is_empty():
+					f.vx = 0.0   # the step stops dead at the move's gap (no sliding on inside it)
 				else:
 					f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)   # ground attacks plant you
 			else:
@@ -290,16 +294,13 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 
 
 ## a lunge stops short of stepping into someone's body: anyone standing in front of you, closer than `stop` (centre to centre:
-## the move's gap, where it lands at full reach; otherwise LUNGE_STOP); someone you've locked moves with you, so only once
-## they're held up (a wall) well inside it
+## the move's gap, where it lands at full reach; otherwise LUNGE_STOP)
 static func crowded(sim: Dictionary, f: Dictionary, stop0 := T.LUNGE_STOP) -> bool:
 	for o in sim.fighters:
 		if o.id == f.id or o.st in ["ragdoll", "dead"]:
 			continue
 		var ahead: float = (o.x - f.x) * f.facing
 		var stop := stop0
-		if o.lock_by == f.id and o.st == "hitstun":
-			stop -= 10.0
 		if ahead > -4.0 and ahead < stop and absf(o.y - f.y) < 60.0:
 			return true
 	return false

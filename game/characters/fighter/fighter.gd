@@ -41,7 +41,7 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"home": [float(map.homes[id][0]), float(map.homes[id][1])], "respawn": RESPAWN[mini(id, RESPAWN.size() - 1)],
 		"st": "free", "st_t": 0, "time": 54 * id,
 		# attacks
-		"move": "", "mt": 0, "mhit": [], "mfrom": {}, "queued": false, "chain": 0, "since_atk": 999, "lunged": false, "hopped": false,
+		"move": "", "mt": 0, "mhit": [], "mfrom": {}, "queued": false, "chain": 0, "chain_win": 0, "since_atk": 999, "lunged": false, "hopped": false,
 		"floated": false, "cds": {}, "mgrip": [],
 		# a weapon (weapons/): its id ("" = fists), per-hit damage; the sword's wrist turn and edge (sw, tw; and last frame's),
 		# who's pinned on the plunge stab's blade (pin) or whose blade you're pinned on (pin_by), the pull-out's timer
@@ -56,7 +56,7 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"wall_touch": false, "wall_slide": false, "wall_t": 0.0, "wall_coyote": 0, "wall_x": 0.0, "wall_y": 0.0, "wall_n": -1, "wall_in": 0.0, "wall_sq": 0, "wall_k": 0.0, "wall_kick": 0, "wall_climb": false, "wall_top": 0.0, "teeter": 0.0, "drop": 0,
 		# defence and damage
 		"parry_t": 0, "parry_ok": false, "parry_cd": 0, "parry_ready": 0,
-		"stun": 0, "lock_by": -1, "lock_gap": 0.0, "lock_t": 0, "hurt": 0, "hurt_n": 14, "hurt_kind": 0, "knocked": false, "damage": 0.0, "combo": 0, "rag": {}, "dead": 0,
+		"stun": 0, "lock_by": -1, "lock_gap": 0.0, "lock_t": 0, "lock_v": 0.0, "hurt": 0, "hurt_n": 14, "hurt_kind": 0, "knocked": false, "damage": 0.0, "combo": 0, "rag": {}, "dead": 0,
 		# body
 		"pose": Poses.idle(54 * id * T.DT), "run": 0.0, "gait_s": 0.0, "turn_t": 0, "face_prev": int(sp[2]), "src": "", "off": Poses.make({}), "rot": 0.0, "stretch": 1.0, "push_arm": "fa",
 		"R": {}, "R_prev": {}, "hit": [], "box": Rect2(),
@@ -218,7 +218,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			"ground": f.ground, "slide": f.st == "slide", "dir": dir, "up": up, "down": down,
 			"dash": f.ground and (f.st == "dash" or f.since_dash <= T.F(T.DASH_GRACE)),
 			"crouch": f.crouch_k > 0.5 and down,
-			"chain": f.chain if f.since_atk <= State.COMBO_GAP else 0, "wpn": f.wpn,
+			"chain": f.chain if f.since_atk <= f.chain_win else 0, "wpn": f.wpn,
 		}
 		var id := Moves.pick(ctx)
 		if int(f.cds.get(id, 0)) <= 0:   # a move on its cooldown waits (the press stays buffered)

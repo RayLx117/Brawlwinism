@@ -105,9 +105,10 @@ const KNOCK_AIR_DRAG := 0.4     # airborne after a hit: speed kept per second (0
 const KNOCK_STEER := 650.0      # px/s²: knocked through the air, you can bend your flight a little (hold a direction)
 const STUN_DECAY := 0.1         # fair juggles: each hit of a combo after the first stuns this share less...
 const STUN_FLOOR := 0.45        # ...down to this share of the move's hitstun, so every combo ends
-# the combo lock (ground strings, like a combat game's M1 chain): a string hit (move field `lock`) holds the target at that
-# many px in front of the attacker while the attacker keeps attacking, so the next hit lands where it should
-const LOCK_RATE := 14.0         # per second: how fast the target is eased onto the spot (a 20 px miss closes in about 0.2 s)
+# the combo lock (ground strings, like a combat game's M1 chain): while a string hit's stun lasts and the attacker keeps
+# attacking, the target hangs if off the floor and is eased out if closer than the running move's gap (never pulled in:
+# the lunge closes the distance), so the next hit lands where it should
+const LOCK_RATE := 14.0         # per second: how fast a too-close target is eased out onto the spot
 const LOCK_MAX := 700.0         # px/s: never faster than this
 const LOCK_GRAV := 0.15         # a locked target off the floor hangs: gravity times this...
 const LOCK_FALL := 90.0         # ...and falling no faster than this (px/s)

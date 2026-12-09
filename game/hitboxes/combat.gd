@@ -5,7 +5,8 @@ extends RefCounted
 ##   - a combo hit: hitstun that shrinks the longer the combo goes (stun_for), knocked back a little (more the more damaged
 ##     they are), popped up if the move pops; it gives back their double jump and air dash, and they can bend their flight;
 ##   - a kill blow: they ragdoll, launched harder the more damaged they are.
-##   - a string hit (move field `lock`) locks them: held that far in front of the attacker while the string goes on (move.gd).
+##   - a string hit (move field `lock`) locks them: shoved back its `push`, hanging if off the floor, and eased out if the
+##     attacker's next move finds them too close (move.gd), while the string goes on.
 ## Ragdolled or knocked-out fighters can't be hit, and neither can anyone in the air dodge (the whole of it; attacking or
 ## jumping out of it ends it). On the ground there's no dodge: the dash only moves you, the parry is the ground's defence.
 
@@ -143,8 +144,9 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 			pass
 		else:
 			b.vx = kd * mv.kb * grow
-		if b.lock_by >= 0:
-			b.vx = a.vx   # (the lock places them from the next frame)
+		if b.lock_by >= 0:   # a locked hit shoves them back its push (by weight), and the next move's lunge closes it again
+			b.lock_v = sqrt(2.0 * T.KNOCK_FRICTION * float(mv.get("push", 0.0)))
+			b.vx = kd * b.lock_v
 		elif b.ground and mv.pop == 0.0 and mv.has("push"):   # on the floor: slid back a set distance, so a string never runs
 			b.vx = kd * sqrt(2.0 * T.KNOCK_FRICTION * float(mv.push) * grow)   # you into them
 		if mv.pop != 0.0:

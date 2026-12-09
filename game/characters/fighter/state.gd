@@ -50,6 +50,8 @@ static func set_state(f: Dictionary, st: String) -> void:
 		if cd > 0:   # a move with a cooldown: ready again this many frames after it ends, however it ended
 			f.cds[f.move] = cd
 		f.since_atk = 0
+		var win: int = preload("res://weapons/fists/moves.gd").chain_after(f.move)
+		f.chain_win = win if win >= 0 else COMBO_GAP
 		f.move = ""
 		f.slide_hold = false
 		f.push_arm = "fa"
