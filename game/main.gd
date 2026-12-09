@@ -14,6 +14,8 @@ const HudView = preload("res://ui/hud_view.gd")
 const CameraView = preload("res://stages/camera_view.gd")
 const OffscreenView = preload("res://ui/offscreen_view.gd")
 const Stage = preload("res://stages/stage.gd")
+const FxView = preload("res://fx/fx_view.gd")
+const AudioView = preload("res://audio/audio_view.gd")
 
 const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch the game slows rather than jumping)
 
@@ -24,6 +26,8 @@ var controls: Node
 var world: Node2D
 var stage_view: Node2D
 var fighter_view: Node2D
+var fx_view: Node2D
+var audio_view: Node2D
 var hud: CanvasLayer          # fixed on the screen, over the world
 var camera: RefCounted        # the dynamic camera (stages/camera_view.gd): moves the world, never the sim
 var acc := 0.0
@@ -52,6 +56,13 @@ func _ready() -> void:
 	fighter_view = FighterView.new()
 	fighter_view.sim = sim
 	world.add_child(fighter_view)
+	fx_view = FxView.new()
+	fx_view.sim = sim
+	fx_view.map = Stage.get_map(sim.map_id)
+	fx_view.camera = camera
+	world.add_child(fx_view)
+	audio_view = AudioView.new()
+	world.add_child(audio_view)
 	hud = CanvasLayer.new()
 	hud.layer = 10
 	add_child(hud)
@@ -112,3 +123,5 @@ func _frame() -> void:
 	Sim.step(sim, inputs)
 	camera.on_frame(sim)
 	fighter_view.on_events(sim.events)
+	fx_view.on_frame(sim.events)
+	audio_view.on_frame(sim)

@@ -12,6 +12,7 @@ extends RefCounted
 ##             (fa/ba, 2 points) or the foot and shin (fl/bl, 3 points). Live frames are also tested along the path the tip
 ##             swept since the last frame, so a fast swing can't skip past anyone.
 ##   dmg       % added      stun   frames of hitstun (combo hits)      kb / pop   sideways / upward launch, px/s (pop < 0 spikes)
+##   push      a combo hit on someone on the floor (no pop): they slide back this many px (more the more damaged they are)
 ##   kill      a kill blow: the target ragdolls and the launch grows with their damage (spin: how fast they tumble)
 ##   down      a knockdown kill: swept flat onto the floor, never a launch (lsk: how much damage grows its launch)
 ##   two_sided knocks them away from you whichever side they're on    front: only hits in front of you
@@ -40,7 +41,7 @@ const MOVES := {
 	# ---------------------------------------------------------------- ground string: jab > cross > finisher
 	"jab": {
 		"name": "jab", "air": false, "startup": 6, "active": 3, "recovery": 12, "link": 10, "next": 1,
-		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 2.5, "stun": 25, "kb": 110.0, "pop": 0.0, "jc": true,
+		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 2.5, "stun": 25, "kb": 110.0, "pop": 0.0, "push": 24.0, "jc": true,
 		"lunge": [3, 8, 250.0], "rec": 16.0, "weight": 0,
 		"keys": [
 			{ "f": 3, "e": "io", "tl": 0.08, "hd": -0.08, "dx": -3.0, "sp": 0.0, "fa1": -0.45, "fa2": -2.5, "ba1": -0.15, "ba2": -2.1 },
@@ -49,7 +50,7 @@ const MOVES := {
 	},
 	"cross": {
 		"name": "cross", "air": false, "startup": 7, "active": 3, "recovery": 14, "link": 11, "next": 2,
-		"hitbox": [["ba", 2]], "r": 7.0, "dmg": 3.5, "stun": 18, "kb": 150.0, "pop": 0.0, "jc": true,
+		"hitbox": [["ba", 2]], "r": 7.0, "dmg": 3.5, "stun": 18, "kb": 150.0, "pop": 0.0, "push": 34.0, "jc": true,
 		"lunge": [3, 8, 280.0], "rec": 16.0, "weight": 1, "push_arm": "ba",
 		"keys": [
 			{ "f": 4, "e": "io", "tl": 0.06, "hd": -0.08, "dx": -3.0, "sp": 0.0, "ba1": -0.45, "ba2": -2.5, "fa1": -0.15, "fa2": -2.1 },
@@ -112,7 +113,7 @@ const MOVES := {
 	},
 	"low_kick": {
 		"name": "low kick", "air": false, "startup": 5, "active": 3, "recovery": 12, "link": 9, "next": 1,
-		"hitbox": [["fl", 3]], "r": 7.0, "dmg": 2.0, "stun": 24, "kb": 100.0, "pop": 0.0, "jc": true,
+		"hitbox": [["fl", 3]], "r": 7.0, "dmg": 2.0, "stun": 24, "kb": 100.0, "pop": 0.0, "push": 22.0, "jc": true,
 		"lunge": [2, 5, 120.0], "rec": 18.0, "weight": 0, "crouch": true,
 		"keys": [
 			{ "f": 3, "e": "out", "fa1": -0.55, "fa2": -2.0, "ba1": -0.15, "ba2": -2.1, "fl1": -0.5, "fl2": 1.9, "ff": 0.2, "tl": 0.45 },

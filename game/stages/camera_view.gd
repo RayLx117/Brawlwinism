@@ -29,6 +29,7 @@ const ZOOM_OUT_TIME := 0.25  # s: zooming out (fighters split up, someone launch
 const ZOOM_IN_TIME := 0.85   # s: zooming back in: slow and calm
 const BODY := 55.0           # a fighter's middle is this far above their feet
 const LEAD := 0.2            # s: how far ahead a launched / knocked-back fighter is framed
+const KICK_TIME := 0.16      # s: a hit's camera kick dies away over this
 const LEAD_KEY := 1000       # (the lead points are kept under fighter id + this)
 
 const GW := 1280.0
@@ -44,11 +45,37 @@ var _soft := Vector3.ZERO    # softened targets: (share x, share y, log zoom)
 var _cur := Vector3.ZERO     # where the camera is: (share x, share y, log zoom)...
 var _vel := Vector3.ZERO     # ...and how fast it's moving
 var _started := false
+var _kick := Vector2.ZERO    # a hit's kick: the jolt along the hit (px)...
+var _kick_t := 9.0           # ...and the time since it (s)
 
 
 func _init(map: Dictionary = {}) -> void:
 	if not map.is_empty():
 		box = Stage.camera_box(map)
+
+
+## a hit jolts the view along it (amount in px, fading in KICK_TIME). The jolt is a small punch in, so it never shows past
+## the camera edge even when the whole edge is in view.
+func kick(dir: Vector2, amount: float) -> void:
+	var left := _kick.length() * _kick_k(_kick_t)
+	if amount >= left:
+		_kick = dir.normalized() * amount
+		_kick_t = 0.0
+
+
+static func _kick_k(t: float) -> float:
+	return exp(-t / KICK_TIME * 3.0) * cos(t * 55.0) if t < KICK_TIME else 0.0
+
+
+func _kicked(v: Rect2) -> Rect2:
+	var k := _kick_k(_kick_t)
+	if k == 0.0:
+		return v
+	var d := _kick * k / zoom
+	var grow := absf(k) * _kick.length() / zoom
+	var inner := v.grow(-grow)
+	inner.position += d.clamp(-Vector2(grow, grow), Vector2(grow, grow))
+	return inner
 
 
 ## the most zoomed out it can be: the whole camera edge in view
@@ -76,10 +103,11 @@ func _track(key: int, p) -> void:
 
 ## every drawn frame: dt = seconds since the last one, alpha = how far between the last two sim frames. Returns the view.
 func update(dt: float, alpha := 1.0) -> Rect2:
+	_kick_t += clampf(dt, 0.0, 0.1)
 	if fixed or box.size.x <= 0.0:
 		zoom = 1.0
 		view = Rect2(0, 0, GW, GH)
-		return view
+		return _kicked(view)
 	var lo := Vector2(INF, INF)    # the fighters' extent: lowest x and highest middle...
 	var hi := Vector2(-INF, -INF)  # ...highest x and lowest middle
 	for id in _pts:
@@ -118,7 +146,7 @@ func update(dt: float, alpha := 1.0) -> Rect2:
 	size = Vector2(GW, GH) / zoom
 	var pos := box.position + Vector2(clampf(_cur.x, 0.0, 1.0), clampf(_cur.y, 0.0, 1.0)) * (box.size - size).max(Vector2.ZERO)
 	view = Rect2(pos, size)
-	return view
+	return _kicked(view)
 
 
 ## jump straight to the right view next update (a new match, a scene change)

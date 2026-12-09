@@ -361,7 +361,8 @@ static var CLIMB_REACH := make({ "tl": 0.08, "hd": -0.4, "fa1": -2.95, "fa2": -0
 static var LIMP := make({ "tl": -0.25, "hd": -0.35, "fa1": 0.7, "fa2": -0.6, "ba1": 1.5, "ba2": -0.35, "fl1": -0.6, "fl2": 0.8, "bl1": 0.35, "bl2": 0.45, "ff": 0.3, "bf": 0.4 })
 # partial poses (laid over another)
 const XGUARD := { "tl": 0.08, "hd": 0.12, "fa1": -0.3, "fa2": -2.35, "ba1": -1.3, "ba2": -2.5 }
-const RECOIL := { "tl": -0.32, "hd": -0.3, "fa1": -0.35, "fa2": -1.0, "ba1": 0.45, "ba2": -1.2 }
+const RECOIL := { "tl": -0.42, "hd": -0.62, "dx": -4.0, "sp": 0.0, "fa1": 0.35, "fa2": -0.85, "ba1": 0.85, "ba2": -0.7 }   # head snapped back
+const GUT := { "tl": 0.62, "hd": 0.5, "dx": -6.0, "sp": 0.0, "fa1": -0.55, "fa2": -2.0, "ba1": -0.25, "ba2": -2.2 }   # doubled over
 const LAUNCH := { "tl": -0.55, "hd": -0.45, "fa1": 0.85, "fa2": -0.35, "ba1": 1.2, "ba2": -0.25 }
 const DAZED := { "tl": -0.05, "hd": 0.25, "fa1": -0.2, "fa2": -0.9, "ba1": 0.25, "ba2": -1.1 }
 

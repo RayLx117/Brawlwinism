@@ -98,6 +98,8 @@ stages/
   ground_view.gd             every block and platform as pseudo-3D concrete (the depth rule)
   vignette_view.gd           the soft corner darkening (fixed on the screen)
   camera_view.gd             the smooth dynamic camera (max zoom 1.2, never past the camera edge)
+fx/
+  fx_view.gd                 hit effects from sim events: swing swoosh, ink impact star and spikes, drops, telegraph, parry
 cards/                       one small data file per card (empty so far)
 netcode/
   input.gd                   input packets (all the sim ever reads)
@@ -107,7 +109,9 @@ ui/
   offscreen_view.gd          the off-screen bubbles (a small live copy of a fighter out of view)
 art/
   ink.gd / textures.gd       ink colours, brush paths, polygon fill; stain and dry-brush textures
-audio/  fonts/               recorded sounds (with CREDITS.md); Gelasio fonts
+audio/
+  audio_view.gd              plays the recorded sounds (CREDITS.md) from sim events
+fonts/                       Gelasio fonts
 tests/                       headless tests (run_all.gd), drive.gd helpers, capture.gd screenshots
 ```
 

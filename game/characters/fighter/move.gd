@@ -46,7 +46,8 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 			if f.ground:
 				if mv.get("slide", false):
 					f.vx = signf(f.vx) * maxf(0.0, absf(f.vx) - State.SLIDE_DECEL * dt)
-				elif mv.has("lunge") and f.mt >= mv.lunge[0] and f.mt < mv.lunge[0] + mv.lunge[1] and f.mhit.is_empty():
+				elif mv.has("lunge") and f.mt >= mv.lunge[0] and f.mt < mv.lunge[0] + mv.lunge[1] and f.mhit.is_empty() \
+						and not crowded(sim, f):
 					f.vx = f.facing * maxf(f.vx * f.facing, float(mv.lunge[2]))   # stepping into it
 				else:
 					f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)   # ground attacks plant you
@@ -262,6 +263,17 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 		"hitstun":
 			f.stun = maxi(f.stun, 7)   # knocked down onto the floor: a beat before they can act
 	State.event(sim, "land", f, { "v": impact })
+
+
+## a lunge stops short of stepping into someone's body: anyone standing in front of you, closer than LUNGE_STOP (centre to centre)
+static func crowded(sim: Dictionary, f: Dictionary) -> bool:
+	for o in sim.fighters:
+		if o.id == f.id or o.st in ["ragdoll", "dead"]:
+			continue
+		var ahead: float = (o.x - f.x) * f.facing
+		if ahead > -4.0 and ahead < T.LUNGE_STOP and absf(o.y - f.y) < 60.0:
+			return true
+	return false
 
 
 ## how much of the sprint boost is left (1 just out of the dash, 0 back to the run): held, then easing off

@@ -26,6 +26,7 @@ const CHASE_TILT := 0.8                     # the chase dash: the lunge turns th
 const ARC_V := 700.0                        # px/s up / down that counts as fully rising / falling
 const ARC_EASE := 16.0                      # how quickly the arc's pose follows a sudden change of speed (per second)
 const DRIFT_EASE := 9.0
+const HURT_WHIP := 0.3                      # a hit's reaction overshoots this share past its pose on the first frames
 
 
 static func base_pose(f: Dictionary) -> Dictionary:
@@ -219,9 +220,11 @@ static func animate(f: Dictionary) -> void:
 			target = Poses.parried(target, f.st_t * T.DT)
 		"hitstun":
 			if f.hurt > 0:
-				var hk: Dictionary = Poses.LAUNCH if f.hurt_kind == 1 else Poses.RECOIL
-				target = Poses.mix(target, Poses.over(target, hk), minf(1.0, f.hurt / 7.0))
-				rate = 45.0
+				var hk: Dictionary = [Poses.RECOIL, Poses.LAUNCH, Poses.GUT][f.hurt_kind]
+				# snapped there in a frame, a little past it (the whip), then held and let go
+				var over := 1.0 + HURT_WHIP * clampf(float(f.hurt - (f.hurt_n - 4)) / 4.0, 0.0, 1.0)
+				target = Poses.mix(target, Poses.over(target, hk), minf(1.0, f.hurt / 7.0) * over)
+				rate = 70.0
 			else:
 				target = Poses.mix(target, Poses.over(target, Poses.DAZED), 0.7)
 		"attack":

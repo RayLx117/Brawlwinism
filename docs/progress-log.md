@@ -2,6 +2,31 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
+
+Ray's brief: polish the attacks and hit feel until they feel great (pace, combos, balance, animation), finish the sword's
+moves, then port everything from the prototype (main menu and its animation, pause menu, practice tool menus kept close to
+Ray's design, the cards and their designs), polish all of it, then new weapon cards. Decisions are logged here with reasons.
+
+- [x] Hit feel 1 (sim): **ground hits push the target a set distance** (move field `push`, px: jab 24, cross 34, low kick 22)
+      instead of 5-9 px (kb 110 against KNOCK_FRICTION 1300 barely moved them, so strings walked the attacker into them); a
+      **lunge stops** 44 px (T.LUNGE_STOP) short of anyone standing in front of you; a combo hit **turns the target to face
+      the hit**; the **reaction depends on where it lands** (head: snapped back, `RECOIL`; body: doubled over, `GUT`;
+      launchers: `LAUNCH`), snaps in within a frame and overshoots 30% (HURT_WHIP) before settling; heavier hits hold it 3
+      frames longer each. tests/test_hits.gd (push distance, facing, the whole string with each finisher on a dummy, the
+      lunge stop).
+- [x] Hit feel 2 (view): **fx/fx_view.gd**, all ink: a brush swoosh along the striking fist/foot (solid head, dry bristle
+      tail that catches up once the strike is over), a jagged ink star at the contact point that shrinks into its points
+      while spikes fly off along the hit, ink drops that splat where they land, ink streaks drawn in onto the limb through a
+      kill blow's wind-up, short ink ticks back at the attacker on a parry. Sized by weight (light / medium / heavy / kill).
+      Tried and dropped: a paper-white core in the star (read as a hole in the body), a brush crescent (with the spikes it
+      read as a wheel), a gradient wash under the swoosh (digital).
+- [x] Hit feel 3: **camera kick** (camera_view.gd `kick`): every hit jolts the view along it (1.5 / 2.5 / 4 / 9 px for light
+      to kill, dying away in 0.16 s with one bounce); it's a tiny punch in, so it can never show past the camera edge.
+- [x] Hit feel 4: **recorded sounds** (audio/audio_view.gd, audio/CREDITS.md, all CC0): Kenney punch impacts (light,
+      heavy), a body thud under kill blows, a metal cling on a parry, and swing whooshes cut from MedicineStorm's katana
+      foley (deeper and louder the heavier the move). Pitch and volume vary a little; never the same file twice running.
+
 ## 2026-12-09: third session (the overhaul begins)
 
 - [x] Rig v2.5 approved by Ray ("made the characters look a little better with more joints").

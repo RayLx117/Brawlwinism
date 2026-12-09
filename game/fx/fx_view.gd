@@ -1,0 +1,313 @@
+extends Node2D
+## Hit effects, drawn from sim events and the fighters' bodies (never changes the sim). Everything is ink on paper: no glows.
+##   - the swing: a dry-brush swoosh that follows the striking fist or foot through the strike and dries off behind it;
+##   - the telegraph: on a kill blow's wind-up, ink motes are drawn in onto the striking limb;
+##   - the impact: a jagged ink star at the contact point, tapered ink spikes thrown out from it along the hit,
+##     and ink drops flung after it that splat where they land. All of it scales with the hit's weight (light, medium, heavy,
+##     kill); kill blows also kick the camera along the hit (camera_view.gd kick).
+##   - the parry: a sharp burst of short ink ticks straight back at the attacker.
+## Randomness here is the view's own (not the sim's): effects can differ between machines, outcomes never do.
+
+const Rig = preload("res://characters/rig.gd")
+const Moves = preload("res://weapons/fists/moves.gd")
+const Attack = preload("res://characters/fighter/attack.gd")
+const Stage = preload("res://stages/stage.gd")
+const Ink = preload("res://art/ink.gd")
+
+const TRAIL_LEAD := 2        # frames before the strike the swoosh starts
+const TRAIL_LEN := 7         # sim frames of tip path the swoosh keeps
+const TRAIL_DRY := 0.1      # s: the swoosh dries off after the strike
+const SPIKES := [5, 7, 9, 12]           # impact spikes for light, medium, heavy, kill
+const SPIKE_LEN := [22.0, 30.0, 40.0, 58.0]
+const SPIKE_W := [3.6, 4.6, 5.8, 7.4]
+const IMPACT_LIFE := [0.18, 0.22, 0.26, 0.34]
+const STAR_R := [19.0, 23.0, 28.0, 34.0]   # the ink star's size for light, medium, heavy, kill
+const STAR_POINTS := [7, 8, 9, 11]
+const DROPS := [3, 5, 8, 14]
+const KICK := [1.5, 2.5, 4.0, 9.0]       # camera kick (px) along the hit
+const MAX_DROPS := 160
+
+var sim: Dictionary
+var map: Dictionary
+var camera: RefCounted
+var alpha := 1.0
+
+var _rng := RandomNumberGenerator.new()
+var _trails := {}      # fighter id -> { move, pts: [[tip, ...] per frame], dry: s since the strike ended (-1 live), heavy }
+var _impacts := []     # { p, dir: Vector2, w (0-3), t, spikes: [[angle, len, width, delay]] }
+var _drops := []       # { p, v, r, t, floor, splat (-1 flying, else s since landing), sx }
+var _motes := []       # telegraph motes { from, id, limb, t, life }
+var _ticks := []       # parry ticks { p, a, len, t }
+
+
+func _ready() -> void:
+	_rng.seed = 7
+
+
+## once per sim frame, after the step
+func on_frame(events: Array) -> void:
+	for e in events:
+		match e.type:
+			"hit":
+				_impact(e)
+			"parried":
+				_parry(e)
+	for f in sim.fighters:
+		_track(f)
+
+
+func _track(f: Dictionary) -> void:
+	var tr: Dictionary = _trails.get(f.id, {})
+	if f.st == "attack" and not f.R.is_empty() and f.move != "":
+		var mv: Dictionary = Moves.MOVES[f.move]
+		var t: int = f.mt
+		var live: bool = t >= mv.startup - TRAIL_LEAD and t < mv.startup + mv.active
+		if tr.is_empty() or tr.move != f.move or tr.get("start", -1) != f.time - t:
+			tr = { "move": f.move, "start": f.time - t, "pts": [], "dry": -1.0, "w": _weight(mv) }
+			_trails[f.id] = tr
+		if live:
+			var tips := []
+			for hb in mv.hitbox:
+				tips.append(Attack.limb_chain(f.R, hb[0], 1)[0])
+			tr.pts.append(tips)
+			if tr.pts.size() > TRAIL_LEN:
+				tr.pts.pop_front()
+		elif t >= mv.startup + mv.active and tr.dry < 0.0 and not tr.pts.is_empty():
+			tr.dry = 0.0
+		if mv.get("tele", false) and t < mv.startup - 2 and t % 2 == 0:   # the telegraph: ink drawn in onto the limb
+			for i in 3:
+				var a := _rng.randf() * TAU
+				var tip: Vector2 = Attack.limb_chain(f.R, mv.hitbox[0][0], 1)[0]
+				_motes.append({ "from": tip + Vector2.from_angle(a) * _rng.randf_range(26.0, 44.0), "id": f.id,
+					"limb": mv.hitbox[0][0], "t": 0.0, "life": _rng.randf_range(0.14, 0.22), "r": _rng.randf_range(1.0, 2.0) })
+	elif not tr.is_empty():
+		if tr.dry < 0.0:
+			tr.dry = 0.0
+
+
+static func _weight(mv: Dictionary) -> int:
+	return 3 if mv.get("kill", false) else int(mv.get("weight", 0))
+
+
+func _impact(e: Dictionary) -> void:
+	var mv: Dictionary = Moves.MOVES[e.move]
+	var w := _weight(mv)
+	var dir := Vector2(e.dir, 0.0)
+	var p := Vector2(e.x, e.y) - dir * float(mv.r)   # on the surface they were struck on, not inside them
+	var launch: Vector2 = e.launch
+	if launch.length() > 30.0:
+		dir = (dir * 0.5 + launch.normalized()).normalized()   # along where it sends them
+	var spikes := []
+	for i in SPIKES[w]:
+		var back: bool = i >= SPIKES[w] - 1 - w / 2   # a couple thrown back the other way, shorter
+		var a := dir.angle() + _rng.randf_range(-1.05, 1.05) + (PI if back else 0.0)
+		var l: float = SPIKE_LEN[w] * _rng.randf_range(0.55, 1.0) * (0.5 if back else 1.0)
+		spikes.append([a, l, SPIKE_W[w] * _rng.randf_range(0.7, 1.1), _rng.randf_range(0.0, 0.03)])
+	var jag := []
+	for i in STAR_POINTS[w]:
+		jag.append(_rng.randf_range(0.7, 1.15))
+	_impacts.append({ "p": p, "dir": dir, "w": w, "t": 0.0, "spikes": spikes, "life": IMPACT_LIFE[w], "jag": jag,
+		"rot": _rng.randf() * TAU })
+	var floor_y := Stage.floor_below(map, p.x, p.y) if not map.is_empty() else INF
+	for i in DROPS[w]:
+		if _drops.size() >= MAX_DROPS:
+			_drops.pop_front()
+		var a := dir.angle() + _rng.randf_range(-0.9, 0.9) - 0.25
+		var v := Vector2.from_angle(a) * _rng.randf_range(160.0, 340.0 + 60.0 * w)
+		_drops.append({ "p": p, "v": v, "r": _rng.randf_range(1.0, 2.0 + 0.6 * w), "t": 0.0, "floor": floor_y, "splat": -1.0 })
+	if camera != null:
+		camera.kick(dir, KICK[w])
+
+
+func _parry(e: Dictionary) -> void:
+	var p := Vector2(e.x, e.y)
+	var att: Dictionary = sim.fighters[e.by] if e.by < sim.fighters.size() else {}
+	var back := Vector2(signf(att.x - p.x) if not att.is_empty() else 1.0, 0.0)
+	for i in 9:
+		_ticks.append({ "p": p, "a": back.angle() + _rng.randf_range(-1.2, 1.2), "len": _rng.randf_range(10.0, 22.0), "t": 0.0 })
+	if camera != null:
+		camera.kick(back, 2.0)
+
+
+func _process(delta: float) -> void:
+	for id in _trails.keys():
+		var tr: Dictionary = _trails[id]
+		if tr.dry >= 0.0:
+			tr.dry += delta
+			if tr.dry > TRAIL_DRY:
+				_trails.erase(id)
+	for im in _impacts:
+		im.t += delta
+	_impacts = _impacts.filter(func(im): return im.t < im.life + 0.05)
+	for d in _drops:
+		d.t += delta
+		if d.splat < 0.0:
+			d.v.y += 2200.0 * delta
+			d.v *= pow(0.4, delta)
+			var np: Vector2 = d.p + d.v * delta
+			if np.y >= d.floor:
+				np.y = d.floor
+				d.splat = 0.0
+				d.sx = clampf(absf(d.v.x) / 220.0, 0.6, 2.2)
+			d.p = np
+		else:
+			d.splat += delta
+	_drops = _drops.filter(func(d): return (d.splat < 0.0 and d.t < 1.2) or (d.splat >= 0.0 and d.splat < 0.9))
+	for m in _motes:
+		m.t += delta
+	_motes = _motes.filter(func(m): return m.t < m.life)
+	for k in _ticks:
+		k.t += delta
+	_ticks = _ticks.filter(func(k): return k.t < 0.16)
+	queue_redraw()
+
+
+func _draw() -> void:
+	for id in _trails:
+		_draw_trail(_trails[id])
+	for m in _motes:
+		var f = _fighter(m.id)
+		if f == null or f.R.is_empty():
+			continue
+		var tip: Vector2 = Attack.limb_chain(f.R, m.limb, 1)[0]
+		var u: float = m.t / m.life
+		var p: Vector2 = m.from.lerp(tip, u * u)
+		var q: Vector2 = m.from.lerp(tip, minf(1.0, u * u + 0.18))
+		_spike(q, p, m.r * 1.6, Color(Ink.INK, 0.9))
+	for d in _drops:
+		if d.splat < 0.0:
+			var stretch := clampf(d.v.length() / 400.0, 1.0, 2.4)
+			_blob(d.p, d.r, d.v.angle(), stretch, 1.0)
+		else:
+			var k: float = 1.0 - smoothstep(0.4, 0.9, d.splat)
+			_blob(d.p + Vector2(0, -0.6), d.r * 1.15, 0.0, d.sx * 1.6, k * 0.85, 0.45)
+	for im in _impacts:
+		_draw_impact(im)
+	for k in _ticks:
+		var u: float = k.t / 0.16
+		var a := Vector2.from_angle(k.a)
+		var p0: Vector2 = k.p + a * (6.0 + k.len * u)
+		var p1: Vector2 = p0 + a * k.len * (1.0 - u)
+		_spike(p0, p1, 2.6 * (1.0 - u * 0.6), Color(Ink.INK, 1.0 - u * u))
+
+
+func _fighter(id: int):
+	for f in sim.fighters:
+		if f.id == id:
+			return f
+	return null
+
+
+## the swing's swoosh: a brush stroke along the tip's path, solid ink at the head running out into dry bristle lanes at the
+## tail. Once the strike is over the tail catches up with the head and it's gone.
+func _draw_trail(tr: Dictionary) -> void:
+	var n: int = tr.pts.size()
+	if n < 2:
+		return
+	var cut: float = 0.0 if tr.dry < 0.0 else smoothstep(0.0, 1.0, tr.dry / TRAIL_DRY)   # the tail catching up
+	var w: float = [12.0, 14.0, 17.0, 21.0][tr.w]
+	for limb in tr.pts[0].size():
+		var path := PackedVector2Array()
+		for fr in tr.pts:
+			path.append(fr[limb])
+		if path[0].distance_to(path[n - 1]) < 10.0:
+			continue
+		path = Ink.catmull(path, 4)
+		var m := path.size()
+		var norms := PackedVector2Array()
+		var hw := PackedFloat32Array()
+		for i in m:
+			var u := float(i) / (m - 1)   # 0 tail, 1 head
+			var tan := (path[mini(i + 1, m - 1)] - path[maxi(i - 1, 0)]).normalized()
+			norms.append(Vector2(-tan.y, tan.x))
+			var v := clampf((u - cut) / maxf(0.001, 1.0 - cut), 0.0, 1.0)   # along what's left of it
+			hw.append(w * 0.5 * pow(v, 0.7) * (1.0 - 0.7 * smoothstep(0.82, 1.0, u)) * (1.0 - 0.5 * cut) if u >= cut else 0.0)
+		var solid := maxf(cut, 0.0) + (1.0 - cut) * 0.45   # the head half is solid ink...
+		var left := PackedVector2Array()
+		var right := PackedVector2Array()
+		for i in m:
+			if float(i) / (m - 1) >= solid:
+				left.append(path[i] + norms[i] * hw[i])
+				right.append(path[i] - norms[i] * hw[i])
+		if left.size() >= 2:
+			right.reverse()
+			left.append_array(right)
+			if Geometry2D.triangulate_polygon(left).size() > 0:
+				draw_colored_polygon(left, Color(Ink.INK, 0.92))
+		# ...the tail half runs out into bristle lanes, each breaking off at its own point
+		for lane in 7:
+			var off := -0.8 + lane * 0.8 / 3.0
+			var hsh: int = (lane * 37 + tr.start * 11) % 7
+			var start: float = cut + (solid - cut) * (0.15 + 0.6 * absf(off) + 0.04 * hsh)
+			var pts := PackedVector2Array()
+			for i in m:
+				var u := float(i) / (m - 1)
+				if u < start or u > solid + 0.04:
+					continue
+				pts.append(path[i] + norms[i] * hw[i] * off)
+			if pts.size() >= 2:
+				draw_polyline(pts, Color(Ink.INK, 0.9 - 0.3 * absf(off)), maxf(1.2, w * 0.13), true)
+
+
+## the impact: a jagged ink star stabs out at the contact point and shrinks away into its points while longer spikes fly off
+## along the hit
+func _draw_impact(im: Dictionary) -> void:
+	var w: int = im.w
+	var u: float = clampf(im.t / im.life, 0.0, 1.0)
+	var R: float = STAR_R[w]
+	if u < 0.4:   # stabs out at once, then shrinks away into its points as the spikes fly off
+		var size := 1.0 - smoothstep(0.08, 0.4, u)
+		_star(im, R * (0.75 + 0.5 * u) * size, 0.4 + 0.25 * u, Ink.INK)
+	for s in im.spikes:
+		var t: float = im.t - s[3]
+		if t <= 0.0:
+			continue
+		var v := clampf(t / im.life, 0.0, 1.0)
+		var grow := 1.0 - pow(1.0 - minf(1.0, v / 0.3), 3.0)   # out fast...
+		var fly := smoothstep(0.3, 1.0, v)                     # ...then the base chases the tip off
+		var a := Vector2.from_angle(s[0])
+		var r0: float = R * 0.7
+		var p_tip: Vector2 = im.p + a * (r0 + s[1] * (grow + 0.35 * fly))
+		var p_base: Vector2 = im.p + a * (r0 + s[1] * 1.3 * fly)
+		if p_base.distance_to(p_tip) < 1.0:
+			continue
+		_spike(p_base, p_tip, s[2] * (1.0 - 0.5 * fly), Ink.INK)
+
+
+## the impact's jagged star (its points longer along the hit): points out to r, in to r * ri between them
+func _star(im: Dictionary, r: float, ri: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	var jag: Array = im.jag
+	var n := jag.size()
+	var d: Vector2 = im.dir
+	for i in n * 2:
+		var a: float = TAU * i / (n * 2) + im.rot
+		var q := Vector2.from_angle(a)
+		var rr: float = r
+		if i % 2 == 0:
+			rr *= jag[i / 2] * (1.0 + 0.45 * absf(q.dot(d)))
+		else:
+			rr *= ri
+		pts.append(im.p + q * rr)
+	draw_colored_polygon(pts, col)
+
+
+## a tapered brush spike from a (thick) to b (a point)
+func _spike(a: Vector2, b: Vector2, w: float, col: Color) -> void:
+	var d := (b - a).normalized()
+	var n := Vector2(-d.y, d.x) * w * 0.5
+	var mid := a.lerp(b, 0.3)
+	draw_colored_polygon(PackedVector2Array([a - n * 0.6, mid - n, b, mid + n, a + n * 0.6]), col)
+
+
+## an ink blob, stretched along angle a
+func _blob(p: Vector2, r: float, a: float, stretch: float, alpha_k: float, flat := 1.0) -> void:
+	var pts := PackedVector2Array()
+	var ca := cos(a)
+	var sa := sin(a)
+	for i in 10:
+		var t := TAU * i / 10.0
+		var x := cos(t) * r * stretch
+		var y := sin(t) * r * flat
+		pts.append(p + Vector2(x * ca - y * sa, x * sa + y * ca))
+	draw_colored_polygon(pts, Color(Ink.INK, alpha_k))

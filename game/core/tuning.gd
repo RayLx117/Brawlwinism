@@ -99,6 +99,7 @@ const LEDGE_POP_SPEED := 330.0  # ...carried over the corner at least this fast
 const TEETER_REACH := 14.0      # standing still this close to an open edge, facing it: arms wheeling for balance (looks only)
 
 # ---- being knocked about
+const LUNGE_STOP := 44.0        # px centre to centre: an attack's lunge stops this close to someone in front of you
 const KNOCK_FRICTION := 1300.0  # sliding to a stop along the floor after a hit
 const KNOCK_AIR_DRAG := 0.4     # airborne after a hit: speed kept per second (0.4 = keeps 40% after 1 s)
 const KNOCK_STEER := 650.0      # px/s²: knocked through the air, you can bend your flight a little (hold a direction)

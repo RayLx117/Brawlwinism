@@ -99,10 +99,15 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		b.stun = stun_for(mv, b.combo)
 		b.jumps = T.AIR_JUMPS   # being hit gives back the double jump and the air dash (still on its cooldown), so you
 		b.airdashes = T.AIR_DASHES   # always have a way out once the stun ends
-		b.hurt = 14
-		b.hurt_kind = 1 if mv.pop > 200.0 else 0
+		b.hurt = State.HURT_FRAMES + 3 * int(mv.get("weight", 0))   # heavier hits hold the flinch longer
+		b.hurt_n = b.hurt
+		# the reaction: launched, or snapped back from a hit to the head, or doubled over one to the body
+		b.hurt_kind = 1 if mv.pop > 200.0 else (0 if pt.y < (b.R.chest as Transform2D).origin.y else 2)
 		b.knocked = true
+		b.facing = -kd   # turned to face the hit, so every reaction reads the right way round
 		b.vx = kd * mv.kb * (1.0 + 0.4 * (ls - 1.0))
+		if b.ground and mv.pop == 0.0 and mv.has("push"):   # on the floor: slid back a set distance, so a string never runs
+			b.vx = kd * sqrt(2.0 * T.KNOCK_FRICTION * float(mv.push) * (1.0 + 0.4 * (ls - 1.0)))   # you into them
 		if mv.pop != 0.0:
 			b.vy = -mv.pop * (1.0 + 0.3 * (ls - 1.0))
 			b.ground = false
