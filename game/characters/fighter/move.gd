@@ -104,7 +104,7 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 	if f.wall_slide:
 		if not was_sliding:   # caught the wall: the arms and knees soak it up
 			f.wall_sq = State.WALL_SQUASH
-			f.wall_k = clampf(maxf(f.wall_in, vy0) / State.WALL_HARD, 0.3, 1.0)
+			f.wall_k = clampf(maxf(f.wall_in, vy0) / State.WALL_HARD, 0.0, 1.0)
 		f.wall_t += dt
 		var vmax := minf(T.WALL_SLIDE_MAX, T.WALL_SLIDE_V0 + T.WALL_SLIDE_ACC * f.wall_t)
 		if vy0 > vmax:
@@ -120,6 +120,7 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 			f.airdashes = T.AIR_DASHES
 	if not f.ground and f.wall_touch:
 		f.wall_coyote = T.F(T.WALL_GRIP)
+	ledge_pop(sim, f, map, dir)
 
 	# ---- integrate and collide: walls, ceilings, floors (platforms only from above, and not while dropping through)
 	var prev_x: float = f.x
@@ -149,6 +150,45 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 		f.fastfall = false
 	elif f.vy < -100.0:
 		f.fastfall = false
+	f.teeter += ((1.0 if teetering(f, map, dir) else 0.0) - f.teeter) * (1.0 - exp(-12.0 * dt))
+
+
+## standing still at an open edge (no wall beyond it), facing out over it: the front foot is over nothing
+static func teetering(f: Dictionary, map: Dictionary, dir: int) -> bool:
+	if not f.ground or f.st != "free" or dir != 0 or absf(f.vx) > 40.0 or f.crouch_k > 0.3:
+		return false
+	var span := Stage.floor_span(map, f.x, f.y)
+	if span.is_empty():
+		return false
+	var edge: float = span[1] if f.facing > 0 else span[0]
+	if (edge - f.x) * f.facing > T.TEETER_REACH:
+		return false
+	var past := Vector2(edge + f.facing * 2.0, f.y)
+	return is_nan(Stage.floor_at(map, past.x, past.y, 2.0)) and not Stage.solid_at(map, past + Vector2(0.0, -10.0))
+
+
+## topping out just under a floor's corner (a climb that won't clear it, or falling past it), holding toward it: a hop up and
+## over onto the floor instead of snagging on the lip
+static func ledge_pop(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> void:
+	if f.ground or not f.wall_touch or f.st != "free" or f.knocked or f.fastfall:
+		return
+	var wd: int = -f.wall_n
+	if dir != wd:
+		return
+	var under: float = f.y - f.wall_top
+	if under <= 0.0 or under > T.LEDGE_POP:
+		return
+	if f.vy < 0.0 and f.vy * f.vy / (2.0 * T.GRAVITY) > under + 2.0:
+		return   # it'll clear the corner by itself
+	if is_nan(Stage.floor_at(map, f.wall_x + wd * 2.0, f.wall_top)):
+		return   # no floor on top of this wall
+	f.vy = -sqrt(2.0 * T.GRAVITY * (under + T.LEDGE_POP_CLEAR))
+	f.vx = wd * maxf(absf(f.vx), T.LEDGE_POP_SPEED)
+	f.facing = wd
+	f.wall_slide = false
+	f.wall_kick = State.WALL_KICK
+	f.wall_climb = true
+	State.event(sim, "ledgepop", f, { "at": Vector2(f.wall_x, f.wall_top) })
 
 
 static func air_control(f: Dictionary, dir: int, can_turn: bool) -> void:

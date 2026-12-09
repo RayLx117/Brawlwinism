@@ -50,7 +50,9 @@ static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int
 		var climb := In.held(inp, In.RIGHT if wd > 0 else In.LEFT)
 		f.vy = -T.WALL_JUMP_V
 		f.vx = -wd * (T.WALL_JUMP_UP if climb else T.WALL_JUMP_OFF)
-		f.facing = -wd
+		f.facing = wd if climb else -wd   # a climb stays facing the wall, a kick turns away from it
+		f.wall_kick = State.WALL_KICK
+		f.wall_climb = climb
 		f.wall_coyote = 0
 		f.wall_slide = false
 		f.carry = false

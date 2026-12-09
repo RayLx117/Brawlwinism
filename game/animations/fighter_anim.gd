@@ -41,6 +41,8 @@ static func base_pose(f: Dictionary) -> Dictionary:
 			target = Poses.skid(secs, along, minf(1.0, sk))
 		elif k > 0.0:
 			target = Poses.mix(target, Poses.gait(f.run, f.vx, f.gait_s, c, boost(f)), k)
+		if f.teeter > 0.01:
+			target = Poses.mix(target, Poses.teeter(secs), f.teeter)
 		return target
 	var take := 1.0 - smoothstep(0.0, float(TAKEOFF), float(f.leap)) if f.leap < TAKEOFF else 0.0
 	return Poses.air(f.arc, f.drift, take)
@@ -140,7 +142,7 @@ static func source(f: Dictionary) -> String:
 		"free":
 			if f.ground:
 				return "free_g_skid" if braking(f) else "free_g"
-			return "free_a" + ("_ff" if f.fastfall else "") + ("_w" if f.wall_slide else "")
+			return "free_a" + ("_ff" if f.fastfall else "") + ("_w" if f.wall_slide else "") + ("_k" if f.wall_kick > 0 else "")
 		"hitstun":
 			return "hit_%d_%d_%d" % [int(f.hurt > 0), f.hurt_kind, f.combo]
 	return f.st
@@ -169,6 +171,15 @@ static func animate(f: Dictionary) -> void:
 					var u := float(f.wall_sq) / State.WALL_SQUASH
 					target = Poses.mix(target, Poses.WALLCATCH, f.wall_k * u * u * (3.0 - 2.0 * u))
 					rate = 48.0
+			if f.wall_kick > 0 and not f.ground and not f.wall_slide:   # the wall jump's push off the wall
+				var u := 1.0 - float(f.wall_kick) / State.WALL_KICK
+				var push: Dictionary
+				if f.wall_climb:   # reach up the wall, the back leg driving down off it
+					push = Poses.mix(Poses.CLIMB_PUSH, Poses.CLIMB_REACH, smoothstep(0.0, 0.3, u))
+				else:   # both feet on the wall behind, driving off: coiled, then stretched out like a dive
+					push = Poses.mix(Poses.KICK_IN, Poses.KICK_OUT, smoothstep(0.0, 0.3, u))
+				target = Poses.mix(push, target, smoothstep(0.4, 1.0, u))
+				rate = 60.0
 			if f.flip > 0:   # the double jump: kick off the air, ball up and turn over, open out to the fall
 				var e := flip_e(f)
 				target = Poses.air(f.arc, f.drift, 1.0 - smoothstep(0.0, FLIP_PUSH, e))
@@ -227,7 +238,9 @@ static func animate(f: Dictionary) -> void:
 			if key in WRAP:
 				d = wrapf(d, -PI, PI)   # swing back the short way round after an over-the-top swing
 			if key in LEGS and f.ground and f.squash == State.LAND_SQUASH:
-				d = 0.0   # just landed: the feet are on the floor now and take the landing at once; the body eases in
+				d = 0.0
+			if f.wall_kick == State.WALL_KICK and not f.wall_climb:
+				d = 0.0   # kicked off a wall: turned round at once, the feet are on the wall and the push is now   # just landed: the feet are on the floor now and take the landing at once; the body eases in
 			f.off[key] = d
 	var k := exp(-rate * dt)
 	for key in Rig.KEYS:

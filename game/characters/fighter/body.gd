@@ -56,5 +56,6 @@ static func keep_off_walls(f: Dictionary, map: Dictionary) -> void:
 		f.R = build_rig(f)
 	f.wall_touch = glue or over > -3.0
 	f.wall_x = best[0]
+	f.wall_top = best[1]
 	f.wall_y = oy
 	f.wall_n = best[3]

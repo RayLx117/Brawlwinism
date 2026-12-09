@@ -15,6 +15,7 @@ const LAND_HARD := 1400.0     # ...and right down into a crouch from a fast fall
 const WALL_PAD := 2.0         # px kept between the outline and a wall
 const WALL_SQUASH := 9        # catching a wall: the arms and knees soak it up over this many frames...
 const WALL_HARD := 700.0      # ...all the way coming in at this speed (px/s, across or falling)
+const WALL_KICK := 16         # frames the wall jump's push shows (looks only): both feet driving off, or a reach up the wall
 static var F_DASH := T.F(T.DASH_TIME)
 static var F_AIR_DASH := T.F(T.AIR_DASH_TIME)
 static var F_AIR_DASH_CANCEL := T.F(T.AIR_DASH_CANCEL)

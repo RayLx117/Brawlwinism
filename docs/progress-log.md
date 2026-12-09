@@ -215,6 +215,15 @@ What's done and what's next, newest first. Details and file references for each 
       the fall, full at 700 px/s). Contact works on any face either way round (Practice's back wall, the lab pillar's
       right face); on a side face you can see, the hands meet its middle (the walk plane), on a hidden one its drawn edge.
       tests/test_wall.gd.
+- [x] Wall 2, the kick, the climb and the edges: a wall jump away from the wall (`KICK_IN` -> `KICK_OUT`, 16 frames,
+      `WALL_KICK`) turns round at once with both feet planted on the wall behind, knees folded, then drives off with the legs
+      long behind and the arms thrown forward like a dive, easing into the jump. A climb (holding toward the wall) now stays
+      facing the wall (it used to flip away for a frame) and shows `CLIMB_PUSH` -> `CLIMB_REACH`: front knee up, then the
+      front hand reaching high and the back leg driving down. Corner pop (move.gd `ledge_pop`, LEDGE_POP 30 px): topping out
+      just under a floor's corner (or falling past it), holding toward it, hops you up and over onto the floor instead of
+      snagging on the lip. Balance (move.gd `teetering`, poses.gd `teeter`): standing still facing out over an open edge (no
+      wall beyond), within TEETER_REACH 14 px, the weight goes onto the back foot, the front toes lift over nothing and both
+      arms wheel backwards.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

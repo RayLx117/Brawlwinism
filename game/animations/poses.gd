@@ -201,6 +201,28 @@ const SKID := {
 }
 
 
+## at an open edge, facing out over it: weight on the back foot, the front foot's toes lifted over nothing, leaning out and
+## catching it, both arms wheeling backwards (t = seconds)
+const TEETER := { "wheel": 12.5, "radius": 24.0, "lean": 0.3, "sway": 0.15, "lift": 7.0 }
+static func teeter(t: float) -> Dictionary:
+	var c: Dictionary = STANCE
+	var e: Dictionary = TEETER
+	var a: float = t * e.wheel
+	var d: float = c.height - 1.0
+	var f := Rig.leg_ik(c.front_foot + 3.0, d - e.lift)
+	var k := Rig.leg_ik(c.back_foot + 6.0, d)
+	var tl: float = c.lean + e.lean + e.sway * sin(a * 0.5)
+	var chest_ang: float = tl + c.pelvis + c.belly + c.chest
+	var r: float = e.radius
+	var fa := Rig.arm_ik(chest_ang, Vector2(cos(a), -sin(a)) * r)   # the top of the circle swings backwards
+	var ba := Rig.arm_ik(chest_ang, Vector2(cos(a + PI * 0.8), -sin(a + PI * 0.8)) * r)
+	return make({
+		"tl": tl, "hp": c.pelvis, "ab": c.belly, "ch": c.chest, "hd": c.head + 0.3 - chest_ang,
+		"fa1": fa.x, "fa2": fa.y, "fa3": 0.0, "ba1": ba.x, "ba2": ba.y, "ba3": 0.0,
+		"fl1": f.x, "fl2": f.y, "bl1": k.x, "bl2": k.y, "ff": -0.45, "bf": 0.0, "dx": 0.0, "sp": 0.0,
+	})
+
+
 static func skid(t: float, along: float, k: float) -> Dictionary:
 	var stop := along > 0.0
 	var q := idle(t, SKID.deep * k, SKID.brace * k if stop else 0.0, 0.0 if stop else SKID.brace * k)
@@ -327,6 +349,14 @@ static var FALL := make({ "tl": 0.1, "hd": -0.04, "fa1": -1.05, "fa2": -1.45, "b
 static var WALLSLIDE := make({ "tl": 0.18, "hd": 0.18, "fa1": -2.26, "fa2": -0.31, "ba1": -1.7, "ba2": -0.92, "fl1": -1.46, "fl2": 1.04, "bl1": -0.26, "bl2": 1.64, "ff": -0.31, "bf": 0.5 })
 ## catching the wall: elbows give, knees fold, head ducks (mixed in for a moment on the impact)
 static var WALLCATCH := make({ "tl": 0.36, "hd": 0.5, "fa1": -2.05, "fa2": -1.05, "ba1": -1.5, "ba2": -1.6, "fl1": -1.7, "fl2": 1.7, "bl1": -0.45, "bl2": 2.15, "ff": -0.4, "bf": 0.6 })
+## the wall kick (wall jump away from the wall, which is behind you): both feet planted on it, knees folded, coiled forward...
+static var KICK_IN := make({ "tl": 0.6, "hd": -0.2, "fa1": -0.5, "fa2": -1.4, "ba1": 0.5, "ba2": -1.2, "fl1": 0.3, "fl2": 1.5, "bl1": 0.55, "bl2": 1.35, "ff": 0.5, "bf": 0.55 })
+## ...then driven straight off it: legs long behind, toes pointed, arms thrown forward like a dive
+static var KICK_OUT := make({ "tl": 0.8, "hd": -0.5, "fa1": -2.3, "fa2": -0.25, "ba1": -1.3, "ba2": -0.6, "fl1": 0.55, "fl2": 0.2, "bl1": 0.85, "bl2": 0.3, "ff": 0.9, "bf": 0.9 })
+## the wall climb (wall jump holding toward the wall): the front knee up and the hands on the wall...
+static var CLIMB_PUSH := make({ "tl": 0.2, "hd": 0.0, "fa1": -2.3, "fa2": -0.7, "ba1": -1.9, "ba2": -1.1, "fl1": -1.7, "fl2": 1.9, "bl1": -0.5, "bl2": 1.5, "ff": -0.2, "bf": 0.4 })
+## ...then the front hand reaching high, the back hand pushing down, the back leg straight, driving up
+static var CLIMB_REACH := make({ "tl": 0.08, "hd": -0.4, "fa1": -2.95, "fa2": -0.15, "ba1": -1.2, "ba2": -1.3, "fl1": -1.5, "fl2": 1.8, "bl1": 0.15, "bl2": 0.25, "ff": -0.2, "bf": 0.8 })
 ## ragdoll: weak springs pull the limbs toward this loose sprawl while the body tumbles
 static var LIMP := make({ "tl": -0.25, "hd": -0.35, "fa1": 0.7, "fa2": -0.6, "ba1": 1.5, "ba2": -0.35, "fl1": -0.6, "fl2": 0.8, "bl1": 0.35, "bl2": 0.45, "ff": 0.3, "bf": 0.4 })
 # partial poses (laid over another)

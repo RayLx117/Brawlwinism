@@ -93,6 +93,10 @@ const WALL_LOCK := 560.0        # ...and from here the wall won't give you a jum
 const WALL_JUMP_V := 820.0
 const WALL_JUMP_OFF := 430.0    # kicking off the wall
 const WALL_JUMP_UP := 150.0     # jumping up it (holding toward the wall)
+const LEDGE_POP := 30.0         # feet this far under a floor's corner, holding toward it and not going to clear it: popped up over
+const LEDGE_POP_CLEAR := 16.0   # ...to this high over the floor (px)
+const LEDGE_POP_SPEED := 330.0  # ...carried over the corner at least this fast
+const TEETER_REACH := 14.0      # standing still this close to an open edge, facing it: arms wheeling for balance (looks only)
 
 # ---- being knocked about
 const KNOCK_FRICTION := 1300.0  # sliding to a stop along the floor after a hit

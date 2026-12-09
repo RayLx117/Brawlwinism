@@ -38,5 +38,65 @@ func run(t) -> void:
 		t.check(f.wall_slide and f.vy <= vmax + 0.5, "...then slides no faster than the wall allows (%.0f <= %.0f)" % [f.vy, vmax])
 
 
+	# the wall jump: kicking off turns away from the wall, climbing stays facing it; both show the push
+	for climb in [false, true]:
+		var s := _sliding()
+		var f: Dictionary = s.fighters[0]
+		var held := In.RIGHT if climb else 0
+		Sim.step(s, [In.make(held | In.JUMP, In.JUMP), In.empty()])
+		t.check(f.wall_kick > 0 and f.wall_climb == climb, "a wall %s shows its push" % ("climb" if climb else "kick"))
+		t.check(f.facing == (1 if climb else -1), "...facing %s the wall" % ("into" if climb else "away from"))
+	# a climb that tops out just under a floor's corner pops up over it instead of snagging on the lip
+	for y0 in [660.0, 680.0]:
+		var s := Sim.create()
+		var f: Dictionary = s.fighters[0]
+		s.fighters[1].x = 900.0
+		f.x = 90.0
+		f.y = y0
+		f.ground = false
+		f.vx = 200.0
+		f.vy = 50.0
+		var popped := false
+		for i in 70:
+			var p := In.JUMP if i == 6 else 0
+			Sim.step(s, [In.make(In.RIGHT | (In.JUMP if i >= 6 and i < 40 else 0) | p, p), In.empty()])
+			for e in s.events:
+				popped = popped or e.type == "ledgepop"
+			if f.ground:
+				break
+		t.check(popped and f.ground and f.x > 150.0, "a climb from %.0f px under the cliff's top pops up onto the floor (x %.0f)" % [y0 - 540.0, f.x])
+	# standing still at the open edge facing out: the balance pose; not at the foot of the back wall
+	var s2 := Sim.create()
+	var g: Dictionary = s2.fighters[0]
+	s2.fighters[1].x = 900.0
+	g.x = 160.0
+	g.facing = -1
+	for i in 20:
+		Sim.step(s2, [In.empty(), In.empty()])
+	t.check(g.teeter > 0.9, "standing at the open edge facing out over it: wheeling for balance (%.2f)" % g.teeter)
+	g.facing = 1
+	for i in 20:
+		Sim.step(s2, [In.empty(), In.empty()])
+	t.check(g.teeter < 0.1, "...not facing back in")
+	g.x = 1170.0
+	for i in 20:
+		Sim.step(s2, [In.empty(), In.empty()])
+	t.check(g.teeter < 0.1, "...and not against a wall")
+
+
+## fighter 0 sliding down Practice's back wall
+func _sliding() -> Dictionary:
+	var s := Sim.create()
+	var f: Dictionary = s.fighters[0]
+	s.fighters[1].x = 300.0
+	f.x = 1110.0
+	f.y = 120.0
+	f.ground = false
+	f.vx = 300.0
+	for i in 20:
+		_step(s, In.RIGHT)
+	return s
+
+
 func _step(s: Dictionary, held: int) -> void:
 	Sim.step(s, [In.make(held, 0), In.empty()])
