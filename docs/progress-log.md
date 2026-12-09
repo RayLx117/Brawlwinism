@@ -153,6 +153,7 @@ What's done and what's next, newest first. Details and file references for each 
   snap out of it, attack / double jump out of it at frame 5. Fixed on the way: holding down out of a down dodge snapped
   straight into the fast fall's 900 px/s kick; a fast fall started while gravity eases back in now builds up instead.
   Preview: previews/air-combo.png (slide kick > chase dash up > up-air).
+- [x] Ray: fast fall top speed bonus halved (FAST_FALL = MAX_FALL + 210 = 1290 px/s, was 1500). The 900 px/s kick is unchanged.
 - Air overhaul done; WAITING for Ray's feedback on the dodge and the combo tools. Next after that: overhaul step 3, dashes
   (the ground dash), then hit feel (jab and cross first).
 
