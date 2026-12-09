@@ -224,6 +224,11 @@ What's done and what's next, newest first. Details and file references for each 
       snagging on the lip. Balance (move.gd `teetering`, poses.gd `teeter`): standing still facing out over an open edge (no
       wall beyond), within TEETER_REACH 14 px, the weight goes onto the back foot, the front toes lift over nothing and both
       arms wheel backwards.
+- [x] Wall 3: tests/test_wall.gd (the catch both ways, the slide speed cap, kick vs climb facing, the corner pop from 120 and
+      140 px under the cliff's top, balance only facing an open edge). Previews: previews/walls.png (catch and kick off, climb
+      twice and pop over, balance at the edge) and previews/walls.mp4 (the same three, 60 fps).
+- Dashes step (slide, walls, stages) done; WAITING for Ray's feedback on the stages, the slide and the walls. Next after that:
+  hit feel (jab and cross first).
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
