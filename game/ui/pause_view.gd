@@ -42,6 +42,7 @@ var items := [
 	["Hitboxes", "boxes", "toggle"],
 	["Damage numbers", "dmgnums", "toggle"],
 	["Controls", "controls", "act"],
+	["Main Menu", "home", "act"],
 ]
 var host: Object
 var is_open := false

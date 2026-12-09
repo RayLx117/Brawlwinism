@@ -56,6 +56,8 @@ func _place(f: Dictionary) -> Dictionary:
 	var c: Vector2 = fighter_view._drawn[f.id][1]
 	var view: Rect2 = camera.view
 	var body: Rect2 = f.box   # the body's bounds (sim frame), moved to where it's drawn this frame
+	if body.size.x < 10.0 or body.size.y < 10.0:   # (not built yet: before the first frame)
+		return {}
 	if f.R.has("centre"):
 		body.position += c - (f.R.centre as Vector2)
 	if view.intersects(body.grow(-4.0)):   # some of them still shows

@@ -16,6 +16,7 @@ const OffscreenView = preload("res://ui/offscreen_view.gd")
 const PortraitView = preload("res://ui/portrait_view.gd")
 const PauseView = preload("res://ui/pause_view.gd")
 const PracticeView = preload("res://ui/practice_view.gd")
+const HomeView = preload("res://ui/home/home_view.gd")
 const Stage = preload("res://stages/stage.gd")
 const FxView = preload("res://fx/fx_view.gd")
 const AudioView = preload("res://audio/audio_view.gd")
@@ -33,6 +34,8 @@ var fx_view: Node2D
 var audio_view: Node2D
 var practice_view: Node2D
 var pause_view: Node2D
+var home_view: Node2D
+var start_home := true      # open on the home screen (the screenshot tools turn this off to go straight into practice)
 var hud: CanvasLayer          # fixed on the screen, over the world
 var camera: RefCounted        # the dynamic camera (stages/camera_view.gd): moves the world, never the sim
 var acc := 0.0
@@ -93,6 +96,16 @@ func _ready() -> void:
 	pause_view = PauseView.new()
 	pause_view.host = self
 	menus.add_child(pause_view)
+	var home_layer := CanvasLayer.new()   # over everything
+	home_layer.layer = 30
+	add_child(home_layer)
+	home_view = HomeView.new()
+	home_view.host = self
+	home_layer.add_child(home_view)
+	if start_home:
+		home_view.show_home(true)
+	else:
+		home_view.visible = false
 
 
 func _process(delta: float) -> void:
@@ -108,6 +121,10 @@ func _process(delta: float) -> void:
 	if ui.has("fullscreen"):
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if home_view.visible:
+		home_view.step(ui, delta)
+		if home_view.is_active():
+			return
 	if pause_view.is_open:
 		pause_view.step(ui, delta)
 		return
@@ -188,6 +205,15 @@ func act(id: String) -> void:
 		"restart":
 			_pause(false)
 			restart_round()
+		"home":
+			_pause(false)
+			home_view.show_home(false)
+		"practice":
+			restart_round()
+			controls.clear()
+			home_view.leave()
+		"quit":
+			get_tree().quit()
 
 
 func toggle(id: String) -> bool:

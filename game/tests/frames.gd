@@ -23,6 +23,7 @@ func _initialize() -> void:
 		var kv := a.split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	game = load("res://main.tscn").instantiate()
+	game.start_home = false   # straight into practice
 	root.add_child(game)
 
 

@@ -13,7 +13,10 @@ func _initialize() -> void:
 		var kv := a.split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	var scene: PackedScene = load(args.get("scene", "res://main.tscn"))
-	root.add_child(scene.instantiate())
+	var node := scene.instantiate()
+	if "start_home" in node:   # main.tscn: the home screen with home=1, else straight into practice
+		node.start_home = args.has("home")
+	root.add_child(node)
 
 
 func _process(_delta: float) -> bool:
