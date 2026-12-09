@@ -2,6 +2,25 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## 2026-12-09: fist attack overhaul (Ray's brief)
+
+Ray: the fist attacks are too fast and zippy; pace them, make them real swings with really good fighting animation; redesign
+a move or its hitbox where that's clearly better. Ground strings should lock the target in like Roblox combat-game M1 chains
+(punch, punch, uppercut): the light hits put the target in the right spot so the whole chain lands (re-chaining with
+abilities: later). A critic subagent grades each attack until it honestly calls it polished; its findings feed the rules
+for future attacks. When its points look excessive, Ray gets a GIF and decides. Plan okayed: 1 critic, 2 combo lock,
+3 re-pace and re-animate each fist move (jab, cross, the 3 finishers, low kick / dash punch / slide kick, the 4 aerials).
+
+- [x] Step 1, the critic: `.claude/agents/attack-critic.md` (Opus, read-only; premise "what is wrong or lacking, or what
+      would make it better?" until POLISHED; findings rated must / should / nice with frame evidence, a concrete fix and a
+      candidate rule). Its packet: `tests/review.gd` (scripted input vs a standing bot, hitboxes shown, frames + per-frame
+      JSON) and `tests/review_sheet.py` (frame sheet with phase strips, a spacing / hitstun trace, real-speed and
+      quarter-speed GIFs). `docs/combat-standard.md` holds the rules it grows (rule 1: strings are true combos from any
+      chaining press, +3 frames). Calibration on the old string (docs/reviews/old-string-calibration.md; previews
+      review-old-string-*): NOT YET, combo F: the target is free 9 frames before the uppercut, every hit lands with the bodies
+      overlapping, 6-7 frame startups with no visible wind-up, the cross is a mirrored jab, no follow-through.
+- Next: Step 2, combo lock (light hits place the target at the next hit's spot; the attacker's step aims at it too).
+
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
 
 Ray's brief: polish the attacks and hit feel until they feel great (pace, combos, balance, animation), finish the sword's

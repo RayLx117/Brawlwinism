@@ -1,0 +1,105 @@
+extends SceneTree
+## Attack review capture (the critic's packet, never shipped): runs practice with scripted input for the player against a
+## standing bot, hitboxes shown, and saves one image per sim frame plus a per-frame log (JSON) of both fighters.
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --audio-driver Dummy --max-fps 60 \
+##     --script res://tests/review.gd -- script="0:attack;12:attack;28:attack+right" frames=80 out=/tmp/rev/jab [gap=90] \
+##     [hold=right@20] [boxes=0] [bot_face=1]
+## script: frame:buttons;... (buttons joined with +, pressed and held that frame). hold: buttons held from a frame on.
+## Saves <out>_000.png ... and <out>.json; tests/review_sheet.py turns them into the sheet, the trace and the clip.
+
+const Sim = preload("res://core/sim.gd")
+const In = preload("res://netcode/input.gd")
+const Moves = preload("res://weapons/fists/moves.gd")
+
+const BUTTONS := { "attack": In.ATTACK, "jump": In.JUMP, "shift": In.SHIFT, "left": In.LEFT, "right": In.RIGHT,
+	"up": In.UP, "down": In.DOWN }
+
+var args := {}
+var game: Node
+var presses := {}
+var hold_mask := 0
+var hold_from := 0
+var sim_frame := 0
+var tick := 0
+var log := []
+var pending := {}
+
+
+func _buttons(s: String) -> int:
+	var m := 0
+	for b in s.split("+", false):
+		m |= BUTTONS[b]
+	return m
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	for part in String(args.get("script", "0:attack")).split(";", false):
+		var kv := part.split(":")
+		presses[int(kv[0])] = _buttons(kv[1])
+	if args.has("hold"):
+		var hv := String(args.hold).split("@")
+		hold_mask = _buttons(hv[0])
+		hold_from = int(hv[1]) if hv.size() > 1 else 0
+	game = load("res://main.tscn").instantiate()
+	game.start_home = false
+	root.add_child(game)
+
+
+func _snap(f: Dictionary) -> Dictionary:
+	var scr: Vector2 = game.world.transform * Vector2(f.x, f.y)
+	var mv: Dictionary = Moves.MOVES.get(f.move, {})
+	var phase := ""
+	if f.st == "attack" and not mv.is_empty():
+		var t: int = f.mt
+		phase = "startup" if t < mv.startup else ("active" if t < mv.startup + mv.active else "recovery")
+	return { "x": f.x, "y": f.y, "sx": scr.x, "sy": scr.y, "vx": f.vx, "vy": f.vy, "facing": f.facing, "ground": f.ground,
+		"st": f.st, "move": f.move, "mt": f.mt, "phase": phase, "stun": f.stun, "damage": f.damage, "combo": f.combo,
+		"hurt_kind": f.hurt_kind }
+
+
+func _process(_delta: float) -> bool:
+	tick += 1
+	if tick < 3:
+		return false
+	var out: String = args.get("out", "/tmp/rev/move")
+	var frames := int(args.get("frames", "60"))
+	if tick == 3:
+		game.set_process(false)   # the tool steps the sim itself (main's loop would run it on real time)
+		game.camera.fixed = true
+		game._look(game.camera.update(0.0))
+		game.fighter_view.show_boxes = args.get("boxes", "1") != "0"
+		var a: Dictionary = game.sim.fighters[0]
+		var b: Dictionary = game.sim.fighters[1]
+		a.x = float(args.get("x", "420"))
+		a.facing = 1
+		b.x = a.x + float(args.get("gap", "90"))
+		b.facing = int(args.get("bot_face", "-1"))
+		DirAccess.make_dir_recursive_absolute(out.get_base_dir())
+	# alternate: step the sim one frame, then save the frame drawn from it on the next tick
+	if tick % 2 == 0:
+		if not pending.is_empty():
+			root.get_viewport().get_texture().get_image().save_png(out + "_%03d.png" % (sim_frame - 1))
+			log.append(pending)
+			pending = {}
+		if sim_frame >= frames:
+			var fa := FileAccess.open(out + ".json", FileAccess.WRITE)
+			fa.store_string(JSON.stringify({ "script": args.get("script", ""), "hold": args.get("hold", ""), "frames": log }))
+			fa.close()
+			return true
+		return false
+	var p: int = presses.get(sim_frame, 0)
+	var h: int = p | (hold_mask if sim_frame >= hold_from else 0)
+	Sim.step(game.sim, [In.make(h, p), In.empty()])
+	game.fighter_view.on_events(game.sim.events)
+	game.fx_view.on_frame(game.sim.events)
+	game.fighter_view.alpha = 1.0
+	var ev := []
+	for e in game.sim.events:
+		if e.type in ["hit", "parried"]:
+			ev.append({ "type": e.type, "by": e.by, "f": e.f, "move": e.move, "x": e.x, "y": e.y })
+	pending = { "i": sim_frame, "input": p, "a": _snap(game.sim.fighters[0]), "b": _snap(game.sim.fighters[1]), "events": ev }
+	sim_frame += 1
+	return false
