@@ -26,9 +26,6 @@ const PANEL := 205.0     # formwork panel width (joints on the faces and across 
 const LIP := 9.0         # ink: the front lip and the silhouette edges the fighters meet
 const BACK := 3.6        # ink: lines going back
 
-const FRONT := Color8(167, 167, 161)
-const TOP := Color8(201, 200, 192)
-const SIDE := Color8(189, 188, 181)
 
 var map_id := "practice"
 var area := Rect2()        # what to cover (set by stage_view before this is added)
@@ -48,8 +45,9 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_ta = area.grow(SIDE_MAX + 40.0)
 	_tex.front = _bake(_paint_front)
-	_tex.top = _bake(func(ci): _concrete(ci, _rect_poly(_ta), TOP, 213, Color8(80, 80, 84)))
-	_tex.side = _bake(func(ci): _concrete(ci, _rect_poly(_ta), SIDE, 212, Color8(70, 70, 74)))
+	var paint := Stage.paint(Stage.get_map(map_id))   # the map's surface colours (debris off them takes the same)
+	_tex.top = _bake(func(ci): _concrete(ci, _rect_poly(_ta), paint.top, 213, Color8(80, 80, 84)))
+	_tex.side = _bake(func(ci): _concrete(ci, _rect_poly(_ta), paint.side, 212, Color8(70, 70, 74)))
 
 
 ## the camera shows this part of the world: the vanishing x follows its middle
@@ -333,7 +331,7 @@ func _dry(pts: Array, w: float, seed: int, o := {}) -> void:
 func _paint_front(ci: CanvasItem) -> void:
 	var map := Stage.get_map(map_id)
 	var all := _rect_poly(_ta)
-	_concrete(ci, all, FRONT, 211, Color8(60, 60, 66))
+	_concrete(ci, all, Stage.paint(map).front, 211, Color8(60, 60, 66))
 	var r := RandomNumberGenerator.new()
 	r.seed = 3
 	var L := _ta.position.x

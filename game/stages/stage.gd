@@ -9,6 +9,8 @@ extends RefCounted
 ##   offscreen = [left, top, right, bottom]: room past the camera edge before the knock-out lines, where a fighter is off the
 ##               screen and can still recover (like Brawlhalla). Leaving past a knock-out line KOs you
 ##   spawns    = where each fighter starts: [x, y, facing] (standing on a floor); homes = where they drop back in from after a KO
+##   paint     = the colours of its surfaces, [r, g, b] each: "top" (floors), "side" (walls), "front" (the faces towards us).
+##               The ground is painted in them and debris knocked off a surface takes them (optional: PAINT otherwise)
 ##
 ## THE RULE FOR EVERY STAGE (Ray, 2026-12-09): build it with a hidden camera edge, draw its art over that whole box (plus
 ## stage_view.EDGE past it), and keep the knock-out lines beyond it. The box must be at least the view at the closest zoom
@@ -43,6 +45,9 @@ const MAPS := {
 		"homes": [[300.0, 160.0], [800.0, 120.0]],
 	},
 }
+
+## the default surface colours: board-formed concrete
+const PAINT := { "top": [201, 200, 192], "side": [189, 188, 181], "front": [167, 167, 161] }
 
 const CLIFF_GRACE := 4.0   # px under a floor before a body counts as beside the face below it (feet on the floor never do)
 const BODY_H := 92.0       # a standing fighter's height above the feet, for ceilings and walls beside the body
@@ -204,3 +209,27 @@ static func blast_box(m: Dictionary) -> Rect2:
 static func off_screen(m: Dictionary, p: Vector2) -> bool:
 	var b := blast_box(m)
 	return p.x < b.position.x or p.x > b.end.x or p.y < b.position.y or p.y > b.end.y
+
+
+# ---------------------------------------------------------------- debris (a shared mechanic: Ray, 2026-12-09)
+## Anything that hits the stage hard (a limp body, later weapons, projectiles, stage hazards) calls this: the view throws up
+## chips and dust in the colours of the surface it hit (fx/debris_view.gd). Sim side it's an event only, so it never changes
+## the game. at: the point on the surface; n: the way out of it; v: how hard (px/s into it); src: what hit it (for looks)
+static func debris(sim: Dictionary, at: Vector2, n: Vector2, v: float, src := "") -> void:
+	sim.events.append({ "type": "debris", "x": at.x, "y": at.y, "n": n, "v": v, "src": src })
+
+
+## a map's surface colours (its own paint, else the default)
+static func paint(m: Dictionary) -> Dictionary:
+	var p: Dictionary = m.get("paint", {})
+	var out := {}
+	for k in PAINT:
+		var c: Array = p.get(k, PAINT[k])
+		out[k] = Color8(int(c[0]), int(c[1]), int(c[2]))
+	return out
+
+
+## the colour of the surface facing out along n at a point: a floor's top, else a wall's side
+static func surface_color(m: Dictionary, n: Vector2) -> Color:
+	var p := paint(m)
+	return p.top if n.y < -0.5 else p.side

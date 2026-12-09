@@ -6,6 +6,7 @@ extends Node2D
 ##     and ink drops flung after it that splat where they land. All of it scales with the hit's weight (light, medium, heavy,
 ##     kill); kill blows also kick the camera along the hit (camera_view.gd kick).
 ##   - the parry: a sharp burst of short ink ticks straight back at the attacker.
+##   - stage debris: chips and dust in the colours of the surface hit (fx/debris_view.gd, from Stage.debris events).
 ##   - a sword's swing (Ray's design, from the prototype): invisible points along the blade each leave a thin, fading ink
 ##     hairline along their path while its hitbox is live (fast swings filled in between frames; slow movement draws nothing),
 ##     and a fast blade sheds small ink flecks off its outer half.
@@ -18,6 +19,7 @@ const Effects = preload("res://cards/effects.gd")
 const Attack = preload("res://characters/fighter/attack.gd")
 const Stage = preload("res://stages/stage.gd")
 const Ink = preload("res://art/ink.gd")
+const DebrisView = preload("res://fx/debris_view.gd")
 
 const TRAIL_LEAD := 2        # frames before the strike the swoosh starts
 const TRAIL_LEN := 7         # sim frames of tip path the swoosh keeps
@@ -48,15 +50,21 @@ var _impacts := []     # { p, dir: Vector2, w (0-3), t, spikes: [[angle, len, wi
 var _drops := []       # { p, v, r, t, floor, splat (-1 flying, else s since landing), sx }
 var _motes := []       # telegraph motes { from, id, limb, t, life }
 var _ticks := []       # parry ticks { p, a, len, t }
+var debris: Node2D     # stage debris (fx/debris_view.gd), drawn over the stage and the fighters
 var _hair := {}        # fighter id -> { lines: [[{ p, t, life } or null, ...] per point], life: [per point], live, prev, tip }
 
 
 func _ready() -> void:
 	_rng.seed = 7
+	debris = DebrisView.new()
+	debris.sim = sim
+	debris.map = map
+	add_child(debris)
 
 
 ## once per sim frame, after the step
 func on_frame(events: Array) -> void:
+	debris.on_frame(events)
 	for e in events:
 		match e.type:
 			"hit":

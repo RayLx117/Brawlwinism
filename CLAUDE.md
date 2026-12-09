@@ -44,6 +44,11 @@ continue with <step description>?"
   covers that whole box; the knock-out lines sit beyond it, so fighters can be off-screen and still recover (like Brawlhalla).
   The camera is dynamic and smooth, zooms in to 1.2 at most, and on small stages barely moves.
 - The new combat system is the ruleset for every future weapon and move.
+- **Stage debris is a shared mechanic** (2026-12-09): anything that hits the stage hard (ragdolls now; weapons, projectiles,
+  hazards later) calls `Stage.debris(sim, at, n, v, src)`; `fx/debris_view.gd` throws chips and dust in the hit surface's
+  colours (the map's `paint`, which the ground is drawn in too). Use it for every future impact on the stage.
+- Ragdolls: the torso leads and the limbs drag; only the torso and head meet the stage (limbs fold); land flat; a hard hit
+  into a wall smashes flat on it, then peels off (`animations/ragdoll.gd`).
 - Ink splash effects can wait; feel first. Online mode later, so everything is built rollback-ready now.
 - The look: ink on paper, bold dry-brush strokes, watercolor stain fills, the liquid-ink goo border; no glows, digital
   gradients or flat vector UI (`docs/art-direction.md`).
@@ -86,7 +91,7 @@ characters/
 animations/
   poses.gd                   idle, walk, sprint and every movement pose
   fighter_anim.gd            the pose each state wants, attack key tracks, spins
-  ragdoll.gd                 the limp body after a kill blow
+  ragdoll.gd                 the limp body after a kill blow: torso-led flight, folding limbs, flat landings, wall smash
 weapons/
   fists/moves.gd             the fist moveset table and the combat standard; pick() chooses a move (sword moves merged in)
   sword/sword.gd             the held katana: grip, stances, keyed swings, blade points; sword.png is Ray's traced sword
@@ -95,7 +100,8 @@ weapons/
 hitboxes/
   combat.gd                  all hits collected, then applied together: knockback, parry, kills
 stages/
-  stage.gd                   maps as blocks + drop-through platforms; camera edge, knock-out lines, spawns (the stage rule)
+  stage.gd                   maps as blocks + drop-through platforms; camera edge, knock-out lines, spawns (the stage rule);
+                             surface `paint` and Stage.debris (the shared debris event)
   stage_view.gd              holds the backdrop, vignette and ground; passes the camera's view on
   backdrop_view.gd           the depth behind: the paper and parallax layers (skyline, hall)
   ground_view.gd             every block and platform as pseudo-3D concrete (the depth rule)
@@ -103,6 +109,7 @@ stages/
   camera_view.gd             the smooth dynamic camera (max zoom 1.2, never past the camera edge)
 fx/
   fx_view.gd                 hit effects from sim events: swing swoosh, ink impact star and spikes, drops, telegraph, parry
+  debris_view.gd             stage debris (shared): chips and dust in the hit surface's paint, from Stage.debris events
 cards/                       one small data file per card (sword, no_scope, divine_general) + art/
   cards.gd / mods.gd         the card list; weapon copies, modifier rolls and their stats
   effects.gd                 modifier effects in the sim (stats and hooks); effects_view.gd draws them

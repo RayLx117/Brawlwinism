@@ -44,7 +44,10 @@ reviews (below): a note that holds up across moves becomes a rule here, dated.
 6. **Reactions read the hit.** The flinch is picked by where it lands (head, body, legs); a launcher is reviewed with its
    follow-up. Flinches never point a limb at the attacker at strike height: a fighter that can't act never shows an
    actionable pose.
-7. **Knockdowns land flat and get up like a body.** A floor-level kill (the headbutt, a stomp on someone standing) never
+7. **Knockdowns land flat and get up like a body.** (Ragdolls in general, Ray 2026-12-09: the torso leads the flight and the
+   head and limbs drag behind it; only the torso and head meet the stage, a limb folds against a surface instead of propping
+   the body up; bodies land flat, and a hard hit into a wall smashes flat on it for a beat; every hard contact throws
+   debris in the surface's colours, Stage.debris.) A floor-level kill (the headbutt, a stomp on someone standing) never
    bounces or rotates past flat; it lies a beat, then sits up (knees tucked, a hand planted) before standing into the
    stance as control returns.
 8. **Chain windows come from the stun** (`Moves.chain_after`): a light hit's window after it ends is its hitstun (after one

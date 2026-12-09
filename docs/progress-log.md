@@ -85,6 +85,31 @@ for future attacks. When its points look excessive, Ray gets a GIF and decides. 
       test_hits: the string with the headbutt from 55 / 90 / 102 px (feet planted), finisher 12 late lands / 20 late gaps.
 - Next: Ray's feedback on the pace and the headbutt.
 
+## 2026-12-09: ragdoll overhaul (Ray's brief, plan okayed)
+
+Ray: ragdolls don't flop well with the environment (stiff, arms prop them up); they should "fly" with the torso leading and the
+limbs and head dragging along by the velocity; fall flat on floors (like the headbutt), smash flat into walls; collisions throw
+debris coloured by the surface hit (different per stage). Debris is a shared ("memorized") mechanic for future stuff.
+
+- [x] Torso-led flight (animations/ragdoll.gd): the body turns its back into the flight (LEAD spring, the hit's spin dies into
+      it); the head and limbs are floppy springs (JOINT_K / JOINT_DAMP) dragged toward TRAIL (jackknifed, limbs out in front)
+      by speed (DRAG_SPEED); knockdowns are swept with a third of the drag; the neck has a limit (NECK).
+- [x] Collisions by the torso and head only (`Ragdoll.core`); a limb past a floor or wall folds onto it (elbow / knee, hand /
+      foot, wrist / ankle: `_fold`). Floors: a soft bounce only past FLOOR_BOUNCE (450 px/s, keeping 0.3), else flat (FLAT
+      pose, limbs along the body). Walls: past SPLAT (450 px/s) the body slams flat on it (upright or upside down, SMASH
+      pose: arms up along the wall), held 9-20 frames sliding a little, then peels off (PEEL) and drops; slower it bounces
+      (0.3). Before: a wall hit rebounded at 0.82 and slid the body across the whole stage. Fixed on the way: the "slid off
+      the edge" check measured from the root, which swings below the floor once the body lies flat, so a knockdown skidded on
+      with no friction.
+- [x] Stage debris, shared (stages/stage.gd `Stage.debris`, `paint`, `surface_color`; fx/debris_view.gd, owned by fx_view):
+      chips of the surface (its colour, darker breaks, an ink edge) that tumble, hop once and lie a moment, ink specks, and a
+      dust puff in the surface's colour; more and bigger the harder. Maps take a `paint` (top / side / front); the ground is
+      drawn in it (ground_view.gd), so a differently painted stage throws its own debris colour.
+- [x] tests/test_ragdoll.gd: back leads in flight; lands flat with the torso on the floor and no limb through it; a hard wall
+      hit sticks (never through), peels away and drops near the wall, with debris off the wall's face in its colour; a soft
+      one bounces; a knockdown never bounces and gets up; save / restore replays exactly. 435 checks pass. review.gd `dmg=`.
+- Next: Ray's feedback on the ragdolls (GIFs sent).
+
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
 
 Ray's brief: polish the attacks and hit feel until they feel great (pace, combos, balance, animation), finish the sword's
