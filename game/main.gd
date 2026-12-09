@@ -10,6 +10,7 @@ const Bot = preload("res://characters/bot.gd")
 const Controls = preload("res://ui/controls.gd")
 const StageView = preload("res://stages/stage_view.gd")
 const FighterView = preload("res://characters/fighter/fighter_view.gd")
+const HudView = preload("res://ui/hud_view.gd")
 
 const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch the game slows rather than jumping)
 
@@ -20,6 +21,7 @@ var controls: Node
 var world: Node2D
 var stage_view: Node2D
 var fighter_view: Node2D
+var hud: CanvasLayer          # fixed on the screen, over the world
 var acc := 0.0
 var lockstep := false
 var paused := false
@@ -39,10 +41,17 @@ func _ready() -> void:
 	world = Node2D.new()
 	add_child(world)
 	stage_view = StageView.new()
+	stage_view.map_id = sim.map_id
 	world.add_child(stage_view)
 	fighter_view = FighterView.new()
 	fighter_view.sim = sim
 	world.add_child(fighter_view)
+	hud = CanvasLayer.new()
+	hud.layer = 10
+	add_child(hud)
+	var hud_view := HudView.new()
+	hud_view.map_id = sim.map_id
+	hud.add_child(hud_view)
 
 
 func _process(delta: float) -> void:

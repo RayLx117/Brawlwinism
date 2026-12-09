@@ -18,7 +18,14 @@ What's done and what's next, newest first. Details and file references for each 
   knock-out lines 240 px past it (left -400, top -330, bottom 960, right 1520; today -110 / -150 / 880 / 1390, so KOs need
   more knockback until the hit-feel section retunes it); off-screen bubbles at the screen edge (an ink ring with a small copy
   of the fighter, pointing at them, shrinking with distance).
-- Next: WAITING for Ray's okay on the camera plan. Steps: 1. map data (camera edge, knock-out lines measured from it, a test
+- Ray: "too specific a question, go ahead and make those changes, I'll say if I want them adjusted"; push each step to test
+  as it lands. So the Practice numbers above are in.
+- [x] Camera 1: the stage rule in code. stage.gd maps have `camera` (the hidden edge) and `offscreen` (room past it), the
+      knock-out lines are derived from them (`blast_box`); tests/test_stage.gd checks every map follows the rule. The stage is
+      drawn over the whole camera edge + 40 px: stage_view.gd (paper and grid, now smooth mipmapped textures so the lines keep
+      their weight at any zoom and don't flicker when the camera moves), ground_view.gd (the concrete, stretched to the area),
+      vignette_view.gd (screen-fixed). The stage name moved to ui/hud_view.gd on a CanvasLayer.
+- Was: WAITING for Ray's okay on the camera plan. Steps: 1. map data (camera edge, knock-out lines measured from it, a test
   that every map has them) and the stage drawn over the whole camera edge; 2. the smooth camera; 3. off-screen bubbles;
   4. tests (never past the edge, never past 1.2, no jerks) and a clip, then the test .exe.
 

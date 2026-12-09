@@ -50,6 +50,8 @@ continue with <step description>?"
 ## How Ray likes to work
 
 - Build only what Ray asks for; small visual polish that supports the request is welcome (say what you added).
+- Don't ask about small specifics (exact numbers, sizes, placements): pick sensibly, say what you picked, Ray adjusts later.
+  Push each step to `test` as it lands, so the test .exe always has the latest work.
 - Ray tunes numbers: keep them in tables (`core/tuning.gd`, the move table).
 - Show results visually: screenshots or frame sheets after any visual change, looked at before calling it done.
 - Iterate on corrections literally. When Ray says "remove", remove it fully.
@@ -89,13 +91,16 @@ weapons/
 hitboxes/
   combat.gd                  all hits collected, then applied together: knockback, parry, kills
 stages/
-  stage.gd                   maps: floor, wall, open edge, blast zones, spawns
-  stage_view.gd              graph paper and board-formed concrete
+  stage.gd                   maps: floor, wall, open edge, hidden camera edge, knock-out lines, spawns (the stage rule)
+  stage_view.gd              the paper and graph grid; holds the vignette and the ground
+  ground_view.gd             the board-formed concrete floor and wall
+  vignette_view.gd           the soft corner darkening (fixed on the screen)
 cards/                       one small data file per card (empty so far)
 netcode/
   input.gd                   input packets (all the sim ever reads)
 ui/
   controls.gd                keyboard, mouse and controller into input packets
+  hud_view.gd                everything fixed on the screen (the stage name; portraits later)
 art/
   ink.gd / textures.gd       ink colours, brush paths, polygon fill; stain and dry-brush textures
 audio/  fonts/               recorded sounds (with CREDITS.md); Gelasio fonts
