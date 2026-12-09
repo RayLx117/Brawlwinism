@@ -11,6 +11,8 @@ const Controls = preload("res://ui/controls.gd")
 const StageView = preload("res://stages/stage_view.gd")
 const FighterView = preload("res://characters/fighter/fighter_view.gd")
 const HudView = preload("res://ui/hud_view.gd")
+const CameraView = preload("res://stages/camera_view.gd")
+const Stage = preload("res://stages/stage.gd")
 
 const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch the game slows rather than jumping)
 
@@ -22,6 +24,7 @@ var world: Node2D
 var stage_view: Node2D
 var fighter_view: Node2D
 var hud: CanvasLayer          # fixed on the screen, over the world
+var camera: RefCounted        # the dynamic camera (stages/camera_view.gd): moves the world, never the sim
 var acc := 0.0
 var lockstep := false
 var paused := false
@@ -36,6 +39,8 @@ func _ready() -> void:
 	var hz := DisplayServer.screen_get_refresh_rate()
 	lockstep = hz > 58.0 and hz < 62.0
 	sim = Sim.create()
+	camera = CameraView.new(Stage.get_map(sim.map_id))
+	camera.on_frame(sim)
 	controls = Controls.new()
 	add_child(controls)
 	world = Node2D.new()
@@ -85,9 +90,18 @@ func _process(delta: float) -> void:
 	for i in steps:
 		_frame()
 	fighter_view.alpha = 1.0 if lockstep else clampf(acc / T.DT, 0.0, 1.0)
+	_look(camera.update(delta, fighter_view.alpha))
+
+
+## show this part of the world (the camera's view) on the screen
+func _look(view: Rect2) -> void:
+	var z: float = 1280.0 / view.size.x
+	world.transform = Transform2D(0.0, Vector2(z, z), 0.0, -view.position * z)
+	stage_view.vignette.follow(view)
 
 
 func _frame() -> void:
 	var inputs := [controls.packet(), bot.think(sim, 1)]
 	Sim.step(sim, inputs)
+	camera.on_frame(sim)
 	fighter_view.on_events(sim.events)

@@ -25,6 +25,15 @@ What's done and what's next, newest first. Details and file references for each 
       drawn over the whole camera edge + 40 px: stage_view.gd (paper and grid, now smooth mipmapped textures so the lines keep
       their weight at any zoom and don't flicker when the camera moves), ground_view.gd (the concrete, stretched to the area),
       vignette_view.gd (screen-fixed). The stage name moved to ui/hud_view.gd on a CanvasLayer.
+- [x] Camera 2: stages/camera_view.gd, the smooth dynamic camera. Frames where the fighters stand (not their animation), plus
+      where a launched / knocked-back fighter is headed (LEAD 0.2 s), with room round them (PAD_X 330, PAD_UP / PAD_DOWN 170);
+      at rest the lowest fighter's feet sit 70% down the screen (a full jump on Practice doesn't move it). Zoom 1.2 at most,
+      the whole camera edge at least. Smooth: targets softened (0.08 s) then a critically damped spring (pan 0.3 s sideways,
+      0.45 s up/down; zoom out 0.25 s, back in 0.85 s); the position is a 0..1 share of the room the edge leaves, so it
+      eases into the edge instead of stopping dead. main.gd moves `world` to the view; the frame-sheet tool holds the old
+      fixed view (`camera.fixed`). tests/test_camera.gd: a 2400-frame random fight at 60 and 144 Hz never shows past the edge,
+      keeps the zoom in range, and never accelerates more than 4000 px/s² (measured 2800; a snap would be tens of thousands);
+      framing close / far; a teleport turns the camera smoothly.
 - Was: WAITING for Ray's okay on the camera plan. Steps: 1. map data (camera edge, knock-out lines measured from it, a test
   that every map has them) and the stage drawn over the whole camera edge; 2. the smooth camera; 3. off-screen bubbles;
   4. tests (never past the edge, never past 1.2, no jerks) and a clip, then the test .exe.

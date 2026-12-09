@@ -95,6 +95,7 @@ stages/
   stage_view.gd              the paper and graph grid; holds the vignette and the ground
   ground_view.gd             the board-formed concrete floor and wall
   vignette_view.gd           the soft corner darkening (fixed on the screen)
+  camera_view.gd             the smooth dynamic camera (max zoom 1.2, never past the camera edge)
 cards/                       one small data file per card (empty so far)
 netcode/
   input.gd                   input packets (all the sim ever reads)
