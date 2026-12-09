@@ -9,7 +9,8 @@ test Godot, lessons from bugs already hit).
 
 ## Ray's standing rules (2026-12-08; these win over anything else)
 
-1. Plan first: a short plan for every task, and wait for Ray's okay before coding.
+1. Plan first: a short plan for each major step (a new numbered step / overhaul section) and wait for Ray's okay. Fixes,
+   corrections and sub-steps inside an okayed step need no okay: just do them and show the result (2026-12-09).
 2. Small sections, one piece at a time; commit after each step.
 3. Keep CLAUDE.md short: the folder map, these rules, key decisions.
 4. Find code through the folder map below, not by scanning the whole project.

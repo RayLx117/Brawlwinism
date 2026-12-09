@@ -99,5 +99,5 @@ A first try used true perspective: the slab's end slanted back and the wall's in
   - a few hairline cracks;
   - ink hatching and shade under the lip.
 - **Top:** expansion joints running back toward the vanishing point, and a shadow where it meets the wall.
-- **Ink:** heaviest on the silhouette the fighters meet: the floor's front edge, the ledge line running from the top's back edge down the cliff (thinning out, with one clean join at the corner), and the wall's front corner. Lighter on the lines going back. Ray had the old splintering bristle strokes off the lip removed.
+- **Ink:** heaviest on the silhouette the fighters meet: the floor's front edge, the ledge line running from the top's back edge down the cliff (thinning out, with one clean join at the corner), and the wall's front corner. Lighter on the lines going back. Every ground and platform edge is a dry-brush stroke (`Ink.dry_stroke`): the width swells and thins, the brush runs dry here and there into bristle lanes, and free ends break off into a fan of bristles with a fleck or two (2026-12-09, Ray asked for splintering back). The front lip's middle stays solid; it splinters only past an open corner. The back corner of a side face you can see is as bold as its front corner.
 - **Background:** the graph paper stays for Practice only. Other maps will have their own dull colours.

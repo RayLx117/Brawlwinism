@@ -117,7 +117,7 @@ func _draw() -> void:
 		var st := _stands(map, i)
 		var fb: float = b[3] + D if st else b[3]
 		var bb: float = b[3] - D if st else b[3] - 2.0 * D
-		fronts.append([_poly([[L[0], tf], [R[0], tf], [R[0], fb], [L[0], fb]]), b, L, R, tf, fb])
+		fronts.append([_poly([[L[0], tf], [R[0], tf], [R[0], fb], [L[0], fb]]), b, L, R, tf, fb, st])
 		for E in [[L, b[0]], [R, b[2]]]:
 			var e: Array = E[0]
 			if e[2] and _face_open(g, E[1], b):
@@ -238,7 +238,8 @@ func _top_marks(t: Dictionary, x0: float, clip: PackedVector2Array) -> void:
 ## drop-through platforms: thin precast slabs, a top surface set back like the ground's, a slab edge under the lip
 func _platforms(map: Dictionary, clip: PackedVector2Array) -> void:
 	var k := PD / D
-	for p in map.platforms:
+	for pi in map.platforms.size():
+		var p: Array = map.platforms[pi]
 		var y: float = p[2]
 		var L := _edge(p[0], -1, k)
 		var R := _edge(p[1], 1, k)
@@ -257,20 +258,23 @@ func _platforms(map: Dictionary, clip: PackedVector2Array) -> void:
 		for wa in [[8.0, 0.1], [3.0, 0.14]]:
 			_band(front, Rect2(L[0], tf, R[0] - L[0], wa[0] * 0.5), Color(Ink.INK, wa[1]), clip)
 		var ink := Ink.INK
-		var sd := int(p[0] * 7.0 + y)
-		Ink.fill(self, _brush([[L[0], tf], [(L[0] + R[0]) / 2.0, tf + 0.6], [R[0], tf]], 6.0, 0.0, 0.0, 0.6, sd), ink)
-		Ink.fill(self, _brush([[L[0] + 2, tf + PT], [(L[0] + R[0]) / 2.0, tf + PT - 0.5], [R[0] - 2, tf + PT]], 3.2, 0.05, 0.05, 0.4, sd + 1), ink)
-		Ink.fill(self, _brush([[L[1], tb], [R[1], tb]], 2.4, 0.0, 0.0, 0.3, sd + 2), ink)
-		for e in [L, R]:
-			Ink.fill(self, _brush([[e[0], tf - 1.0], [e[0], tf + PT]], 3.6, 0.0, 0.0, 0.2, sd + 3), ink)
-			Ink.fill(self, _brush([[e[0], tf], [e[1], tb]], 2.6, 0.0, 0.0, 0.2, sd + 4), ink)
+		var sd: int = 500 + pi * 37
+		_dry([[L[0], tf], [R[0], tf]], 6.0, sd, { "dry": 0.2, "taper_a": 2.0, "taper_b": 2.0, "break_a": 22.0, "break_b": 22.0, "flecks": true })
+		_dry([[L[0] + 2, tf + PT], [R[0] - 2, tf + PT]], 3.2, sd + 1, { "dry": 0.5, "break_a": 14.0, "break_b": 14.0 })
+		_dry([[L[1], tb], [R[1], tb]], 2.4, sd + 2, { "dry": 0.6, "break_a": 10.0, "break_b": 10.0 })
+		for ei in 2:
+			var e: Array = [L, R][ei]
+			_dry([[e[0], tf - 1.0], [e[0], tf + PT]], 3.6, sd + 3 + ei, { "dry": 0.0, "taper_a": 1.0, "break_b": 9.0 })
+			_dry([[e[0], tf], [e[1], tb]], 2.6, sd + 5 + ei, { "dry": 0.3 })
 			if e[2]:
-				Ink.fill(self, _brush([[e[1], tb], [e[1], tb + PT]], 2.0, 0.0, 0.0, 0.2, sd + 5), ink)
+				_dry([[e[1], tb], [e[1], tb + PT]], 2.0, sd + 7 + ei, { "dry": 0.0 })
 			draw_circle(Vector2(e[0], tf), 2.6, ink)
 
 
-## the ink: heaviest on the edges the fighters meet (the front lips, the silhouette down an open edge, a wall's front corner),
-## lighter on the lines going back
+## the ink: heaviest on the edges the fighters meet (the front lips, the silhouette down an open edge, a wall's front and back
+## corners), lighter on the lines going back. Every line is a dry-brush stroke (Ink.dry_stroke): its width swells, it runs dry
+## here and there into bristle hairs, and its free ends break off into bristles. The front lip stays mostly solid (feet meet
+## it); its splinters are at the corners.
 func _ink(map: Dictionary, tops: Array, sides: Array, fronts: Array, clip: PackedVector2Array) -> void:
 	var ink := Ink.INK
 	var top_y := area.position.y - 30.0
@@ -279,35 +283,46 @@ func _ink(map: Dictionary, tops: Array, sides: Array, fronts: Array, clip: Packe
 		var t: Dictionary = tops[i]
 		var fl: Vector2 = t.fl
 		var fr: Vector2 = t.fr
-		var mid := (fl + fr) / 2.0
-		Ink.fill(self, _brush([[fl.x - (5.0 if t.wall_l else 0.0), fl.y], [lerpf(fl.x, fr.x, 0.22), fl.y - 1], [mid.x, mid.y + 1], [lerpf(fl.x, fr.x, 0.8), fr.y - 1], [fr.x + (5.0 if t.wall_r else 0.0), fr.y]], LIP, 0.0, 0.01, 0.8, 7 + i * 13), ink)
-		Ink.fill(self, _brush([[t.bl.x, t.bl.y], [(t.bl.x + t.br.x) / 2.0, t.bl.y + 0.5], [t.br.x, t.br.y]], BACK, 0.0, 0.0, 0.4, 10 + i * 13), ink)
-		for c in [[t.fl, t.bl], [t.fr, t.br]]:
+		var sd := 7 + i * 13
+		_dry([[fl.x - (5.0 if t.wall_l else 0.0), fl.y], [fr.x + (5.0 if t.wall_r else 0.0), fr.y]], LIP, sd,
+			{ "dry": 0.15, "swell": 0.16, "taper_a": 2.0, "taper_b": 2.0, "break_a": 26.0 if t.open_l else 0.0, "break_b": 26.0 if t.open_r else 0.0, "break_in": 0.25, "flecks": true })
+		_dry([[t.bl.x, t.bl.y], [t.br.x, t.br.y]], BACK, sd + 1, { "dry": 0.6, "swell": 0.3, "break_a": 0.0 if t.wall_l else 16.0, "break_b": 0.0 if t.wall_r else 16.0 })
+		for c in [[t.fl, t.bl, t.wall_l], [t.fr, t.br, t.wall_r]]:
 			if not (c[0] as Vector2).is_equal_approx(c[1]):
-				Ink.fill(self, _brush([[c[0].x, c[0].y], [c[1].x, c[1].y]], 4.0, 0.05, 0.05, 0.3, 12 + i * 13), ink)
+				_dry([[c[0].x, c[0].y], [c[1].x, c[1].y]], 4.0, sd + 2, { "dry": 0.3, "break_b": 0.0 if c[2] else 12.0 })
 		if t.open_l:   # an open end: the corner joins the silhouette down the cliff
 			draw_circle(fl, 4.5, ink)
 		if t.open_r:
 			draw_circle(fr, 4.5, ink)
-	for s in sides:
+	for k in sides.size():
+		var s: Array = sides[k]
 		var bt: Vector2 = s[3]
 		var bb: Vector2 = s[4]
-		if bb.y > top_y:
-			Ink.fill(self, _brush([[bt.x, maxf(top_y, bt.y)], [bb.x, bb.y]], BACK, 0.0, 0.05, 0.4, 11 + int(bt.x)), ink)
-		Ink.fill(self, _brush([[s[2].x, s[2].y], [bb.x, bb.y]], 4.0, 0.05, 0.05, 0.3, 13 + int(bt.x)), ink)
-	for f in fronts:
+		var sd := 300 + k * 17
+		if bb.y > top_y:   # the back corner of a side face you can see: as bold as its front corner
+			var free_top := bt.y > top_y
+			_dry([[bt.x, maxf(top_y, bt.y)], [bb.x, bb.y]], LIP * 0.85, sd, { "dry": 0.5, "taper_a": 2.0 if not free_top else 10.0, "taper_b": 3.0, "break_a": 30.0 if free_top else 0.0, "flecks": true })
+			draw_circle(bb, LIP * 0.4, ink)
+		_dry([[s[2].x, s[2].y], [bb.x, bb.y]], 4.0, sd + 1, { "dry": 0.35, "taper_a": 2.0, "taper_b": 2.0 })
+	for m in fronts.size():
+		var f: Array = fronts[m]
 		var tf: float = f[4]
 		var fb: float = minf(f[5], bot_y)
-		for E in [f[2], f[3]]:
-			var x: float = E[0]
+		var free_bottom: bool = f[5] < bot_y and not f[6]   # (a block standing on another meets it: no break there)
+		for e in 2:
+			var x: float = f[2 + e][0]
 			if x < area.position.x - 30.0 or x > area.end.x + 30.0:
 				continue
 			var y0 := maxf(tf, top_y)
-			var pts := [[x, y0], [x - 1, lerpf(y0, fb, 0.3)], [x + 1, lerpf(y0, fb, 0.65)], [x, fb]]
-			Ink.fill(self, _brush(pts, LIP, 0.0, 0.0, 0.6, 8 + int(x)), ink)
+			_dry([[x, y0], [x, fb]], LIP, 100 + m * 31 + e * 7, { "dry": 0.45, "taper_a": 2.0, "taper_b": 10.0 if free_bottom else 2.0, "break_b": 34.0 if free_bottom else 0.0, "flecks": true })
 		var b: Array = f[1]
-		if f[5] < bot_y and is_equal_approx(f[5], b[3]):   # a floating block: its underside's front edge is a silhouette too
-			Ink.fill(self, _brush([[f[2][0], fb], [(f[2][0] + f[3][0]) / 2.0, fb + 0.6], [f[3][0], fb]], LIP * 0.8, 0.0, 0.0, 0.6, 9 + int(b[0])), ink)
+		if free_bottom and is_equal_approx(f[5], b[3]):   # a floating block: its underside's front edge is a silhouette too
+			_dry([[f[2][0], fb], [f[3][0], fb]], LIP * 0.8, 120 + m * 31, { "dry": 0.4, "break_a": 24.0, "break_b": 24.0 })
+
+
+## a dry-brush stroke through pts ([x, y] pairs)
+func _dry(pts: Array, w: float, seed: int, o := {}) -> void:
+	Ink.dry_stroke(self, _poly(pts), w, seed, o)
 
 
 # ================================================================ painting the concrete (once, into the textures)

@@ -227,6 +227,15 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Wall 3: tests/test_wall.gd (the catch both ways, the slide speed cap, kick vs climb facing, the corner pop from 120 and
       140 px under the cliff's top, balance only facing an open edge). Previews: previews/walls.png (catch and kick off, climb
       twice and pop over, balance at the edge) and previews/walls.mp4 (the same three, 60 fps).
+- [x] Ray: the wall's back edge line vanished now and then while moving; the left edge should have the brush line too; brush
+      splintering and stylization around the edges. Cause: the back edge was a 2-point stroke whose wobble seed came from its x
+      (which moves with the camera); some seeds twisted it into a bow-tie that wouldn't fill. Now every ground and platform
+      edge is `Ink.dry_stroke` (art/ink.gd): 6 bristle lanes, merged into one ragged swelling line where it's loaded, the outer
+      lanes breaking into dashes where it runs dry, free ends breaking into a fan of bristles past the end (+ a fleck or two);
+      noise from world position, seeds per block (steady while the camera turns), strips it triangulates itself (can't fail).
+      A side face's back corner is now bold (LIP x 0.85). The lip's middle stays solid; it splinters past open corners only.
+      tests/test_edges.gd (a full line at every camera position, 800 strokes never thin, the break really fans out). Preview:
+      previews/stage-edges.png. Also: rule 1 changed, Ray okays only major steps now (CLAUDE.md).
 - Dashes step (slide, walls, stages) done; WAITING for Ray's feedback on the stages, the slide and the walls. Next after that:
   hit feel (jab and cross first).
 
