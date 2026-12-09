@@ -33,6 +33,8 @@ var slosh_v := Vector2.ZERO
 var facing := 1
 var ready := false
 var t := 0.0
+var inv_k := 0.0          # the can't-be-hit shimmer's strength (0..1): fades in fast, out faster
+var _pieces := []         # the border as last drawn (for the shimmer)
 
 
 ## a part's silhouette resampled every 1.8 rig units at most, with softened normals (so the liquid swells like a fluid rather
@@ -158,21 +160,84 @@ func update(B: Dictionary, pos: Vector2, vel: Vector2, face: int, dt: float) -> 
 
 
 ## draw the border (call before the parts). B: the bones as drawn, pos: the fighter's position as drawn, xf: an extra transform
-## (a small copy in the off-screen bubble)
-func draw(ci: CanvasItem, B: Dictionary, pos: Vector2, col: Color, xf := Transform2D.IDENTITY) -> void:
+## (a small copy in the off-screen bubble), red: the damage share (0..1): red goo rises up the border from the feet to past the
+## head along the body's own up axis (so it stays feet-first mid-tumble), slow to start and full only at max damage
+func draw(ci: CanvasItem, B: Dictionary, pos: Vector2, col: Color, xf := Transform2D.IDENTITY, red := 0.0) -> void:
 	ci.draw_set_transform_matrix(xf)
 	var low := Vector2(LOW, LOW) * S
+	var pieces := []
 	if ready:
 		for idx in INST.size():
 			var pts := (liq[idx] as PackedVector2Array).duplicate()
 			for i in pts.size():
 				pts[i] += pos
-			for piece in Geometry2D.offset_polygon(pts, LIQ_W * S, Geometry2D.JOIN_ROUND):
-				Ink.fill(ci, piece, col, 1.2)   # (a hole would sit inside its own ink anyway)
+			pieces.append_array(Geometry2D.offset_polygon(pts, LIQ_W * S, Geometry2D.JOIN_ROUND))
 	for e in INST:
 		var m: Transform2D = B[e[0]]
 		var body := m * (Rig.PARTS[e[1]].fill as PackedVector2Array)
 		for i in body.size():
 			body[i] += low
-		for piece in Geometry2D.offset_polygon(body, (CORE + CORE_W) * S, Geometry2D.JOIN_MITER):
-			Ink.fill(ci, piece, col, 1.2)
+		pieces.append_array(Geometry2D.offset_polygon(body, (CORE + CORE_W) * S, Geometry2D.JOIN_MITER))
+	for piece in pieces:
+		Ink.fill(ci, piece, col, 1.2)   # (a hole would sit inside its own ink anyway)
+	_pieces = pieces
+	if red <= 0.0:
+		return
+	# the tide: heights along the body's up axis (hips to head), from the lowest point of the border to the highest
+	var o: Vector2 = B.hips.origin
+	var up: Vector2 = (B.head.origin - o).normalized()
+	if up == Vector2.ZERO:
+		up = Vector2.UP
+	var h0 := INF
+	var h1 := -INF
+	for piece in pieces:
+		for q: Vector2 in piece:
+			var h: float = (q - o).dot(up)
+			h0 = minf(h0, h)
+			h1 = maxf(h1, h)
+	var lev := h0 + (h1 - h0 + 14.0) * pow(clampf(red, 0.0, 1.0), 1.35) - 4.0
+	if lev <= h0:
+		return
+	var side := Vector2(-up.y, up.x) * 400.0
+	var line := o + up * lev
+	var below := PackedVector2Array([line - side, line + side, line + side - up * 800.0, line - side - up * 800.0])
+	for piece in pieces:
+		for part in Geometry2D.intersect_polygons(piece, below):
+			Ink.fill(ci, part, Ink.RED, 1.0)
+
+
+## can't be hit (ragdolled, getting up): the border goes pale and flickers, two pale bands sweep across it and four-point star
+## glints ride round it (call right after draw, before the parts, so only the rim shows). Hard-edged washes: no gradients.
+func shimmer(ci: CanvasItem, pos: Vector2) -> void:
+	var k := inv_k
+	if k <= 0.01 or _pieces.is_empty():
+		return
+	var pale := Color(0.925, 0.941, 0.965, (0.38 + 0.22 * sin(t * 18.0)) * k)
+	var x0 := INF
+	var x1 := -INF
+	for piece in _pieces:
+		Ink.fill(ci, piece, pale, 1.0)
+		for q: Vector2 in piece:
+			x0 = minf(x0, q.x)
+			x1 = maxf(x1, q.x)
+	var w := x1 - x0 + 120.0
+	for u in [0.0, 0.5]:   # a slanted band sweeping across the body, twice a turn
+		var cx: float = x0 - 60.0 + fposmod(t * 1.6 + u, 1.0) * w
+		var band := PackedVector2Array([Vector2(cx - 14.0 - 40.0, pos.y - 90.0), Vector2(cx + 14.0 - 40.0, pos.y - 90.0),
+			Vector2(cx + 14.0 + 40.0, pos.y + 90.0), Vector2(cx - 14.0 + 40.0, pos.y + 90.0)])
+		for piece in _pieces:
+			for part in Geometry2D.intersect_polygons(piece, band):
+				Ink.fill(ci, part, Color(1, 1, 1, 0.55 * k), 1.0)
+	if not ready:
+		return
+	for idx in range(0, liq.size(), 3):   # glints riding round every third ring
+		var r: PackedVector2Array = liq[idx]
+		if r.is_empty():
+			continue
+		var u := fposmod(t * 2.6 + idx * 0.37, 1.0)
+		var p: Vector2 = r[int(u * r.size()) % r.size()] + pos
+		var a := sin(PI * u) * k
+		var sz := 3.0 + 5.0 * a
+		var th := sz * 0.2
+		ci.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -sz), p + Vector2(th, -th), p + Vector2(sz, 0), p + Vector2(th, th),
+			p + Vector2(0, sz), p + Vector2(-th, th), p + Vector2(-sz, 0), p + Vector2(-th, -th)]), Color(1, 1, 1, 0.95 * a))

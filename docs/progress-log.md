@@ -12,7 +12,12 @@ What's done and what's next, newest first. Details and file references for each 
       30/5/36 (hold 10), dash stab 10/6/26 with `gap` 100 (its lunge used to carry you past them and stab the air behind),
       sword spin 8/12/14, plunge stab 11/6/16. review.gd takes `wpn=sword`. Captures checked: the string kills, the dash
       stab lands from 150-300 px, the spin knocks them away.
-- Next: effects.
+- [x] Effects 1, from the prototype (characters/fighter/goo.gd, view only): the **red damage tide** on the goo border,
+      rising from the feet to past the head along the body's own up axis (feet-first even mid-tumble), slow to start and
+      full only at 150% (prototype `redLevel`); the **can't-be-hit shimmer** while ragdolled (including the get-up): the
+      border flickers pale, two pale bands sweep across it, four-point glints ride round it; fades in fast, out faster.
+      Hard-edged washes instead of the prototype's gradient (no digital gradients). The parry's wash was already there.
+- Next: effects 2: drips off the goo border.
 
 ## 2026-12-09: fist attack overhaul (Ray's brief)
 

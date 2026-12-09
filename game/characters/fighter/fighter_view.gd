@@ -8,6 +8,7 @@ const Moves = preload("res://weapons/fists/moves.gd")
 const Ink = preload("res://art/ink.gd")
 const Tex = preload("res://art/textures.gd")
 const Goo = preload("res://characters/fighter/goo.gd")
+const Ragdoll = preload("res://animations/ragdoll.gd")
 const Stage = preload("res://stages/stage.gd")
 const Anim = preload("res://animations/fighter_anim.gd")
 const State = preload("res://characters/fighter/state.gd")
@@ -105,7 +106,10 @@ func _process(delta: float) -> void:
 				c = (f.R_prev.centre as Vector2).lerp(c, alpha)
 			if not _goo.has(f.id):
 				_goo[f.id] = Goo.new()
-			_goo[f.id].update(B, c, Vector2(f.vx, f.vy), f.facing, minf(delta, 0.05))
+			var goo = _goo[f.id]
+			goo.update(B, c, Vector2(f.vx, f.vy), f.facing, minf(delta, 0.05))
+			var inv := 1.0 if f.st == "ragdoll" else 0.0   # can't be hit: the shimmer fades in fast and out faster
+			goo.inv_k = move_toward(goo.inv_k, inv, minf(delta, 0.05) * (8.0 if inv > goo.inv_k else 14.0))
 			_drawn[f.id] = [B, c]
 		_update_ghost_layers()
 	queue_redraw()
@@ -353,7 +357,8 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 		order.append(["sword", "", false])   # held in the lead fist: drawn under it, so the fingers wrap the grip
 	order.append(["fa_hd", "hand", false])
 	if not ghost:
-		_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf)   # the liquid-ink border, under the parts
+		_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf, clampf(float(f.damage) / Ragdoll.MAX_DAMAGE, 0.0, 1.0))   # the liquid-ink border, under the parts; red with damage
+		_goo[f.id].shimmer(ci, _drawn[f.id][1])   # can't be hit: the border shimmers
 	for o in order:
 		if o[0] == "sword":
 			_draw_sword(ci, f, xf * B.fa_hd)
