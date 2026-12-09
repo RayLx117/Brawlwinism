@@ -44,8 +44,8 @@ static func _static_init() -> void:
 # ---------------------------------------------------------------- rig
 ## Builds every bone's transform for a fighter: where it stands (x, y = feet on the floor line), which way it faces, its pose
 ## (Dictionary of KEYS), whole-body turn (rot), slide (slide_k 0..1, slide_hold_y: keep this height), rear-leg stretch, and which
-## arm the shoulder push (sp) goes into ("fa", "ba", "both"). Returns { hips, abdomen, chest, head, fa_up, fa_lo, fa_hd, ba_up, ba_lo, ba_hd, fl_up, fl_lo, fl_ft, bl_up, bl_lo, bl_ft, centre }
-static func build(x: float, y: float, facing: int, q: Dictionary, rot := 0.0, slide_k := 0.0, stretch_b := 1.0, slide_hold_y := NAN, push_arm := "fa") -> Dictionary:
+## arm the shoulder push (sp) goes into ("fa", "ba", "both"); twist: the share of it the other shoulder draws back. Returns { hips, abdomen, chest, head, fa_up, fa_lo, fa_hd, ba_up, ba_lo, ba_hd, fl_up, fl_lo, fl_ft, bl_up, bl_lo, bl_ft, centre }
+static func build(x: float, y: float, facing: int, q: Dictionary, rot := 0.0, slide_k := 0.0, stretch_b := 1.0, slide_hold_y := NAN, push_arm := "fa", twist := 0.0) -> Dictionary:
 	var base := Transform2D(Vector2(facing * S, 0), Vector2(0, S), Vector2.ZERO)
 	var probe := _legs(base, q, stretch_b)
 	var max_y := -1e9
@@ -77,7 +77,8 @@ static func build(x: float, y: float, facing: int, q: Dictionary, rot := 0.0, sl
 		"bl_up": legs.b_up, "bl_lo": legs.b_lo, "bl_ft": legs.b_ft,
 	}
 	for a in [["fa", q.fa1, q.fa2, q.fa3], ["ba", q.ba1, q.ba2, q.ba3]]:
-		var push: float = q.sp if (push_arm == a[0] or push_arm == "both") else 0.0
+		var push: float = q.sp if (push_arm == a[0] or push_arm == "both") else -q.sp * twist   # (twist: the torso turns, so
+		# the other shoulder draws back as the punching one drives on)
 		var up: Transform2D = chest * Transform2D(a[1], SHOULDER + Vector2(push, 0))
 		var lo: Transform2D = up * Transform2D(a[2], Vector2(0, LEN_UPPER_ARM))
 		r[a[0] + "_up"] = up
@@ -123,6 +124,40 @@ const BONE_PARTS := { "hips": "hips", "abdomen": "abdomen", "chest": "chest", "h
 
 
 # ---------------------------------------------------------------- IK
+## keep the front foot on the floor: if its sole floats above the lowest point of the body (a rear heel up onto the toe, a
+## keyed step), the front leg reaches down until it's planted (q's fl1 / fl2, changed in place; the foot keeps its angle)
+static func plant_front(q: Dictionary, stretch_b := 1.0) -> void:
+	var base := Transform2D(Vector2(S, 0), Vector2(0, S), Vector2.ZERO)
+	var legs := _legs(base, q, stretch_b)
+	var low := { "f": -1e9, "b": -1e9 }
+	for side in low:
+		for p in SOLE:
+			low[side] = maxf(low[side], ((legs[side + "_ft"] as Transform2D) * p).y)
+	var d: float = (low.b - low.f) / S   # rig units the front sole floats
+	if d <= 0.05:
+		return
+	var lean: float = q.tl * SPINE[0] + q.hp
+	var inv := base.affine_inverse()
+	var ankle: Vector2 = inv * (legs.f_ft as Transform2D).origin - HIP.rotated(lean)
+	var a := leg_ik(ankle.x, ankle.y + d)
+	q.fl1 = a.x
+	q.fl2 = a.y
+	# out of reach: the rear leg, held at its length, swings further back for the rest (the body sinks onto the planted
+	# front foot; a driving rear leg stays straight, heel up)
+	legs = _legs(base, q, stretch_b)
+	var lf := -1e9
+	for p in SOLE:
+		lf = maxf(lf, ((legs.f_ft as Transform2D) * p).y)
+	var rest: float = (low.b - lf) / S
+	if rest <= 0.05:
+		return
+	var back: Vector2 = (inv * (legs.b_ft as Transform2D).origin - Vector2(-HIP.x, HIP.y).rotated(lean)) / stretch_b
+	var ny: float = back.y - rest / stretch_b
+	a = leg_ik(-sqrt(maxf(0.0, back.length_squared() - ny * ny)), ny)
+	q.bl1 = a.x
+	q.bl2 = a.y
+
+
 ## two-bone leg IK: hip -> ankle target (rig units, body frame), knee bends forward. Returns [hip angle, knee angle]
 static func leg_ik(tx: float, ty: float) -> Vector2:
 	var l1 := LEN_UPPER_LEG

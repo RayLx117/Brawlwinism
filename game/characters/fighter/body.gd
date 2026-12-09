@@ -4,13 +4,17 @@ extends RefCounted
 const Rig = preload("res://characters/rig.gd")
 const Stage = preload("res://stages/stage.gd")
 const State = preload("res://characters/fighter/state.gd")
+const Moves = preload("res://weapons/fists/moves.gd")
 
 
 static func build_rig(f: Dictionary) -> Dictionary:
 	var hold := NAN
 	if f.slide_hold and f.st != "slide":
 		hold = f.slide_y
-	var r := Rig.build(f.x, f.y, f.facing, f.pose, f.rot, f.slide_k, f.stretch, hold, f.push_arm)
+	var twist := 0.0
+	if f.st == "attack" and f.move != "":
+		twist = float(Moves.MOVES[f.move].get("twist", 0.0))
+	var r := Rig.build(f.x, f.y, f.facing, f.pose, f.rot, f.slide_k, f.stretch, hold, f.push_arm, twist)
 	if f.st == "slide" and not is_nan(r.slide_y):
 		f.slide_y = r.slide_y
 	return r

@@ -7,6 +7,7 @@ const Sim = preload("res://core/sim.gd")
 const T = preload("res://core/tuning.gd")
 const In = preload("res://netcode/input.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
+const Rig = preload("res://characters/rig.gd")
 
 
 func _setup(gap: float) -> Dictionary:
@@ -54,8 +55,14 @@ func run(t) -> void:
 			var closest := [INF]
 			var hits := []
 			var free_mid := [0]
+			var lift := [0.0]
 			_play(s, 100, { 2: In.ATTACK, 10: In.ATTACK, 22: In.ATTACK }, fin[1], 20, func(ss, i):
 				var aa: Dictionary = ss.fighters[0]
+				if aa.st == "attack" and aa.ground and Moves.MOVES[aa.move].get("plant", false):
+					var low := -1e9
+					for p in Rig.SOLE:
+						low = maxf(low, ((aa.R.fl_ft as Transform2D) * p).y)
+					lift[0] = maxf(lift[0], aa.y - low)
 				if aa.st == "attack" and (moves.is_empty() or moves[-1] != aa.move):
 					moves.append(aa.move)
 				for e in ss.events:
@@ -68,6 +75,8 @@ func run(t) -> void:
 			var tag := "%s from %.0f px" % [fin[0], start]
 			t.check(moves == ["jab", "cross", fin[0]], "jab > cross > %s comes out (%s)" % [tag, ", ".join(moves)])
 			t.check(hits == ["jab", "cross", fin[0]], "...all three land, %s (%s)" % [tag, ", ".join(hits)])
+			if fin[0] != "spin_kick":
+				t.check(lift[0] < 0.5, "...the front foot never leaves the floor (%.1f px up at most)" % lift[0])
 			t.check(free_mid[0] == 0, "...a true combo: never free between the hits (%d frames)" % free_mid[0])
 			t.check(closest[0] >= T.LUNGE_STOP - 2.0, "...never closer than %.0f px centre to centre (%.1f)" % [T.LUNGE_STOP, closest[0]])
 

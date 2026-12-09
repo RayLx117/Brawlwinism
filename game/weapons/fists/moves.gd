@@ -18,6 +18,8 @@ extends RefCounted
 ##   push      ...and a locked hit shoves them back this far (px); the next move's lunge closes it again
 ##   gap       the spacing a move lands at (centre to centre, px; default its lock): its lunge stops dead there (an aerial:
 ##             its drift never closes inside it before the hit, and doesn't speed back up after it)
+##   twist     the torso turns into the punch: the other shoulder draws back this share of the shoulder push (sp)
+##   plant     the front foot never leaves the floor (its leg reaches down whenever it would float: Rig.plant_front)
 ##   skid      the lunge's speed slides on after its window (otherwise it ends dead: planted, no slide into them)
 ##   arrive    the carried speed is spread over the startup so it lands on the gap on the contact frame (the dash punch)
 ##   kill      a kill blow: the target ragdolls and the launch grows with their damage (spin: how fast they tumble)
@@ -60,7 +62,7 @@ static var MOVES := {
 	"jab": {
 		"name": "jab", "air": false, "startup": 9, "active": 3, "recovery": 14, "link": 14, "next": 1,
 		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 2.5, "stun": 35, "kb": 110.0, "pop": 0.0, "lock": 95.0, "push": 12.0, "jc": true,
-		"lunge": [4, 6, 150.0], "rec": 11.0, "weight": 0, "hold": 5,
+		"lunge": [4, 6, 150.0], "rec": 11.0, "weight": 0, "hold": 5, "plant": true, "twist": 0.5,
 		"keys": [
 			{ "f": 5, "e": "io", "tl": 0.2, "hp": -0.08, "hd": -0.25, "dx": -6.5, "sp": -1.5, "fa": [14.0, -6.0], "fa3": -0.3,
 				"ba": [12.0, -8.0], "fl": [11.5, 21.5], "bl": [-15.5, 21.5], "bf": 0.0, "st": 1.0 },
@@ -79,7 +81,7 @@ static var MOVES := {
 	"cross": {
 		"name": "cross", "air": false, "startup": 11, "active": 3, "recovery": 16, "link": 15, "next": 2,
 		"hitbox": [["ba", 2]], "r": 7.0, "dmg": 3.5, "stun": 36, "kb": 150.0, "pop": 0.0, "lock": 100.0, "push": 14.0, "jc": true,
-		"lunge": [6, 7, 170.0], "rec": 10.0, "weight": 1, "push_arm": "ba", "hold": 7,
+		"lunge": [6, 7, 170.0], "rec": 10.0, "weight": 1, "push_arm": "ba", "hold": 7, "plant": true, "twist": 0.5,
 		"keys": [
 			{ "f": 7, "e": "io", "tl": 0.2, "hp": -0.16, "hd": -0.22, "dx": -7.0, "sp": 0.0, "ba": [6.0, -6.0], "ba3": -0.3,
 				"fa": [23.0, -3.0], "fl": [12.0, 22.0], "bl": [-16.0, 21.5], "bf": 0.0, "st": 0.96 },
@@ -92,26 +94,27 @@ static var MOVES := {
 				"bf": 0.5, "st": 1.12 },
 		],
 	},
-	# neutral finisher: a drop step in under them as it sinks into a tight coil (knees deep under the hips, the lead fist
-	# loaded low by the hip, the rear fist guarding the chin), held a beat while the ink gathers; the legs drive first, then
-	# the fist rises up through the chin as the body explodes off both feet, and rides on over the top
+	# neutral finisher: the boxer's rocket. Slips in close on a long glide (feet planted), bobbing down low under their guard,
+	# knees deep, head tucked, the lead fist dropped to the belly and the rear fist guarding the chin; held a beat while the
+	# ink gathers. Then the legs fire all at once off both feet: the fist leaves from the centre of the body and goes
+	# straight up past their chin like a rocket, the whole body springing up behind it and on into the air
 	"uppercut": {
 		"name": "uppercut", "air": false, "startup": 18, "active": 4, "recovery": 28, "next": 0,
-		"hitbox": [["fa", 2]], "r": 8.0, "dmg": 6.0, "stun": 33, "kb": 340.0, "pop": 780.0, "kill": true, "spin": -7.5,
-		"gap": 69.0, "lunge": [3, 8, 330.0], "hop": 370.0, "rec": 12.0, "tele": true, "weight": 2, "hold": 8,
+		"hitbox": [["fa", 2]], "r": 8.0, "dmg": 6.0, "stun": 33, "kb": 300.0, "pop": 820.0, "kill": true, "spin": -7.5,
+		"gap": 60.0, "lunge": [3, 10, 370.0], "hop": 470.0, "rec": 12.0, "tele": true, "weight": 2, "hold": 8, "plant": true,
 		"keys": [
-			{ "f": 4, "e": "io", "tl": 0.42, "hd": -0.35, "dx": -2.0, "sp": 0.0, "fa": [10.0, 8.0], "ba": [11.0, -6.0],
-				"fl": [21.0, 15.5], "bl": [-22.0, 22.0], "ff": 0.0, "bf": 0.4 },
-			{ "f": 7, "e": "io", "tl": 0.45, "fa": [2.0, 16.0], "fl": [27.0, 16.0], "bl": [-30.0, 22.0], "bf": 0.8 },
-			{ "f": 9, "e": "io", "bl": [-21.0, 13.0], "bf": 0.4 },
-			{ "f": 11, "e": "lin", "tl": 0.38, "hd": -0.3, "dx": -7.0, "fa": [-3.0, 21.0], "fa3": -0.3,
-				"fl": [12.0, 15.0], "bl": [-12.0, 16.0], "bf": 0.15 },
-			{ "f": 16, "e": "lin", "tl": 0.42, "hd": -0.32, "dx": -8.0, "fa": [-5.0, 21.0], "fl": [11.5, 14.0], "bl": [-11.5, 14.5] },
-			{ "f": 17, "e": "io", "tl": 0.15, "dx": 2.0, "fa": [8.0, 4.0], "ba": [4.0, 6.0],
-				"fl1": 0.15, "fl2": 0.1, "bl1": 0.45, "bl2": 0.35, "ff": 0.9, "bf": 1.0, "fl": null, "bl": null },
-			{ "f": 18, "e": "lin", "tl": -0.05, "hd": -0.3, "dx": 6.0, "sp": 4.0, "fa": [22.0, -14.0], "fa3": 0.0, "ba": [-4.0, 14.0] },
-			{ "f": 20, "e": "out", "tl": -0.34, "dx": 8.0, "fa": [12.0, -35.0] },
-			{ "f": 25, "e": "io", "tl": -0.42, "hd": -0.25, "fa": [5.0, -33.0], "fa3": 0.2, "ba": [6.0, 4.0], "fl1": 0.45, "bl1": 0.75 },
+			{ "f": 4, "e": "io", "tl": 0.45, "hd": -0.15, "dx": 0.0, "sp": 0.0, "fa": [8.0, 9.0], "ba": [10.0, -6.0],
+				"fl": [16.0, 19.5], "bl": [-17.0, 20.5], "ff": 0.0, "bf": 0.2 },
+			{ "f": 9, "e": "io", "tl": 0.5, "hd": 0.25, "dx": 0.0, "fa": [3.0, 15.0], "fa3": -0.2, "ba": [9.0, -3.0],
+				"fl": [16.0, 13.0], "bl": [-17.0, 13.5], "bf": 0.1 },
+			{ "f": 15, "e": "lin", "tl": 0.54, "hd": 0.3, "dx": -1.0, "fa": [1.0, 16.5], "fl": [15.5, 12.0], "bl": [-16.5, 12.5] },
+			{ "f": 17, "e": "in", "tl": 0.32, "hd": -0.05, "dx": 4.0, "fa": [6.0, 6.0], "ba": [6.0, 2.0],
+				"fl": [12.0, 20.0], "bl": [-13.0, 20.5], "ff": 0.3, "bf": 0.7 },
+			{ "f": 18, "e": "lin", "tl": -0.02, "hd": -0.35, "dx": 7.0, "sp": 3.0, "fa": [14.0, -18.0], "fa3": 0.0, "ba": [-2.0, 12.0],
+				"fl": [9.0, 23.5], "bl": [-11.0, 23.5], "ff": 0.9, "bf": 1.0 },
+			{ "f": 20, "e": "out", "tl": -0.22, "hd": -0.45, "dx": 7.0, "fa": [6.0, -35.0] },
+			{ "f": 25, "e": "io", "tl": -0.3, "hd": -0.3, "fa": [3.0, -33.0], "fa3": 0.2, "ba": [6.0, 4.0],
+				"fl": [10.0, 21.0], "bl": [-12.0, 19.0], "ff": 0.5, "bf": 0.7 },
 		],
 	},
 	# side finisher: an overhand haymaker. The lead fist cocks high behind the head while the rear arm reaches out to measure,
@@ -120,7 +123,7 @@ static var MOVES := {
 	"sucker": {
 		"name": "sucker punch", "air": false, "startup": 18, "active": 4, "recovery": 30, "next": 0,
 		"hitbox": [["fa", 2]], "r": 8.0, "dmg": 5.5, "stun": 30, "kb": 560.0, "pop": 230.0, "kill": true, "spin": -9.0,
-		"gap": 92.0, "lunge": [10, 8, 330.0], "rec": 11.0, "tele": true, "weight": 2, "hold": 8, "turn": true,
+		"gap": 92.0, "lunge": [10, 8, 330.0], "rec": 11.0, "tele": true, "weight": 2, "hold": 8, "turn": true, "plant": true,
 		"keys": [
 			{ "f": 10, "e": "io", "tl": -0.38, "hd": 0.08, "dx": -7.0, "sp": 0.0, "fa1": 2.75 + 0.38, "fa2": -0.55, "ba": [24.0, -3.0],
 				"fl": [8.5, 22.0], "bl": [-12.5, 22.0], "ff": 0.0, "bf": 0.0 },

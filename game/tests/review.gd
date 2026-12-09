@@ -56,7 +56,14 @@ func _snap(f: Dictionary) -> Dictionary:
 	if f.st == "attack" and not mv.is_empty():
 		var t: int = f.mt
 		phase = "startup" if t < mv.startup else ("active" if t < mv.startup + mv.active else "recovery")
-	return { "x": f.x, "y": f.y, "sx": scr.x, "sy": scr.y, "vx": f.vx, "vy": f.vy, "facing": f.facing, "ground": f.ground,
+	var lift := {}   # each foot's lowest sole point above the fighter's floor line (px): 0 = planted
+	for side in ["fl", "bl"]:
+		var low := -1e9
+		if f.R.has(side + "_ft"):
+			for p in preload("res://characters/rig.gd").SOLE:
+				low = maxf(low, ((f.R[side + "_ft"] as Transform2D) * p).y)
+		lift[side] = snappedf(f.y - low, 0.1) if low > -1e8 else 0.0
+	return { "lift_f": lift.fl, "lift_b": lift.bl, "x": f.x, "y": f.y, "sx": scr.x, "sy": scr.y, "vx": f.vx, "vy": f.vy, "facing": f.facing, "ground": f.ground,
 		"st": f.st, "move": f.move, "mt": f.mt, "phase": phase, "stun": f.stun, "damage": f.damage, "combo": f.combo,
 		"hurt_kind": f.hurt_kind }
 

@@ -316,6 +316,8 @@ static func _attack_body(f: Dictionary, mv: Dictionary, base: Dictionary) -> voi
 				f.pose[key] += (base[key] - f.pose[key]) * (1.0 - exp(-20.0 * T.DT))
 		if tracks.has("st"):
 			f.stretch = Moves.track_value(tracks.st, t, f.mfrom.st)
+		if mv.get("plant", false) and f.ground:
+			Rig.plant_front(f.pose, f.stretch)
 		return
 	var k := 1.0 - exp(-float(mv.rec) * T.DT)
 	for key in Rig.KEYS:
@@ -324,6 +326,8 @@ static func _attack_body(f: Dictionary, mv: Dictionary, base: Dictionary) -> voi
 			d = wrapf(d, -PI, PI)
 		f.pose[key] += d * k
 	f.stretch += (1.0 - f.stretch) * (1.0 - exp(-14.0 * T.DT))
+	if mv.get("plant", false) and f.ground:
+		Rig.plant_front(f.pose, f.stretch)
 
 
 ## whole-body turns: the somersaults on the double jump and the air dodge; otherwise settling upright

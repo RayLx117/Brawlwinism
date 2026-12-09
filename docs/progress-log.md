@@ -48,7 +48,12 @@ for future attacks. When its points look excessive, Ray gets a GIF and decides. 
 - [x] Ray: remove the critic (it didn't do well enough); Ray is the critic. Removed the agent (.claude/agents/attack-critic.md),
       docs/reviews/ and the calibration previews; combat-standard's review loop now ends with Ray. The capture tools stay
       (tests/review.gd, review_sheet.py) for the GIFs shown to Ray.
-- Next: Ray's feedback on the fist moveset.
+- [x] Ray's notes 1: the front foot no longer lifts in the string (move field `plant`, Rig.plant_front: the front leg
+      reaches down, and if it can't, the straight rear leg swings further back; test_hits checks it); a subtle torso turn on
+      the 1-2 (`twist` 0.5: the other shoulder draws back as the punching one drives); the uppercut is now a boxer's rocket:
+      a long glide in to 60 px, a deep knee-led bob under their chest, then the fist leaves the belly straight up as the
+      body springs off both feet (hop 470, pop 820).
+- Next: Ray's feedback on these.
 
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
 
