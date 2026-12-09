@@ -183,6 +183,13 @@ What's done and what's next, newest first. Details and file references for each 
       Practice). Drop-through platforms are thin slabs (top PD 11 px each way, PT 14 px thick) with a soft shadow under them.
       Preview: previews/stage-3d.png (Practice from two camera positions; the test map with a pillar, a floating block and
       platforms).
+- [x] Stage 3, depth behind (stages/backdrop_view.gd): a map's `backdrop` lists layers [kind, depth], back to front; a layer
+      at depth p moves (1 - p) as far as the stage and zooms z^(1 - p) (parallax, `look`). Each is painted once. Practice:
+      the graph-paper sheet (0.7), a far brutalist skyline (0.5) and the concrete frame of a training hall (0.25), in the
+      fighters' watercolour stain texture (tide lines, paper gaps) laid on pale, fading into mist toward the floor (stacked
+      paper-coloured washes). stage_view.gd now just holds backdrop, vignette and ground and passes the view on (`look`).
+      The contact shadow sits on the floor's top surface and is cut off where the floor ends. test_stage checks every
+      backdrop layer is a known kind at a depth in 0..1. Preview: previews/stage-backdrop.png.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

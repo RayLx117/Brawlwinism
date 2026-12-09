@@ -92,8 +92,9 @@ hitboxes/
   combat.gd                  all hits collected, then applied together: knockback, parry, kills
 stages/
   stage.gd                   maps as blocks + drop-through platforms; camera edge, knock-out lines, spawns (the stage rule)
-  stage_view.gd              the paper and graph grid; holds the vignette and the ground
-  ground_view.gd             the board-formed concrete floor and wall
+  stage_view.gd              holds the backdrop, vignette and ground; passes the camera's view on
+  backdrop_view.gd           the depth behind: the paper and parallax layers (skyline, hall)
+  ground_view.gd             every block and platform as pseudo-3D concrete (the depth rule)
   vignette_view.gd           the soft corner darkening (fixed on the screen)
   camera_view.gd             the smooth dynamic camera (max zoom 1.2, never past the camera edge)
 cards/                       one small data file per card (empty so far)

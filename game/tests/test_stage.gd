@@ -36,6 +36,11 @@ func run(t) -> void:
 		for sp in m.spawns:
 			t.check(cam.has_point(Vector2(sp[0], sp[1] - 60.0)), tag + "spawn %s inside the camera edge" % [sp])
 			t.check(not is_nan(Stage.floor_at(m, sp[0], sp[1])), tag + "spawn %s stands on a floor" % [sp])
+		var bd = StageView.BackdropView.new()
+		for layer in m.get("backdrop", []):
+			t.check(bd.has_method("_paint_" + layer[0]) and float(layer[1]) >= 0.0 and float(layer[1]) < 1.0,
+				tag + "backdrop layer %s is a known kind at a depth in 0..1" % [layer])
+		bd.free()
 		for h in m.homes:
 			t.check(cam.has_point(Vector2(h[0], h[1])), tag + "home %s inside the camera edge" % [h])
 		t.check(not Stage.off_screen(m, cam.position) and not Stage.off_screen(m, cam.end), tag + "the camera edge itself is safe")

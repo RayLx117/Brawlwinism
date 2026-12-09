@@ -4,6 +4,7 @@ extends RefCounted
 ##   blocks    = solid ground: [x0, y0, x1, y1] boxes. A block's top is a floor, its sides are walls (wall slide, wall jump), its
 ##               underside is a ceiling. Blocks may touch: the faces where they meet are inside and don't count
 ##   platforms = drop-through platforms: [x0, x1, y]. Landed on from above only; jump up through them, press down to drop
+##   backdrop  = the depth behind the stage (looks only): layers [kind, depth], back to front (stages/backdrop_view.gd)
 ##   camera    = [x0, y0, x1, y1]: the hidden camera edge. The camera never shows anything past it
 ##   offscreen = [left, top, right, bottom]: room past the camera edge before the knock-out lines, where a fighter is off the
 ##               screen and can still recover (like Brawlhalla). Leaving past a knock-out line KOs you
@@ -21,6 +22,7 @@ const MAPS := {
 			[1180.0, -1400.0, 1780.0, 540.0],  # the back wall, from the floor up off the screen
 		],
 		"platforms": [],
+		"backdrop": [["paper", 0.7], ["skyline", 0.5], ["hall", 0.25]],
 		"camera": [-160.0, -90.0, 1280.0, 720.0],   # 16:9, so fully zoomed out the camera shows exactly this box (zoom 0.89)
 		"offscreen": [240.0, 240.0, 240.0, 240.0],
 		"spawns": [[640.0, 540.0, 1], [860.0, 540.0, -1]],
@@ -131,6 +133,14 @@ static func landing(m: Dictionary, x: float, y0: float, y1: float, soft := true)
 		if (soft or not t[3]) and x >= t[0] and x <= t[1] and y0 <= t[2] and y1 >= t[2] and t[2] < best:
 			best = t[2]
 	return NAN if best == INF else best
+
+
+## the floor under x at height y (within tol px): [x0, x1] of its open span, or [] if there is none
+static func floor_span(m: Dictionary, x: float, y: float, tol := 0.5) -> Array:
+	for t in geo(m).tops:
+		if x >= t[0] and x <= t[1] and absf(y - t[2]) <= tol:
+			return [t[0], t[1]]
+	return []
 
 
 ## whether y is a platform's height at x (a floor you could drop through)

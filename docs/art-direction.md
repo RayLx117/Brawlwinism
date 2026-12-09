@@ -42,6 +42,9 @@ Ray wants an inky brush-stroke look. Everything should read as ink and watercolo
 ## Stage: "Practice"
 
 - The background is graph-paper: a fine blue-grey grid, bolder every fifth line, lined up with the floor and wall. There is a soft vignette.
+- Depth behind (parallax layers, each moving less the farther back it is): the paper sheet, a far brutalist skyline and the
+  concrete frame of a training hall, in pale watercolour stain with light ink, fading into mist toward the floor. Kept low
+  contrast so the fighters always read.
 - The floor runs from an open edge at x 150, where a dry-brush lip splinters off, to a wall at x 1180 that goes up off-screen.
 - The ground is pseudo-3D board-formed concrete, like a Brawlhalla stage under 2D fighters: each block shows its top surface
   going back (feet on a line set into it), its front face, and the side face that looks toward the camera's middle (it turns

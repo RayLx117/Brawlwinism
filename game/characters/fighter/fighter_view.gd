@@ -295,16 +295,22 @@ func _bones(f: Dictionary) -> Dictionary:
 	return out
 
 
-## a soft shadow on the floor under a fighter, shrinking and fading as they rise
+## a soft shadow on the floor under a fighter, on its top surface: shrinking and fading as they rise, and cut off where that
+## floor ends (never hanging over the drop)
 func _contact_shadow(f: Dictionary) -> void:
 	var map := Stage.get_map(sim.map_id)
 	var fy := Stage.floor_below(map, f.x, f.y - 1.0)
 	if is_nan(fy) or fy - f.y > 420.0:
 		return
+	var span := Stage.floor_span(map, f.x, fy)
 	var sc := maxf(0.35, 1.0 - (fy - f.y) / 420.0)
-	draw_set_transform(Vector2(f.x, fy + 3.0), 0.0, Vector2(30.0 * sc, 4.5 * sc))
-	draw_circle(Vector2.ZERO, 1.0, Color8(40, 30, 20, int(56.0 * sc)))
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	var e := PackedVector2Array()
+	for j in 24:
+		var a := TAU * j / 24.0
+		e.append(Vector2(f.x + cos(a) * 30.0 * sc, fy + 3.0 + sin(a) * 4.5 * sc))
+	var keep := PackedVector2Array([Vector2(span[0], fy - 20.0), Vector2(span[1], fy - 20.0), Vector2(span[1], fy + 20.0), Vector2(span[0], fy + 20.0)])
+	for piece in Geometry2D.intersect_polygons(e, keep):
+		draw_colored_polygon(piece, Color8(40, 30, 20, int(56.0 * sc)))
 
 
 ## draw fighter f as drawn this frame onto ci (this node, or the off-screen bubble), through the extra transform xf; k = how big
