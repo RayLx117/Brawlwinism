@@ -9,6 +9,8 @@ const Ink = preload("res://art/ink.gd")
 const Tex = preload("res://art/textures.gd")
 const Goo = preload("res://characters/fighter/goo.gd")
 const Stage = preload("res://stages/stage.gd")
+const Anim = preload("res://animations/fighter_anim.gd")
+const State = preload("res://characters/fighter/state.gd")
 
 const S := Rig.S
 const STROKE := 3.0          # the outline's width (rig units)
@@ -30,7 +32,6 @@ var _brush: CanvasTexture    # sampled without mipmaps, so the bristles stay cri
 var _goo := {}               # per fighter id: its liquid-ink border
 var _drawn := {}             # per fighter id: [bones, centre] as drawn this frame
 var _fx := {}                # per fighter id: cosmetic timers { flash, shake, shake_dir, parry_flash }
-var _trail := {}             # per fighter id: the air dash's ink streak, [[centre, age in sim frames], ...] oldest first
 
 
 func _ready() -> void:
@@ -55,18 +56,6 @@ func on_events(events: Array) -> void:
 				fx.shake_dir = Vector2(e.dir, 0)
 			"parried":
 				_fx_of(e.f).parry_flash = 10
-	for f in sim.fighters:   # the air dash's streak: a point a frame while it lasts; they dry out a few frames later
-		var tr: Array = _trail.get(f.id, [])
-		for pt in tr:
-			pt[1] += 1
-		while not tr.is_empty() and tr[0][1] > TRAIL_LIFE:
-			tr.pop_front()
-		if f.st == "airdash" and not f.R.is_empty():
-			tr.append([f.R.centre, 0])
-		if tr.is_empty():
-			_trail.erase(f.id)
-		else:
-			_trail[f.id] = tr
 	for id in _fx:
 		var fx: Dictionary = _fx[id]
 		for k in ["flash", "shake", "parry_flash"]:
@@ -104,8 +93,8 @@ func _draw() -> void:
 		if _drawn.has(f.id):
 			_contact_shadow(f)
 	for f in sim.fighters:
-		if _trail.has(f.id):
-			_draw_trail(f)
+		if _drawn.has(f.id) and f.st == "airdash":
+			_ink_wheel(f)
 	for f in sim.fighters:
 		if _drawn.has(f.id):
 			draw_fighter(self, f)
@@ -116,73 +105,82 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-# ---------------------------------------------------------------- the air dash's streak
-## a dry-brush stroke laid down behind the dash: thick and dark at the fighter, splitting into hairs and thinning to nothing at
-## the tail, and drying out from the tail once the dash is over
-const TRAIL_LIFE := 14       # sim frames a point of the streak lasts
-const TRAIL_W := 14.0        # half-width at its fullest (px)
+# ---------------------------------------------------------------- the air dodge's ink wheel
+## The ink roll (fighter_anim.gd ROLL_*) wheels a crescent of wet ink round the balled-up body: fat at its leading tip, just
+## ahead of the turn, tapering back round behind it, with a thinner echo inside; speed hairs stream back along the dodge.
+## It whips out at once and dries away as the body opens out of the roll.
+const WHEEL_R := 36.0        # px from the body's centre to the crescent
+const WHEEL_W := 19.0        # px across at its fattest
+const WHEEL_SPAN := 230.0    # degrees it reaches back round from the tip
+const WHEEL_LEAD := 0.15     # half-turns the tip runs ahead of the body's turn
+const WHEEL_HAIRS := [[-14.0, 70.0, 4.0], [2.0, 95.0, 5.0], [16.0, 60.0, 3.0]]   # speed hairs: [px off the line, length, width]
 
-func _draw_trail(f: Dictionary) -> void:
-	var tr: Array = _trail[f.id]
-	var pts := PackedVector2Array()
-	var life := PackedFloat32Array()
-	for pt in tr:
-		pts.append(pt[0])
-		life.append(1.0 - float(pt[1]) / TRAIL_LIFE)
-	if f.st == "airdash" and _drawn.has(f.id):   # the head of the stroke stays with the fighter as drawn this frame
-		pts.append(_drawn[f.id][1])
-		life.append(1.0)
-	if pts.size() < 2:
+func _ink_wheel(f: Dictionary) -> void:
+	var n := float(State.F_AIR_DASH)
+	var u := clampf(1.0 - (f.dash_t + 1.0 - alpha) / n, 0.0, 1.0)
+	var grow := smoothstep(0.0, 0.25, u)
+	var dry := 1.0 - smoothstep(Anim.ROLL_OPEN[0], 1.0, u)
+	if dry <= 0.0:
 		return
-	pts = Ink.catmull(pts, 4)
-	var n := pts.size()
-	var lk := PackedFloat32Array()
-	lk.resize(n)
-	for i in n:   # life along the smoothed line
-		var t := float(i) / (n - 1) * (life.size() - 1)
-		lk[i] = lerpf(life[int(floor(t))], life[mini(life.size() - 1, int(floor(t)) + 1)], t - floor(t))
-	var left := PackedVector2Array()
-	var right := PackedVector2Array()
-	var along := PackedFloat32Array()
-	var widths := PackedFloat32Array()
-	var run := 0.0
-	for i in n:
-		var d := (pts[mini(n - 1, i + 1)] - pts[maxi(0, i - 1)]).normalized()
-		var nrm := Vector2(-d.y, d.x)
-		var s := float(i) / (n - 1)                 # 0 at the tail, 1 at the fighter
-		var w := TRAIL_W * pow(s, 0.35) * smoothstep(0.0, 0.6, lk[i]) * (1.0 - 0.3 * smoothstep(0.9, 1.0, s))
-		if i > 0:
-			run += pts[i].distance_to(pts[i - 1])
-		widths.append(w)
-		along.append(run)
-		left.append(pts[i] + nrm * w)
-		right.append(pts[i] - nrm * w)
-	# a quad per step (no triangulating a whole outline, which a pointed tail or a sharp turn can break); the dry-brush grain
-	# runs along the stroke at the same scale as the body's shading
-	var grain := BRUSH_TILE * S
-	for i in n - 1:
-		if widths[i] + widths[i + 1] < 0.4:
-			continue
-		var q := PackedVector2Array([left[i], left[i + 1], right[i + 1], right[i]])
-		var uv := PackedVector2Array([Vector2(along[i], widths[i]) / grain, Vector2(along[i + 1], widths[i + 1]) / grain,
-			Vector2(along[i + 1], -widths[i + 1]) / grain, Vector2(along[i], -widths[i]) / grain])
-		var core := PackedVector2Array([pts[i].lerp(left[i], 0.4), pts[i + 1].lerp(left[i + 1], 0.4),
-			pts[i + 1].lerp(right[i + 1], 0.4), pts[i].lerp(right[i], 0.4)])
-		# (draw_primitive takes a quad as it is: a pointed end or a zero-length step can't break it)
-		draw_primitive(q, PackedColorArray([Color(Ink.INK, 0.16)]), PackedVector2Array())        # the wash
-		draw_primitive(q, PackedColorArray([Color(Ink.INK, 0.95)]), uv, _brush)                   # the bristles' grit
-		draw_primitive(core, PackedColorArray([Color(Ink.INK, 0.9 * lk[i + 1])]), PackedVector2Array())   # the loaded middle
-	# the hairs: fine dry strokes along it at fixed offsets, each ending a little short of the last so the tail splinters
-	for h in TRAIL_HAIRS:
-		var line := PackedVector2Array()
-		var from := int(float(h[1]) * (n - 1))
-		for i in range(from, n):
-			var d := (pts[mini(n - 1, i + 1)] - pts[maxi(0, i - 1)]).normalized()
-			line.append(pts[i] + Vector2(-d.y, d.x) * widths[i] * float(h[0]))
-		if line.size() >= 2:
-			draw_polyline(line, Color(Ink.INK, 0.8 * lk[n - 1]), float(h[2]), true)
+	var c: Vector2 = _drawn[f.id][1]
+	var face := float(f.facing)
+	var turn := TAU * Anim.roll_turn(u)
+	var head := turn - PI / 2.0 + PI * WHEEL_LEAD   # facing right; mirrored below when facing left
+	var span := deg_to_rad(WHEEL_SPAN) * (0.35 + 0.65 * grow)
+	for ring in [[WHEEL_R, WHEEL_W, 0.0, 1.0, 0.95, 0.45], [WHEEL_R - 11.0, WHEEL_W * 0.32, 0.6, 0.75, 0.7, 0.3]]:
+		var pts := PackedVector2Array()
+		var ws := []
+		var m := 26
+		var a0: float = head - float(ring[2])
+		var a1: float = head - span * float(ring[3])
+		for j in m + 1:
+			var t := float(j) / m
+			var v := Vector2.from_angle(lerpf(a0, a1, t)) * float(ring[0])
+			pts.append(c + Vector2(v.x * face, v.y))
+			var w: float = ring[1] * pow(1.0 - t, 0.75) * sin(PI * 0.5 * minf(1.0, t * 7.0 + 0.2))
+			if ring[2] > 0.0:
+				w = ring[1] * sin(PI * t)
+			ws.append(w * dry)
+		_stroke(self, pts, ws, float(ring[4]) * dry, float(ring[5]))
+	var d := (f.dash_v as Vector2).normalized()
+	var side := Vector2(-d.y, d.x)
+	var reach := sqrt(1.0 - u) * dry
+	for h in WHEEL_HAIRS:
+		var a: Vector2 = c - d * (WHEEL_R - 2.0) + side * float(h[0])
+		var l: float = float(h[1]) * reach
+		_stroke(self, PackedVector2Array([a, a - d * l * 0.5, a - d * l]), [h[2] * dry, h[2] * 0.7 * dry, 0.0], 0.8 * dry, 0.0)
 
-const TRAIL_HAIRS := [[1.3, 0.35, 1.3], [0.75, 0.12, 1.0], [-0.2, 0.05, 1.2], [-0.8, 0.2, 1.0], [-1.25, 0.45, 1.5]]   # [side, start, width]
+
+## a dry-brush stroke along pts with a width per point (px): a pale wash, the bristles' grit and a loaded core (core = its
+## share of the width). Quads through draw_primitive, which never needs to triangulate, so a stroke may curl or cross itself.
+func _stroke(ci: CanvasItem, pts: PackedVector2Array, ws: Array, a := 1.0, core := 0.45) -> void:
+	var n := pts.size()
+	if n < 2:
+		return
+	var l := PackedVector2Array()
+	var r := PackedVector2Array()
+	var cl := PackedVector2Array()
+	var cr := PackedVector2Array()
+	var run := [0.0]
+	for j in n:
+		var d := (pts[mini(n - 1, j + 1)] - pts[maxi(0, j - 1)]).normalized()
+		var nr := Vector2(-d.y, d.x) * 0.5 * float(ws[j])
+		l.append(pts[j] + nr)
+		r.append(pts[j] - nr)
+		cl.append(pts[j] + nr * core)
+		cr.append(pts[j] - nr * core)
+		if j > 0:
+			run.append(run[j - 1] + pts[j].distance_to(pts[j - 1]))
+	var grain := BRUSH_TILE * S
+	for j in n - 1:
+		var q := PackedVector2Array([l[j], l[j + 1], r[j + 1], r[j]])
+		var uv := PackedVector2Array([Vector2(run[j], 0.0) / grain, Vector2(run[j + 1], 0.0) / grain,
+			Vector2(run[j + 1], float(ws[j + 1])) / grain, Vector2(run[j], float(ws[j])) / grain])
+		ci.draw_primitive(q, PackedColorArray([Color(Ink.INK, 0.2 * a)]), PackedVector2Array())   # the wash
+		ci.draw_primitive(q, PackedColorArray([Color(Ink.INK, a)]), uv, _brush)                     # the bristles' grit
+		if core > 0.0:   # the loaded middle
+			ci.draw_primitive(PackedVector2Array([cl[j], cl[j + 1], cr[j + 1], cr[j]]), PackedColorArray([Color(Ink.INK, 0.92 * a)]),
+				PackedVector2Array())
 
 
 # ---------------------------------------------------------------- a fighter

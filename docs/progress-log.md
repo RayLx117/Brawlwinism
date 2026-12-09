@@ -132,7 +132,10 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Dodge 2.1, the roll frames (animations/fighter_anim.gd `ROLL_*`, poses.gd `ROLL_TIGHT` / `ROLL_OPEN`): snaps into a
   ball, squeezes tight through one forward somersault (paced like the dodge's speed), flings open as it comes round. The Air 5
   shapes (DASH_CHARGE / RISE / DIVE) and the turn to the dash line are gone.
-- Next: Dodge 2.2, the ink wheel (a dry-brush crescent chasing the turn, speed hairs; replaces the dash streak), 2.3 the two
+- [x] Dodge 2.2, the ink wheel (fighter_view.gd `_ink_wheel`, `WHEEL_*`): a dry-brush crescent wheeling round the ball,
+  fat at its tip just ahead of the turn, a thin echo inside, speed hairs back along the dodge; dries away as the roll opens.
+  The old dash streak is removed. `_stroke` is the shared dry-brush stroke (draw_primitive quads, so it can curl).
+- Next: 2.3 the two
   ink ghosts, 2.4 all 8 directions + GIF; then Air 6, the combo tools (chase dash, cancels, hit float).
 
 ## 2026-12-08: second session (overhaul steps 11-13)
