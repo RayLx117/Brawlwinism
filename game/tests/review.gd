@@ -3,7 +3,7 @@ extends SceneTree
 ## standing bot, hitboxes shown, and saves one image per sim frame plus a per-frame log (JSON) of both fighters.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --audio-driver Dummy --max-fps 60 \
 ##     --script res://tests/review.gd -- script="0:attack;12:attack;28:attack+right" frames=80 out=/tmp/rev/jab [gap=90] \
-##     [hold=right@20,down@6-14] [boxes=0] [bot_face=1] [noimg=1] [x=420] [dmg=0]
+##     [hold=right@20,down@6-14] [boxes=0] [bot_face=1] [noimg=1] [x=420] [dmg=0] [wpn=sword]
 ## script: frame:buttons;... (buttons joined with +, pressed and held that frame). hold: buttons held from a frame on (or over
 ## a span of frames, from-to), several joined with commas.
 ## Saves <out>_000.png ... and <out>.json; tests/review_sheet.py turns them into the sheet, the trace and the clip.
@@ -88,6 +88,8 @@ func _process(_delta: float) -> bool:
 		var b: Dictionary = game.sim.fighters[1]
 		a.x = float(args.get("x", "420"))
 		a.facing = 1
+		if args.has("wpn"):
+			a.wpn = args.wpn   # the player holds a weapon (wpn=sword)
 		b.x = a.x + float(args.get("gap", "90"))
 		b.facing = int(args.get("bot_face", "-1"))
 		b.damage = float(args.get("dmg", "0"))   # (the bot's damage going in: kill blows launch harder the more it has)

@@ -7,7 +7,12 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Fists: the slowdown left the flying kick (21 frames) hitting off a short hop only if pressed on one exact frame. Now
       16/5/27 with lighter gravity in its wind-up (grav 0.45): pressed 3-6 frames into a short hop it hits someone
       standing. The light aerials stay at 10 (12 lost late presses off a short hop). test_air_moves checks both.
-- Next: the sword moves re-timed to the fists' pace.
+- [x] Sword moves re-timed to the fists' pace (weapons/sword/moves.gd; wind-up keys stretched to the new startup, the rest
+      shifted, lunge distances kept): rising slash 14/5/24 (link 25; the overhead still catches them coming down), overhead
+      30/5/36 (hold 10), dash stab 10/6/26 with `gap` 100 (its lunge used to carry you past them and stab the air behind),
+      sword spin 8/12/14, plunge stab 11/6/16. review.gd takes `wpn=sword`. Captures checked: the string kills, the dash
+      stab lands from 150-300 px, the spin knocks them away.
+- Next: effects.
 
 ## 2026-12-09: fist attack overhaul (Ray's brief)
 

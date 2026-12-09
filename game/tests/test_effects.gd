@@ -175,7 +175,7 @@ func run(t) -> void:
 	# Phantom: each swing leaves a ghost that strikes again 0.3 s later for half damage, at whoever's in it then
 	s = _setup([{ "key": "phantom" }], 400.0)
 	Sim.step(s, [In.make(In.ATTACK, In.ATTACK), In.empty()])
-	_steps(s, 12)
+	_steps(s, 17)
 	t.check(s.wfx.ghost.size() == 1, "Phantom: the swing leaves a ghost")
 	var g: Dictionary = s.wfx.ghost[0]
 	var c: Vector2 = s.fighters[1].R.centre
