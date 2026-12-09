@@ -302,7 +302,8 @@ static func air(arc: float, drift: float, take: float) -> Dictionary:
 	})
 
 
-static var TUCK := make({ "tl": 0.45, "hd": 0.25, "fa1": -1.35, "fa2": -1.7, "ba1": -1.05, "ba2": -1.9, "fl1": -1.95, "fl2": 2.35, "bl1": -1.6, "bl2": 2.25, "ff": 0.3, "bf": 0.3 })
+## the double jump's somersault: balled up tight, knees hauled to the chest, arms wrapped over them, chin tucked
+static var TUCK := make({ "tl": 0.6, "hd": 0.35, "fa1": -1.55, "fa2": -1.95, "ba1": -1.2, "ba2": -2.05, "fl1": -2.25, "fl2": 2.5, "bl1": -1.9, "bl2": 2.45, "ff": 0.5, "bf": 0.5 })
 static var AIRDASH := make({ "tl": 0.15, "hd": -0.2, "fa1": 0.5, "fa2": -0.1, "ba1": 0.7, "ba2": -0.1, "fl1": 0.25, "fl2": 0.5, "bl1": 0.55, "bl2": 0.35, "ff": 0.6, "bf": 0.7 })
 ## ground dash: thrown forward low, arms swept back
 static var DASH := make({ "tl": 0.85, "hd": -0.55, "fa1": 1.0, "fa2": -0.05, "ba1": 1.15, "ba2": -0.05, "fl1": -0.9, "fl2": 1.5, "bl1": 0.75, "bl2": 0.9, "ff": 0.3, "bf": 0.6 })

@@ -61,3 +61,4 @@ static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int
 static func short_hop(f: Dictionary, inp: PackedInt32Array) -> void:
 	if f.st == "free" and not f.knocked and not In.held(inp, In.JUMP) and f.vy < -T.SHORT_HOP_V and f.flip <= 0 and not f.ground:
 		f.vy = -T.SHORT_HOP_V
+		f.leap = maxi(f.leap, 5)   # the push-off gives way at once

@@ -12,6 +12,10 @@ const WRAP := ["fa1", "ba1", "fl1", "bl1"]   # joints that can swing all the way
 const GAIT_EASE := 12.0                     # how quickly the walk opens into the run (per second)
 const TURN_HOLD := 6                        # frames the turn-round skid shows (the turn itself is instant)
 const TAKEOFF := 7                          # frames the jump's push-off shows (looks only: the jump leaves at once)
+const FLIP_PUSH := 0.14                     # the double jump, as shares of FLIP_TIME: the legs kick down off the air...
+const FLIP_TUCK := [0.04, 0.2]              # ...ball up...
+const FLIP_SPIN := [0.08, 0.7]              # ...turn over once...
+const FLIP_OPEN := [0.58, 0.9]              # ...and open out into the fall
 const ARC_V := 700.0                        # px/s up / down that counts as fully rising / falling
 const ARC_EASE := 16.0                      # how quickly the arc's pose follows a sudden change of speed (per second)
 const DRIFT_EASE := 9.0
@@ -56,6 +60,11 @@ static func gait_step(f: Dictionary) -> void:
 		return
 	var stride := Poses.gait_stride(sp, f.gait_s, f.crouch_k, boost(f)) * Rig.S
 	f.run = fposmod(f.run + TAU * f.vx * f.facing * T.DT / stride, TAU)
+
+
+## how far through the double jump's somersault (0..1)
+static func flip_e(f: Dictionary) -> float:
+	return 1.0 - float(f.flip) / T.F(T.FLIP_TIME)
 
 
 ## the jump's arc and drift, smoothed so a sudden change of speed (a short hop, a hit, an air dash ending) eases the pose
@@ -120,9 +129,11 @@ static func animate(f: Dictionary) -> void:
 				target = Poses.WALLSLIDE.duplicate()
 				target.hd += 0.25 * k
 				target.tl += 0.08 * k
-			if f.flip > 0:
-				var e := 1.0 - float(f.flip) / T.F(T.FLIP_TIME)
-				target = Poses.mix(target, Poses.TUCK, sin(PI * minf(1.0, e * 1.15)))
+			if f.flip > 0:   # the double jump: kick off the air, ball up and turn over, open out to the fall
+				var e := flip_e(f)
+				target = Poses.air(f.arc, f.drift, 1.0 - smoothstep(0.0, FLIP_PUSH, e))
+				target = Poses.mix(target, Poses.TUCK, smoothstep(FLIP_TUCK[0], FLIP_TUCK[1], e) * (1.0 - smoothstep(FLIP_OPEN[0], FLIP_OPEN[1], e)))
+				rate = 34.0
 			if f.squash > 0 and f.ground:
 				target = Poses.mix(target, Poses.idle(secs, 0.8), float(f.squash) / State.LAND_SQUASH)
 		"dash":
@@ -206,8 +217,8 @@ static func animate_attack(f: Dictionary, base: Dictionary) -> void:
 static func spin(f: Dictionary) -> void:
 	var dt := T.DT
 	if f.st == "free" and f.flip > 0:
-		var e := 1.0 - float(f.flip) / T.F(T.FLIP_TIME)
-		f.rot = TAU * (1.0 - pow(1.0 - e, 2.2))
+		var u := clampf((flip_e(f) - FLIP_SPIN[0]) / (FLIP_SPIN[1] - FLIP_SPIN[0]), 0.0, 1.0)
+		f.rot = TAU * (0.5 * u * u * (3.0 - 2.0 * u) + 0.5 * (1.0 - pow(1.0 - u, 2.4)))   # gets going quickly, settles softly
 	elif f.st == "airdash":
 		var dv: Vector2 = f.dash_v
 		var aim := atan2(dv.y, dv.x * f.facing if absf(dv.x) > 0.1 else 0.0001) + PI / 2.0

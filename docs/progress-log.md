@@ -88,7 +88,14 @@ What's done and what's next, newest first. Details and file references for each 
       a hit or an air dash ending eases the pose round; drift leans into it and swings the legs back, mirrored on an air
       turn. `leap` counts frames since a ground jump. The respawn and ragdoll recovery use the same air pose.
       Preview: previews/air-jump-arc.png.
-- Next: the revised air plan (mechanics for air combos, the air dash rebuilt) is WAITING for Ray's okay.
+- Revised air plan agreed: 2 double jump and short hop, 3 fast fall and landing, 4 air-dash feel, 5 air-dash look, 6 combo
+  tools (chase dash, cancels, hit float), 7 fair juggles (combo scaling, steering the launch, being hit refills the double
+  jump and air dash), 8 tests and a clip. Ray: keep 1 double jump; extra jumps will come from cards.
+- [x] Air 2: the double jump in three beats (fighter_anim.gd `FLIP_PUSH / TUCK / SPIN / OPEN`, shares of FLIP_TIME): the legs
+      kick down off the air, it balls up tight (poses.gd `TUCK`, tighter) and turns over once forward (quick to start, soft to
+      settle), then opens out into the fall. The short hop drops the push-off pose the moment the rise is cut.
+      Preview: previews/air-double-jump.png.
+- Next: Air 3, fast fall and landing.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
