@@ -119,7 +119,15 @@ What's done and what's next, newest first. Details and file references for each 
       along it, splitting hairs at the edges, drying out from the tail over `TRAIL_LIFE` 14 frames. Drawn as quads with
       draw_primitive (a pointed tail broke polygon triangulation). Preview: previews/air-dash.png (columns: side, up,
       up-forward, down-forward, down).
-- Next: Air 6, the combo tools (chase dash, cancels, hit float).
+- Ray (after Air 5): the prototype's spinning ink-drill dash was liked; make it a really polished spin. And the rules:
+  the ground dash is a dash with movement input, no invulnerability; the only ground "dodge" is the parry. The air dodge
+  (Shift + a direction in the air) is a quick, really polished spin that gives directional velocity and invulnerability while
+  in it. Shift with no direction parries, on the ground and in the air. (Ray also checked: the prototype's main menu, pause
+  menu, cards, forge etc. are all still in index.html, waiting to be ported.)
+- [x] Dodge 1: the air dodge can't be hit for the whole of it (hitboxes/combat.gd `can_be_hit`); attacking or jumping out of
+      it ends it. With hitboxes shown (H), its hurtboxes are greyed out. tests/test_air.gd: a jab passes through the air
+      dodge, lands in the air without it, and lands on a ground dash.
+- Next: Dodge 2, the spin (replaces the Air 5 shapes), then Air 6, the combo tools (chase dash, cancels, hit float).
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

@@ -329,6 +329,7 @@ static func _shift(poly: PackedVector2Array, d: Vector2) -> PackedVector2Array:
 
 # ---------------------------------------------------------------- debug: hurtboxes and live hitboxes (H)
 func _draw_boxes(f: Dictionary) -> void:
+	var hurt := Color(0.2, 0.45, 0.85, 0.8) if f.st != "airdash" else Color(0.5, 0.5, 0.5, 0.25)   # greyed out: can't be hit
 	for s in Rig.hurt_shapes(f.R):
 		var m: Transform2D = (s[0] as Transform2D).affine_inverse()
 		var e: Array = s[1]
@@ -337,7 +338,7 @@ func _draw_boxes(f: Dictionary) -> void:
 		for i in 25:
 			var a := TAU * i / 24.0
 			pts.append(Vector2(e[0] + cos(a) * e[2], e[1] + sin(a) * e[3]))
-		draw_polyline(pts, Color(0.2, 0.45, 0.85, 0.8), 1.0, true)
+		draw_polyline(pts, hurt, 1.0, true)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	for c in f.hit:
 		var a: Vector2 = c[0]

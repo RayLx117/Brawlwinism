@@ -4,7 +4,8 @@ extends RefCounted
 ##   - a hit on someone in their parry window is parried: the attacker is stunned (1.5 s) and the parry recharges at once;
 ##   - a combo hit: fixed hitstun, knocked back a little (more the more damaged they are), popped up if the move pops;
 ##   - a kill blow: they ragdoll, launched harder the more damaged they are.
-## Ragdolled or knocked-out fighters can't be hit.
+## Ragdolled or knocked-out fighters can't be hit, and neither can anyone in the air dodge (the whole of it; attacking or
+## jumping out of it ends it). On the ground there's no dodge: the dash only moves you, the parry is the ground's defence.
 
 const T = preload("res://core/tuning.gd")
 const Rig = preload("res://characters/rig.gd")
@@ -15,7 +16,7 @@ const SAMPLE := 3.0   # px between test points along a hit capsule
 
 
 static func can_be_hit(f: Dictionary) -> bool:
-	return not (f.st in ["ragdoll", "dead"])
+	return not (f.st in ["ragdoll", "dead", "airdash"])
 
 
 static func resolve(sim: Dictionary) -> void:
