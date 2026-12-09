@@ -95,9 +95,9 @@ const GAIT := {
 		"cad": 2.9, "duty": 0.3, "height": 32.5, "bob": 2.4, "centre": -12.0, "spread": 0.0, "land_ff": 0.3, "mid_ff": 0.2,
 		"off_ff": 0.8, "kick": Vector2(-11.0, 7.0), "reach": Vector2(15.0, 7.0),
 		"lean": 0.7, "pelvis": 0.08, "head": 0.05,
-		"arm_swing": 1.15,   # the arms pump against the legs (radians either way)
-		"arm_fwd": 0.15,     # the middle of that swing (− = forward, + = back)
-		"elbow": [-0.45, -1.5],   # elbow bend with the arm swung back / forward
+		"arm_swing": 0.38,   # a hustle: the arms give a short, quick pump against the legs (radians either way)
+		"arm_fwd": -0.05,    # the middle of that swing (− = forward, + = back)
+		"elbow": [-1.55, -1.95],  # elbows tucked and bent tight, a little tighter as the arm comes forward
 	},
 	"crouch": {   # the crouch walk: a low, guarded shuffle (blended in by how far into the crouch, c)
 		"cad": 2.6, "duty": 0.7, "height": 19.0, "bob": 0.5, "centre": -1.0, "spread": 12.0, "land_ff": 0.0, "mid_ff": 0.0, "off_ff": 0.35,

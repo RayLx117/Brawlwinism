@@ -69,7 +69,11 @@ What's done and what's next, newest first. Details and file references for each 
       stop from a run in 13 px / 6 frames, a turn at a run back to full speed in 11 frames after sliding on 8 px, the crouch
       walk at 110 px/s. Clip and sheets for Ray: previews/ground-movement.mp4, ground-run-cycle.png, ground-stop.png,
       ground-turn.png. The numbers themselves are unchanged (core/tuning.gd); only the animation was rebuilt.
-- Next: WAITING for Ray's look at the ground section. Then 2. air (take-off, double jump, short hop, fast fall, landing).
+- Ray: tone the run's arm swing down a lot ("more like a hustle"); and a dash into a sprint should give a short leaning
+  sprint boost for a few steps.
+- [x] Hustle arms: the run's arm pump is short and quick (swing 0.38 rad, elbows tucked at -1.55..-1.95), `GAIT.run`.
+- Next: the sprint boost out of a ground dash (still holding the direction): ~430 px/s easing back to the run over ~0.6 s,
+  deeper lean and quicker steps; letting go, turning or jumping ends it; numbers in core/tuning.gd. Then 2. air.
   Remind Ray to /clear between tasks.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
