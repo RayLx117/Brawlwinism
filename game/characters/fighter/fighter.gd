@@ -44,7 +44,7 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"walk_t": 0, "boost_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,
 		"dash_v": Vector2.ZERO, "dash_t": 0, "dash_cd": 0, "airdash_cd": 0, "airdash_ready": 0, "since_dash": 999, "carry": false,
 		"slide_t": 0, "slide_k": 0.0, "slide_hold": false, "slide_y": 0.0, "crouch_k": 0.0, "fastfall": false, "flip": 0,
-		"land_t": 0, "squash": 0, "arc": 0.0, "drift": 0.0, "leap": 99, "land_k": 0.0, "float_t": 0, "float_n": 1, "confirm": 0, "parry_cd_was": 0,
+		"land_t": 0, "squash": 0, "arc": 0.0, "drift": 0.0, "leap": 99, "land_k": 0.0, "float_t": 0, "float_n": 1, "confirm": 0, "steer": 0, "parry_cd_was": 0,
 		"wall_touch": false, "wall_slide": false, "wall_t": 0.0, "wall_coyote": 0, "wall_x": 0.0, "wall_y": 0.0,
 		# defence and damage
 		"parry_t": 0, "parry_ok": false, "parry_cd": 0, "parry_ready": 0,
@@ -87,6 +87,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 	var dir := 0 if locked else In.dir_x(inp)
 	var down := not locked and In.held(inp, In.DOWN)
 	var up := not locked and In.held(inp, In.UP)
+	f.steer = In.dir_x(inp) if f.st == "hitstun" and not f.ground else 0   # bending your flight after a hit
 	if f.knocked and dir != 0:
 		f.knocked = false   # steering again after a hit
 	if not locked:

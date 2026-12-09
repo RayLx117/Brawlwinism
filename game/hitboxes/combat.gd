@@ -2,7 +2,8 @@ extends RefCounted
 ## Hits. Every fighter's live hitbox is checked against where everyone is this frame, and only then are the hits applied, so
 ## neither player's attack lands first: a trade is a trade, whoever is player 1 (no host advantage online).
 ##   - a hit on someone in their parry window is parried: the attacker is stunned (1.5 s) and the parry recharges at once;
-##   - a combo hit: fixed hitstun, knocked back a little (more the more damaged they are), popped up if the move pops;
+##   - a combo hit: hitstun that shrinks the longer the combo goes (stun_for), knocked back a little (more the more damaged
+##     they are), popped up if the move pops; it gives back their double jump and air dash, and they can bend their flight;
 ##   - a kill blow: they ragdoll, launched harder the more damaged they are.
 ## Ragdolled or knocked-out fighters can't be hit, and neither can anyone in the air dodge (the whole of it; attacking or
 ## jumping out of it ends it). On the ground there's no dodge: the dash only moves you, the parry is the ground's defence.
@@ -14,6 +15,11 @@ const Ragdoll = preload("res://animations/ragdoll.gd")
 const State = preload("res://characters/fighter/state.gd")
 
 const SAMPLE := 3.0   # px between test points along a hit capsule
+
+
+## fair juggles: the longer the combo, the shorter each hit's stun (down to STUN_FLOOR of the move's own)
+static func stun_for(mv: Dictionary, combo: int) -> int:
+	return int(round(float(mv.stun) * maxf(T.STUN_FLOOR, 1.0 - T.STUN_DECAY * (combo - 1))))
 
 
 static func can_be_hit(f: Dictionary) -> bool:
@@ -90,7 +96,9 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 	else:
 		b.merge({ "st": "hitstun", "st_t": 0, "move": "", "slide_hold": false, "push_arm": "fa", "dash_t": 0, "flip": 0,
 			"fastfall": false, "carry": false, "parry_t": 0, "chain": 0, "hit": [], "confirm": 0, "float_t": 0 }, true)
-		b.stun = int(mv.stun)
+		b.stun = stun_for(mv, b.combo)
+		b.jumps = T.AIR_JUMPS   # being hit gives back the double jump and the air dash (still on its cooldown), so you
+		b.airdashes = T.AIR_DASHES   # always have a way out once the stun ends
 		b.hurt = 14
 		b.hurt_kind = 1 if mv.pop > 200.0 else 0
 		b.knocked = true

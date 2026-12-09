@@ -87,6 +87,9 @@ const WALL_JUMP_UP := 150.0     # jumping up it (holding toward the wall)
 # ---- being knocked about
 const KNOCK_FRICTION := 1300.0  # sliding to a stop along the floor after a hit
 const KNOCK_AIR_DRAG := 0.4     # airborne after a hit: speed kept per second (0.4 = keeps 40% after 1 s)
+const KNOCK_STEER := 650.0      # px/s²: knocked through the air, you can bend your flight a little (hold a direction)
+const STUN_DECAY := 0.1         # fair juggles: each hit of a combo after the first stuns this share less...
+const STUN_FLOOR := 0.45        # ...down to this share of the move's hitstun, so every combo ends
 
 # ---- parry (Shift with no direction)
 const PARRY_WINDOW := 0.32

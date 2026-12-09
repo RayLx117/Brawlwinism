@@ -26,6 +26,13 @@ func run(t) -> void:
 	t.check(a.vy <= T.HIT_FLOAT_VY and a.float_t == State.F_HIT_FLOAT, "an aerial that hits cuts the attacker's fall and holds them up")
 	t.check(a.confirm == State.F_CONFIRM, "...and opens the chase window")
 	t.check(_down_cancel(), "a tap of down after an aerial's hit frames cancels it into a fast fall")
+	var stuns := _juggle(12)
+	t.check(stuns[1] < stuns[0] and stuns[4] < stuns[1], "fair juggles: each hit of a combo stuns less %s" % str(stuns.slice(0, 6)))
+	t.check(stuns[-1] == int(round(Moves.MOVES.nair.stun * T.STUN_FLOOR)), "...down to a floor, never zero")
+	var g := _refill()
+	t.check(g.jumps == T.AIR_JUMPS and g.airdashes == T.AIR_DASHES, "being hit gives back the double jump and the air dash")
+	t.check(_steer(In.RIGHT) > _steer(0) + 40.0 and _steer(In.LEFT) < _steer(0) - 40.0, "knocked through the air, you can bend your flight")
+	t.check(_combo_escapes(), "a juggle ends: by the 8th nair in a row the stun is over before a chase-dash loop can hit again")
 
 
 ## the bot jabs at the player, who stands (or hangs in the air) right in front of it in state st the whole time
@@ -113,3 +120,54 @@ func _down_cancel() -> bool:
 	p.mt = mv.startup + mv.active
 	Sim.step(sim, [In.make(In.DOWN, In.DOWN), In.empty()])
 	return p.st == "free" and p.fastfall
+
+
+## hits the bot with the split kick n times in a row in the air: the hitstun of each
+func _juggle(n: int) -> Array:
+	var sim := Sim.create()
+	var p: Dictionary = sim.fighters[0]
+	var b: Dictionary = sim.fighters[1]
+	var out := []
+	b.ground = false
+	for i in n:
+		p.st = "attack"
+		p.move = "nair"
+		p.mhit = []
+		Combat.land(sim, p, b, Vector2(b.x, b.y - 40.0), "nair")
+		out.append(b.stun)
+	return out
+
+
+func _refill() -> Dictionary:
+	var sim := Sim.create()
+	var p: Dictionary = sim.fighters[0]
+	var b: Dictionary = sim.fighters[1]
+	b.ground = false
+	b.jumps = 0
+	b.airdashes = 0
+	p.st = "attack"
+	p.move = "nair"
+	Combat.land(sim, p, b, Vector2(b.x, b.y - 40.0), "nair")
+	return b
+
+
+## how fast the player drifts after 15 frames of hitstun in the air, holding held
+func _steer(held: int) -> float:
+	var sim := Sim.create()
+	var p: Dictionary = sim.fighters[0]
+	p.y -= 300.0
+	p.ground = false
+	p.st = "hitstun"
+	p.stun = 30
+	p.vx = 0.0
+	p.vy = -400.0
+	for i in 15:
+		Sim.step(sim, [In.make(held, held if i == 0 else 0), In.empty()])
+	return p.vx
+
+
+## the nair's hitstun deep in a combo against the quickest repeat with the chase dash (unlimited: one per hit): hit on its
+## first live frame, cancel once the hit frames are over, chase, attack out of it at once, hit on the new nair's first live frame
+func _combo_escapes() -> bool:
+	var mv: Dictionary = Moves.MOVES.nair
+	return Combat.stun_for(mv, 8) < mv.active + State.F_CHASE_CANCEL + mv.startup

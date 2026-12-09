@@ -145,8 +145,10 @@ What's done and what's next, newest first. Details and file references for each 
   its line, speed hairs only (no roll / wheel / ghosts, which mean the dodge). Cancels on hit (attack.gd `cancel_ok`, moves
   with jc, once the hit frames are over): jump, a tap of down (fast fall), the chase dash. Hit float: an aerial that hits cuts
   the attacker's fall to -90 px/s and eases gravity back in over 0.22 s (`float_n` = the ease's length). Tests in test_air.
-- Next: Air 7, fair juggles (combo hitstun scaling, the victim steering the launch, being hit refills the double jump and air
-  dash), then Air 8 tests + a clip.
+- [x] Air 7, fair juggles (hitboxes/combat.gd `stun_for`, tuning "being knocked about"): each hit of a combo after the first
+  stuns 10% less, down to 45% of the move's hitstun, so a chase-dash loop runs out (test); being hit gives back the double
+  jump and the air dash (its cooldown still runs); knocked through the air you can bend your flight (`steer`, 650 px/s²).
+- Next: Air 8, the full air tests (jump heights, dodge distance every way, no speed snaps, cancel windows) and a clip for Ray.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
