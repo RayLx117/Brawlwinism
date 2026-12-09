@@ -5,7 +5,8 @@ extends Node2D
 ## stage painted differently throws its own colour of debris. Ink on paper: chips of the surface with a bold ink edge that
 ## burst off the surface (out of it in a cone, and along it the way the body skidded), slow fast in the air and fade and
 ## shrink away within half a second, a few specks of ink, and a dust puff of the surface's colour that spreads along it and
-## thins. More, bigger and faster the harder the hit. Nothing lands or lies on the floor.
+## thins. More, bigger and faster the harder the hit. Nothing lands or lies on the floor. A slide along the stage
+## (Stage.skid, every few frames) leaves small low dust puffs of the surface's colour trailing behind it.
 ## Drawing only: its randomness is the view's own and it never feeds back into the sim. fx_view.gd owns it and passes it the
 ## frame's events.
 
@@ -43,6 +44,28 @@ func on_frame(events: Array) -> void:
 	for e in events:
 		if e.type == "debris":
 			burst(Vector2(e.x, e.y), e.n, float(e.v), e.get("vt", Vector2.ZERO))
+		elif e.type == "skid":
+			dust(Vector2(e.x, e.y), e.n, e.vt)
+
+
+## a slide's dust: a couple of small low puffs of the surface's colour that hang behind it and thin out, and the odd grit
+## speck kicked forward. More the faster it slides
+func dust(at: Vector2, n: Vector2, vt: Vector2) -> void:
+	var sp := vt.length()
+	var k := clampf((sp - 80.0) / 700.0, 0.0, 1.0)
+	var base := Stage.surface_color(map, n)
+	var along := vt / maxf(sp, 0.001)
+	for i in 1 + int(round(1.5 * k)):
+		var pts := PackedVector2Array()
+		for j in 8:
+			pts.append(Vector2.from_angle(TAU * j / 8).rotated(_rng.randf_range(-0.2, 0.2)) * _rng.randf_range(0.7, 1.0))
+		var dir := (n * _rng.randf_range(0.25, 0.6) - along * _rng.randf_range(0.3, 1.0)).normalized()   # (low, rolling back)
+		_puffs.append({ "p": at + n * 2.0 - along * _rng.randf_range(2.0, 10.0),
+			"v": dir * _rng.randf_range(50.0, 110.0) * (0.7 + 0.6 * k),
+			"r0": _rng.randf_range(3.0, 5.0), "r1": _rng.randf_range(9.0, 15.0) * (0.8 + 0.5 * k),
+			"col": base.darkened(0.25), "t": 0.0, "life": _rng.randf_range(0.35, 0.5), "pts": pts, "a": 0.6, "hold": true })
+	if _rng.randf() < 0.15 + 0.35 * k:   # (grit)
+		_chip(at, n, 0.0, base.darkened(0.45), false, vt * 0.5)
 
 
 ## throw debris off a point on the stage (n: out of the surface, v: how hard, px/s; vt: the skid along it)
@@ -110,7 +133,8 @@ func _draw() -> void:
 		var poly := PackedVector2Array()
 		for q in p.pts:
 			poly.append(p.p + q * r)
-		Ink.fill(self, poly, Color(p.col, 0.75 * (1.0 - u)), 0.0)
+		var fade: float = 1.0 - u * u if p.get("hold", false) else 1.0 - u   # (slide dust holds, then thins)
+		Ink.fill(self, poly, Color(p.col, float(p.get("a", 0.75)) * fade), 0.0)
 	for c in _chips:
 		var u: float = c.t / c.life
 		var fade := 1.0 - u * u                   # holds, then goes quickly

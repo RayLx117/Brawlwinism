@@ -137,6 +137,11 @@ making them toss and turn; "legit good physics" for the skeleton against surface
 - [x] Ray: the head stays back once a landing throws it back, until they get up. The neck's muscle tone (the forward
       slouch) only works in the air; once the body has hit the floor (`rag.landed`) the neck goes slack within its range.
       test_camera's random fight runs 60 s instead of 40 (its seeds stopped producing a KO in 40 s after the physics change).
+- [x] Ray: small dust while a body slides. Shared like debris: `Stage.skid(sim, at, n, vt, src)` (every SKID_EVERY = 3
+      frames while the torso or head slides faster than SKID_V = 80 px/s, from the trailing contact) and
+      `debris_view.dust`: 1-3 low puffs of the surface's colour rolling back off the slide, the odd grit chip.
+      review.gd now ages the effects one 60 Hz frame per sim frame (they aged by render time before, so captured dust and
+      debris died several times too fast in GIFs; the game was never affected).
 - Next: Ray's feedback (GIFs sent).
 
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)

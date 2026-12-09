@@ -82,6 +82,8 @@ func _process(_delta: float) -> bool:
 		game.camera.fixed = true
 		game._look(game.camera.update(0.0))
 		game.fighter_view.show_boxes = args.get("boxes", "1") != "0"
+		game.fx_view.set_process(false)   # (effects age one 60 Hz frame per sim frame, not by how slowly this renders)
+		game.fx_view.debris.set_process(false)
 		var a: Dictionary = game.sim.fighters[0]
 		var b: Dictionary = game.sim.fighters[1]
 		a.x = float(args.get("x", "420"))
@@ -111,6 +113,8 @@ func _process(_delta: float) -> bool:
 	Sim.step(game.sim, [In.make(h, p), In.empty()])
 	game.fighter_view.on_events(game.sim.events)
 	game.fx_view.on_frame(game.sim.events)
+	game.fx_view._process(1.0 / 60.0)
+	game.fx_view.debris._process(1.0 / 60.0)
 	game.fighter_view.alpha = 1.0
 	var ev := []
 	for e in game.sim.events:

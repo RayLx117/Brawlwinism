@@ -45,7 +45,7 @@ continue with <step description>?"
   The camera is dynamic and smooth, zooms in to 1.2 at most, and on small stages barely moves.
 - The new combat system is the ruleset for every future weapon and move.
 - **Stage debris is a shared mechanic** (2026-12-09): anything that hits the stage hard (ragdolls now; weapons, projectiles,
-  hazards later) calls `Stage.debris(sim, at, n, v, src)`; `fx/debris_view.gd` throws chips and dust in the hit surface's
+  hazards later) calls `Stage.debris(sim, at, n, v, src, vt)` (and `Stage.skid` while sliding along it); `fx/debris_view.gd` throws chips and dust in the hit surface's
   colours (the map's `paint`, which the ground is drawn in too). Use it for every future impact on the stage.
 - Ragdolls are a skeleton of points with real contacts (`animations/ragdoll.gd`): bones keep length, joints keep a body's
   range (limp, never folding into itself), hits keep most momentum with friction making them tumble, land flat, a hard hit

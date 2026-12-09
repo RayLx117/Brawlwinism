@@ -75,10 +75,14 @@ func run(t) -> void:
 	var before := [0.0]
 	var after := [-1.0]
 	var hit_at := [-1]
+	var skids := []
 	var flying := [false]   # (it starts on its feet: the landing is the first touch after leaving the floor)
 	_step(s, 200, func(ss, i):
 		var f: Dictionary = ss.fighters[1]
 		_worst(f, w)
+		for e in ss.events:
+			if e.type == "skid":
+				skids.append(e)
 		if f.rag.is_empty() or not f.rag.phase in ["air", "ground"]:
 			return
 		var cv: Vector2 = _com(f.rag)[1]
@@ -97,6 +101,8 @@ func run(t) -> void:
 	t.check(hit_at[0] > 0 and after[0] > 0.55 * before[0],
 		"a glancing landing keeps most of its speed (%.0f to %.0f px/s)" % [before[0], after[0]])
 	t.check(b.st == "free" and b.ground, "...friction brings it to rest, and it gets up")
+	t.check(skids.size() >= 3 and skids.all(func(e): return e.n.y < -0.5 and absf(e.y - FLOOR) < 1.0),
+		"...kicking up dust off the floor as it slides (%d puffs, Stage.skid)" % skids.size())
 
 	# at rest: lying flat on the floor, the torso on it
 	s = _launch(500.0, 380.0, -300.0)

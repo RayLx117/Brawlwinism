@@ -37,6 +37,8 @@ const DRAG := [0.0, 0.7, 1.6]   # per second: air drag on the torso, the head, t
 const TONE := 0.035          # muscle tone: each sub-step a joint eases this share of the way to its limp angle
 const PIN := 600.0           # px/s into a wall: harder than this the body is pinned flat on it...
 const PIN_HOLD := [8, 18]    # ...for this many frames (growing with speed to 1500 px/s), sliding down slowly
+const SKID_V := 80.0         # px/s: a body sliding along a surface faster than this kicks up dust (Stage.skid)...
+const SKID_EVERY := 3        # ...every this many frames
 const DEBRIS_V := 260.0      # px/s: an impact this hard throws debris
 const SPINE_POSE := { "tl": 0.08, "hp": 0.0, "ab": 0.0, "ch": 0.0, "dx": 0.0, "sp": 0.0, "ly": 0.0 }   # the torso is rigid
 
@@ -305,6 +307,7 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	var v: Array = g.v
 	var fc: int = f.facing
 	var best := {}   # the hardest impact this frame (for debris)
+	var skid := {}   # the fastest the body slides along a surface this frame (for dust)
 	var floor_hit := 0.0
 	g.touch = 0
 	g.floor_n = 0
@@ -352,6 +355,16 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 					vt *= maxf(0.0, 1.0 - mu * jn / lt)
 				nv = vt + n * out
 				g.touch += 1
+				if i in TORSO or i == HD:   # (dust comes off the trailing end of what's sliding, at its speed)
+					var at: Vector2 = p[i] - n * RAD[i]
+					if skid.is_empty():
+						skid = { "at": at, "n": n, "vt": vt }
+					else:
+						if vt.length() > (skid.vt as Vector2).length():
+							skid.vt = vt
+						if at.dot(skid.vt) < (skid.at as Vector2).dot(skid.vt):
+							skid.at = at
+							skid.n = n
 				if n.y < -0.5 and i in TORSO:
 					g.floor_n += 1
 					floor_hit = maxf(floor_hit, into)
@@ -389,6 +402,8 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 				var k2 := sqrt(ke0 / ke1)
 				for i in N_PTS:
 					v[i] = (v[i] as Vector2) * k2
+	if not skid.is_empty() and (skid.vt as Vector2).length() > SKID_V and g.t % SKID_EVERY == 0:
+		Stage.skid(sim, skid.at, skid.n, skid.vt, "body")
 	if not best.is_empty():
 		Stage.debris(sim, best.at, best.n, best.v, "body", best.vt)
 	if floor_hit > 150.0 and g.phase == "air":

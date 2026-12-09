@@ -220,6 +220,13 @@ static func debris(sim: Dictionary, at: Vector2, n: Vector2, v: float, src := ""
 	sim.events.append({ "type": "debris", "x": at.x, "y": at.y, "n": n, "v": v, "src": src, "vt": vt })
 
 
+## Anything sliding along the stage (a limp body now; later weapons, skidding fighters) calls this every few frames while it
+## slides: the view puffs small dust in the surface's colours, trailing behind. at: the point on the surface; n: the way out of
+## it; vt: the slide's speed along it; src: what's sliding. An event only, like debris
+static func skid(sim: Dictionary, at: Vector2, n: Vector2, vt: Vector2, src := "") -> void:
+	sim.events.append({ "type": "skid", "x": at.x, "y": at.y, "n": n, "vt": vt, "src": src })
+
+
 ## a map's surface colours (its own paint, else the default)
 static func paint(m: Dictionary) -> Dictionary:
 	var p: Dictionary = m.get("paint", {})
