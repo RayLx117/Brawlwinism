@@ -190,6 +190,9 @@ What's done and what's next, newest first. Details and file references for each 
       paper-coloured washes). stage_view.gd now just holds backdrop, vignette and ground and passes the view on (`look`).
       The contact shadow sits on the floor's top surface and is cut off where the floor ends. test_stage checks every
       backdrop layer is a known kind at a depth in 0..1. Preview: previews/stage-backdrop.png.
+- [x] Stage 4: Practice has two drop-through platforms, 140 px up (a full jump of 188 lands on them): x 280-510 and
+      790-1020; the respawn drop-in points moved between them (600 and 700). Running + down on one is still a slide; standing
+      or walking + down drops through. Preview: previews/stage-practice-platforms.png.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

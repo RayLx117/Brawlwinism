@@ -66,7 +66,7 @@ func run(t) -> void:
 ## the shapes: tops, faces and ceilings worked out from the blocks; walls both ways; ceilings; drop-through platforms
 func _shapes(t) -> void:
 	var g := Stage.geo(Stage.get_map("practice"))
-	t.check(g.tops.size() == 2 and is_equal_approx(g.tops[0][1], 1180.0), "practice: the floor runs to the back wall (%s)" % [g.tops])
+	t.check(is_equal_approx(g.tops[0][1], 1180.0) and g.tops.filter(func(q): return q[3]).size() == 2, "practice: the floor runs to the back wall; two drop-through platforms (%s)" % [g.tops])
 	t.check(g.faces.any(func(fc): return fc[0] == 1180.0 and fc[3] == -1 and fc[2] == 540.0), "practice: the back wall faces left, down to the floor")
 	t.check(g.faces.any(func(fc): return fc[0] == 150.0 and fc[3] == -1 and fc[1] == 540.0), "practice: the cliff face under the open edge")
 	t.check(g.ceilings.size() == 1 and g.ceilings[0][2] == 2720.0, "practice: where the blocks meet doesn't count as a ceiling")

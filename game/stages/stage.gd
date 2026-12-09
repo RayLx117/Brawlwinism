@@ -21,12 +21,12 @@ const MAPS := {
 			[150.0, 540.0, 1780.0, 2720.0],    # the ground: open at its left end, a cliff face down from there
 			[1180.0, -1400.0, 1780.0, 540.0],  # the back wall, from the floor up off the screen
 		],
-		"platforms": [],
+		"platforms": [[280.0, 510.0, 400.0], [790.0, 1020.0, 400.0]],   # 140 px up: a full jump (188) lands on them
 		"backdrop": [["paper", 0.7], ["skyline", 0.5], ["hall", 0.25]],
 		"camera": [-160.0, -90.0, 1280.0, 720.0],   # 16:9, so fully zoomed out the camera shows exactly this box (zoom 0.89)
 		"offscreen": [240.0, 240.0, 240.0, 240.0],
 		"spawns": [[640.0, 540.0, 1], [860.0, 540.0, -1]],
-		"homes": [[640.0, 160.0], [860.0, 120.0]],
+		"homes": [[600.0, 160.0], [700.0, 120.0]],   # (between the platforms: a respawn drops to the floor)
 	},
 	# a test map (tests only, never played): every kind of shape, walls facing both ways, a floating block with a ceiling
 	"lab": {
