@@ -84,6 +84,14 @@ static func tick(sim: Dictionary, f: Dictionary, dir: int, down: bool) -> void:
 		State.set_state(f, "free")
 
 
+## an attack that hit can be cancelled (jump, a tap of down, the chase dash) once its hit frames are over (moves with jc)
+static func cancel_ok(f: Dictionary) -> bool:
+	if f.st != "attack" or f.mhit.is_empty():
+		return false
+	var mv: Dictionary = Moves.MOVES[f.move]
+	return mv.get("jc", false) and f.mt >= mv.startup + mv.active
+
+
 ## the live hitbox this frame: capsules along the striking parts, plus the path each tip swept since the last frame
 static func hitbox(f: Dictionary) -> void:
 	var mv: Dictionary = Moves.MOVES[f.move]

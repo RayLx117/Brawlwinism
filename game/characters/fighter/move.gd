@@ -25,6 +25,11 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 			var sp := airdash_speed(u)
 			f.vx = f.dash_v.x * sp
 			f.vy = f.dash_v.y * sp * airdash_up(u)
+		"chase":
+			var u := 1.0 - float(f.dash_t) / State.F_CHASE
+			var sp := chase_speed(u)
+			f.vx = f.dash_v.x * sp
+			f.vy = 0.0 if f.ground else f.dash_v.y * sp
 		"slide":
 			f.vx = signf(f.vx) * maxf(T.SLIDE_END_SPEED, absf(f.vx) - State.SLIDE_DECEL * dt)
 		"parry", "parrylock":
@@ -75,10 +80,10 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 				air_control(f, dir, true)
 
 	# ---- vertical
-	if not f.ground and f.st != "airdash":
+	if not f.ground and not (f.st in ["airdash", "chase"]):
 		var g := T.GRAVITY
-		if f.float_t > 0:   # just out of an air dash: gravity eases back in
-			g *= 1.0 - float(f.float_t) / State.F_AIR_DASH_FLOAT
+		if f.float_t > 0:   # just out of an air dash, or an aerial that hit: gravity eases back in
+			g *= 1.0 - float(f.float_t) / maxf(1.0, f.float_n)
 		if f.st == "attack":
 			var mv: Dictionary = Moves.MOVES[f.move]
 			if mv.has("grav"):
@@ -164,6 +169,11 @@ static func airdash_up(u: float) -> float:
 	return State.AIR_DASH_UP_COMP * lerpf(1.0, T.AIR_DASH_UP_KEEP / State.AIR_DASH_UP_COMP, u * u * u)
 
 
+## the chase dash's speed u of the way through: the same burst shape as the air dash, shorter and a touch slower
+static func chase_speed(u: float) -> float:
+	return T.AIR_DASH_EXIT + (T.CHASE_SPEED - T.AIR_DASH_EXIT) * pow(1.0 - u, T.AIR_DASH_EASE)
+
+
 ## the air dash's speed u of the way through (0..1): a burst that eases off to the exit speed
 static func airdash_speed(u: float) -> float:
 	return T.AIR_DASH_EXIT + (T.AIR_DASH_SPEED - T.AIR_DASH_EXIT) * pow(1.0 - u, T.AIR_DASH_EASE)
@@ -190,6 +200,9 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 			f.st = "dash"
 			f.dash_v = Vector2(signf(f.vx) if absf(f.vx) > 1.0 else float(f.facing), 0.0)
 			f.dash_t = mini(f.dash_t, State.F_DASH)
+		"chase":   # a chase into the floor ends there, still moving
+			State.set_state(f, "free")
+			f.dash_t = 0
 		"hitstun":
 			f.stun = maxi(f.stun, 7)   # knocked down onto the floor: a beat before they can act
 	State.event(sim, "land", f, { "v": impact })

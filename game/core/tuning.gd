@@ -58,6 +58,14 @@ const AIR_DASH_BRAKE := 3000.0  # cancelled early: the extra speed over the exit
 const AIR_DASH_COOLDOWN := 1.0
 const AIR_DASHES := 1           # per time in the air (landing or a wall gives it back)
 
+# ---- combos (Air 6): land a combo hit and you can follow it up
+const CONFIRM_TIME := 0.4       # after a combo hit lands: this long to chase it (one chase dash per hit)
+const CHASE_TIME := 0.13        # chase dash (Shift + direction): 8 frames, about 95 px, any of 8 ways, even on cooldown or
+const CHASE_SPEED := 1250.0     # with the air dash spent. It's no dodge: you can be hit out of it. Eases to AIR_DASH_EXIT
+const CHASE_CANCEL := 0.05      # attack or jump out of it from frame 3
+const HIT_FLOAT := 0.22         # an aerial that hits holds you up there: your fall is cut to HIT_FLOAT_VY and gravity eases
+const HIT_FLOAT_VY := -90.0     # back in over HIT_FLOAT, so you stay level with them for the next hit
+
 # ---- slide (down while running, or during / just after a ground dash)
 const SLIDE_SPEED := 620.0      # starts at this...
 const SLIDE_END_SPEED := 230.0  # ...eases down to this...

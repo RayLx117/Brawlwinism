@@ -21,6 +21,7 @@ const ROLL_TUCK := 0.09                     # the air dodge's ink roll, as share
 const ROLL_SQUEEZE := [0.15, 0.7]           # ...squeezed tightest through the fastest part of the turn...
 const ROLL_TURN := 0.82                     # ...comes all the way round by here (pacing the distance covered)...
 const ROLL_OPEN := [0.62, 1.0]              # ...and flings open as it comes round
+const CHASE_TILT := 0.8                     # the chase dash: the lunge turns this share of the way to its line
 const ARC_V := 700.0                        # px/s up / down that counts as fully rising / falling
 const ARC_EASE := 16.0                      # how quickly the arc's pose follows a sudden change of speed (per second)
 const DRIFT_EASE := 9.0
@@ -171,6 +172,9 @@ static func animate(f: Dictionary) -> void:
 			target = Poses.mix(target, Poses.ROLL_TIGHT, sin(PI * clampf((u - ROLL_SQUEEZE[0]) / (ROLL_SQUEEZE[1] - ROLL_SQUEEZE[0]), 0.0, 1.0)))
 			target = Poses.mix(target, Poses.ROLL_OPEN, smoothstep(ROLL_OPEN[0], ROLL_OPEN[1], u))
 			rate = 70.0
+		"chase":   # the chase dash: a lunge after them, thrown along its line (no roll: it's no dodge)
+			target = Poses.DASH
+			rate = 45.0
 		"slide":
 			target = Poses.SLIDE
 			rate = 30.0
@@ -250,6 +254,9 @@ static func spin(f: Dictionary) -> void:
 	if f.st == "free" and f.flip > 0:
 		var u := clampf((flip_e(f) - FLIP_SPIN[0]) / (FLIP_SPIN[1] - FLIP_SPIN[0]), 0.0, 1.0)
 		f.rot = TAU * (0.5 * u * u * (3.0 - 2.0 * u) + 0.5 * (1.0 - pow(1.0 - u, 2.4)))   # gets going quickly, settles softly
+	elif f.st == "chase":   # the lunge leans along the chase's line: head first up or across, diving head first down
+		var aim := CHASE_TILT * atan2(f.dash_v.y, absf(f.dash_v.x))
+		f.rot += wrapf(aim - f.rot, -PI, PI) * (1.0 - exp(-40.0 * dt))
 	elif f.st == "airdash":   # one forward somersault (rot is in the body's frame, so forward is the way it faces)
 		f.rot = TAU * roll_turn(roll_u(f))
 	else:

@@ -44,7 +44,7 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"walk_t": 0, "boost_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,
 		"dash_v": Vector2.ZERO, "dash_t": 0, "dash_cd": 0, "airdash_cd": 0, "airdash_ready": 0, "since_dash": 999, "carry": false,
 		"slide_t": 0, "slide_k": 0.0, "slide_hold": false, "slide_y": 0.0, "crouch_k": 0.0, "fastfall": false, "flip": 0,
-		"land_t": 0, "squash": 0, "arc": 0.0, "drift": 0.0, "leap": 99, "land_k": 0.0, "float_t": 0, "parry_cd_was": 0,
+		"land_t": 0, "squash": 0, "arc": 0.0, "drift": 0.0, "leap": 99, "land_k": 0.0, "float_t": 0, "float_n": 1, "confirm": 0, "parry_cd_was": 0,
 		"wall_touch": false, "wall_slide": false, "wall_t": 0.0, "wall_coyote": 0, "wall_x": 0.0, "wall_y": 0.0,
 		# defence and damage
 		"parry_t": 0, "parry_ok": false, "parry_cd": 0, "parry_ready": 0,
@@ -99,8 +99,12 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 		f.abuf = 0
 		f.dbuf = 0
 
-	# ---- Shift: a dash with a direction, a parry without one. Both cancel a normal attack.
-	if not locked and f.st != "airdash" and In.pressed(inp, In.SHIFT):
+	# ---- Shift: a dash with a direction, a parry without one. Both cancel a normal attack. Just after landing a hit, Shift
+	# and a direction is the chase dash instead (any of 8 ways, even from the ground)
+	var chase_aim := In.aim(inp) if not locked else Vector2.ZERO
+	if not locked and In.pressed(inp, In.SHIFT) and chase_aim.length() > 0.1 and Dash.can_chase(f, Dash.snap8(chase_aim)):
+		Dash.chase(sim, f, Dash.snap8(chase_aim))
+	elif not locked and not (f.st in ["airdash", "chase"]) and In.pressed(inp, In.SHIFT):
 		if f.ground:
 			if dir != 0:
 				Dash.try_dash(sim, f, Vector2(dir, 0))
@@ -128,12 +132,13 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 				if dir != 0 and dir == int(signf(f.dash_v.x)):   # ...or, still holding the way you dashed, sprinting
 					f.boost_t = T.F(T.SPRINT_BOOST_TIME)
 					f.vx = f.dash_v.x * T.SPRINT_BOOST_SPEED
-		"airdash":
+		"airdash", "chase":
 			f.dash_t -= 1
 			if f.dash_t <= 0:
+				var grounded: bool = f.ground
 				Dash.end_airdash(f)
 				f.vx = f.dash_v.x * T.AIR_DASH_EXIT
-				f.vy = f.dash_v.y * T.AIR_DASH_EXIT * T.AIR_DASH_UP_KEEP
+				f.vy = 0.0 if grounded else f.dash_v.y * T.AIR_DASH_EXIT * T.AIR_DASH_UP_KEEP
 		"slide":
 			f.slide_t -= 1
 			if not f.ground or f.slide_t <= 0:
@@ -169,7 +174,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			Dash.start_slide(sim, f, int(signf(f.vx)))
 	var crouching: bool = f.st == "free" and f.ground and down and absf(f.vx) < 200.0
 	f.crouch_k += ((1.0 if crouching else 0.0) - f.crouch_k) * (1.0 - exp(-18.0 * T.DT))
-	var dash_cancel: bool = f.st == "airdash" and f.st_t >= State.F_AIR_DASH_CANCEL
+	var dash_cancel: bool = (f.st == "airdash" and f.st_t >= State.F_AIR_DASH_CANCEL) or (f.st == "chase" and f.st_t >= State.F_CHASE_CANCEL)
 	if f.abuf > 0 and (f.st in ["free", "dash", "slide"] or dash_cancel):
 		if dash_cancel:   # attacking out of an air dash: the aerial comes out with the dash's speed behind it
 			Dash.end_airdash(f)
@@ -184,7 +189,11 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 	# ---- jumping
 	Jump.jump(sim, f, inp, dir)
 
-	# ---- fast fall: down in the air, once near the top of the jump or coming down
+	# ---- fast fall: down in the air, once near the top of the jump or coming down; or a tap of down to cancel an aerial
+	# that hit, once its hit frames are over
+	if not f.ground and In.pressed(inp, In.DOWN) and not locked and Attack.cancel_ok(f):
+		State.set_state(f, "free")
+		f.vy = maxf(f.vy, 0.0)
 	if f.st == "free" and not f.ground and down and not f.fastfall and f.vy > T.FAST_FALL_FROM:
 		f.fastfall = true
 		f.vy = maxf(f.vy, T.FAST_FALL_KICK)
@@ -201,6 +210,7 @@ static func _timers(sim: Dictionary, f: Dictionary) -> void:
 	f.since_dash += 1
 	f.leap = mini(99, f.leap + 1)
 	f.float_t = maxi(0, f.float_t - 1)
+	f.confirm = maxi(0, f.confirm - 1)
 	f.since_atk += 1
 	f.jbuf = maxi(0, f.jbuf - 1)
 	f.abuf = maxi(0, f.abuf - 1)

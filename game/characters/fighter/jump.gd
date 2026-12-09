@@ -6,6 +6,7 @@ const In = preload("res://netcode/input.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
 const State = preload("res://characters/fighter/state.gd")
 const Dash = preload("res://characters/fighter/dash.gd")
+const Attack = preload("res://characters/fighter/attack.gd")
 
 
 static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int) -> void:
@@ -22,9 +23,10 @@ static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int
 			can = true
 		"airdash":   # a double jump out of an air dash, once it's under way
 			can = f.st_t >= State.F_AIR_DASH_CANCEL
+		"chase":
+			can = f.st_t >= State.F_CHASE_CANCEL
 		"attack":   # jump-cancel: an attack that hit lets you jump out once its hit frames are over
-			var mv: Dictionary = Moves.MOVES[f.move]
-			can = mv.get("jc", false) and not f.mhit.is_empty() and f.mt >= mv.startup + mv.active
+			can = Attack.cancel_ok(f)
 	if not can:
 		short_hop(f, inp)
 		return
@@ -35,7 +37,7 @@ static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int
 	f.jbuf = 0
 	if f.st == "dash":
 		f.vx = f.dash_v.x * T.DASH_END_SPEED   # a dash-jump keeps the run
-	elif f.st == "airdash":
+	elif f.st in ["airdash", "chase"]:
 		Dash.end_airdash(f)   # keeps the dash's sideways speed
 		f.float_t = 0
 	State.set_state(f, "free")

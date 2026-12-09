@@ -115,6 +115,8 @@ func _draw() -> void:
 	for f in sim.fighters:
 		if _drawn.has(f.id) and f.st == "airdash":
 			_ink_wheel(f)
+		elif _drawn.has(f.id) and f.st == "chase":
+			_chase_hairs(f)
 	for f in sim.fighters:
 		if _drawn.has(f.id):
 			draw_fighter(self, f)
@@ -169,6 +171,20 @@ func _ink_wheel(f: Dictionary) -> void:
 		var a: Vector2 = c - d * (WHEEL_R - 2.0) + side * float(h[0])
 		var l: float = float(h[1]) * reach
 		_stroke(self, PackedVector2Array([a, a - d * l * 0.5, a - d * l]), [h[2] * dry, h[2] * 0.7 * dry, 0.0], 0.8 * dry, 0.0)
+
+
+## the chase dash: only speed hairs streaming back along it (no wheel, no ghosts: those mean the dodge, and this can be hit)
+func _chase_hairs(f: Dictionary) -> void:
+	var n := float(State.F_CHASE)
+	var u := clampf(1.0 - (f.dash_t + 1.0 - alpha) / n, 0.0, 1.0)
+	var k := sqrt(1.0 - u) * smoothstep(0.0, 0.15, u + 0.05)
+	var c: Vector2 = _drawn[f.id][1]
+	var d := (f.dash_v as Vector2).normalized()
+	var side := Vector2(-d.y, d.x)
+	for h in WHEEL_HAIRS:
+		var a: Vector2 = c - d * 26.0 + side * float(h[0]) * 1.2
+		var l: float = float(h[1]) * 1.1 * k
+		_stroke(self, PackedVector2Array([a, a - d * l * 0.5, a - d * l]), [h[2] * k, h[2] * 0.7 * k, 0.0], 0.85 * k, 0.0)
 
 
 ## a dry-brush stroke along pts with a width per point (px): a pale wash, the bristles' grit and a loaded core (core = its

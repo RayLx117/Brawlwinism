@@ -17,6 +17,10 @@ static var F_DASH := T.F(T.DASH_TIME)
 static var F_AIR_DASH := T.F(T.AIR_DASH_TIME)
 static var F_AIR_DASH_CANCEL := T.F(T.AIR_DASH_CANCEL)
 static var F_AIR_DASH_FLOAT := T.F(T.AIR_DASH_FLOAT)
+static var F_CHASE := T.F(T.CHASE_TIME)
+static var F_CHASE_CANCEL := T.F(T.CHASE_CANCEL)
+static var F_HIT_FLOAT := T.F(T.HIT_FLOAT)
+static var F_CONFIRM := T.F(T.CONFIRM_TIME)
 static var AIR_DASH_UP_COMP := 1.0   # worked out below: see move.gd airdash_up
 
 

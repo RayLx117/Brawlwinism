@@ -11,6 +11,7 @@ const T = preload("res://core/tuning.gd")
 const Rig = preload("res://characters/rig.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
 const Ragdoll = preload("res://animations/ragdoll.gd")
+const State = preload("res://characters/fighter/state.gd")
 
 const SAMPLE := 3.0   # px between test points along a hit capsule
 
@@ -88,7 +89,7 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		Ragdoll.start(sim, b, launch.x, launch.y, float(mv.get("spin", -7.5)), Ragdoll.rag_time(b.damage), mv.get("down", false))
 	else:
 		b.merge({ "st": "hitstun", "st_t": 0, "move": "", "slide_hold": false, "push_arm": "fa", "dash_t": 0, "flip": 0,
-			"fastfall": false, "carry": false, "parry_t": 0, "chain": 0, "hit": [] }, true)
+			"fastfall": false, "carry": false, "parry_t": 0, "chain": 0, "hit": [], "confirm": 0, "float_t": 0 }, true)
 		b.stun = int(mv.stun)
 		b.hurt = 14
 		b.hurt_kind = 1 if mv.pop > 200.0 else 0
@@ -98,5 +99,12 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 			b.vy = -mv.pop * (1.0 + 0.3 * (ls - 1.0))
 			b.ground = false
 		launch = Vector2(b.vx, b.vy)
+		if a.st == "attack":   # the hit is confirmed: a moment to chase it (Shift + direction), and an aerial holds you up
+			a.confirm = State.F_CONFIRM
+			if not a.ground and mv.air:
+				a.vy = minf(a.vy, T.HIT_FLOAT_VY)
+				a.float_t = State.F_HIT_FLOAT
+				a.float_n = State.F_HIT_FLOAT
+				a.fastfall = false
 	sim.events.append({ "type": "hit", "f": b.id, "by": a.id, "x": pt.x, "y": pt.y, "move": move, "kill": kill,
 		"dmg": mv.dmg, "damage": b.damage, "combo": b.combo, "dir": kd, "launch": launch, "weight": int(mv.get("weight", 0)) })

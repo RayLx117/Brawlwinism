@@ -139,7 +139,14 @@ What's done and what's next, newest first. Details and file references for each 
   each in its own CanvasGroup behind the fighter so it fades as one flat wash; they dry out over 8 frames after the dodge.
 - [x] Dodge 2.4: checked all 8 directions, both facings (previews/air-dodge-roll.png, air-dodge-directions.png; the old
   air-dash.png is gone). Waiting on Ray's feedback on the dodge; carrying on meanwhile (Ray: "just keep working").
-- Next: Air 6, the combo tools (chase dash, cancels on hit, hit float), then Air 7 fair juggles, Air 8 tests + a clip.
+- [x] Air 6, the combo tools (core/tuning.gd "combos"): a combo hit gives the attacker `confirm` (0.4 s). Shift + a direction
+  in it is the chase dash (state "chase", dash.gd `chase`): 8 frames, about 95 px, any of 8 ways (even up off the floor),
+  ignores the air dash's cooldown and charge, one per hit, and can be hit (no dodge). Looks: the ground dash lunge turned along
+  its line, speed hairs only (no roll / wheel / ghosts, which mean the dodge). Cancels on hit (attack.gd `cancel_ok`, moves
+  with jc, once the hit frames are over): jump, a tap of down (fast fall), the chase dash. Hit float: an aerial that hits cuts
+  the attacker's fall to -90 px/s and eases gravity back in over 0.22 s (`float_n` = the ease's length). Tests in test_air.
+- Next: Air 7, fair juggles (combo hitstun scaling, the victim steering the launch, being hit refills the double jump and air
+  dash), then Air 8 tests + a clip.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
