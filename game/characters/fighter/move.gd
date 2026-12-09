@@ -126,8 +126,6 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 	elif f.vy < -100.0:
 		f.fastfall = false
 
-	f.run += absf(f.vx) * dt * (0.055 + 0.022 * sprint_k(f))   # the legs turn over faster than the body travels
-
 
 static func air_control(f: Dictionary, dir: int, can_turn: bool) -> void:
 	var dt := T.DT
@@ -169,6 +167,3 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 			f.squash = State.LAND_SQUASH
 	State.event(sim, "land", f, { "v": impact })
 
-
-static func sprint_k(f: Dictionary) -> float:
-	return clampf((absf(f.vx) - 150.0) / (T.RUN_SPEED - 150.0), 0.0, 1.0)

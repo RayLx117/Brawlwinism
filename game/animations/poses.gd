@@ -86,20 +86,137 @@ static func _walk_leg(q: float) -> Vector3:
 		0.3 * maxf(0.0, -sin(q - 0.5)) - 0.08 * maxf(0.0, sin(q)))
 
 
-## full sprint: deep lean with the head driving forward, high knee drive, heel kicked up behind, arms swept back
-static func sprint(p: float) -> Dictionary:
-	var f := _sprint_leg(p)
-	var b := _sprint_leg(p + PI)
-	return make({
-		"tl": 0.62 + 0.03 * sin(2.0 * p), "hd": -0.42,
-		"fa1": 0.62 + 0.1 * sin(p), "fa2": -0.12, "ba1": 0.8 - 0.1 * sin(p), "ba2": -0.08,
-		"fl1": f.x, "fl2": f.y, "bl1": b.x, "bl2": b.y, "ff": f.z, "bf": b.z, "dx": 0.0, "sp": 0.0,
-	})
+## ---- the gait: walking and running with planted feet (rig v2.5, 2026-12-09)
+## Each foot is placed on the floor and stays put while the body passes over it; the knees bend (IK) to reach it. The cycle is
+## driven by the distance travelled (gait_rate), so a foot on the floor moves back exactly as fast as the body moves forward.
+## walk = the first, guarded steps; run = full speed. Everything between is blended by s (0 = walk, 1 = run).
+## Lengths in rig units (x forward, y down, from the body's root), angles in radians.
+const GAIT := {
+	"walk": {
+		"cad": 3.0,          # strides (left + right step) per second
+		"duty": 0.62,        # share of the stride each foot spends on the floor (over 0.5: both feet down for a moment)
+		"height": 30.5,      # hip to floor at mid-stance (the legs are 29 long, the sole sits 8 below the ankle)
+		"bob": 0.7,          # how far the hips rise and dip each step
+		"centre": -2.5,      # where each foot's time on the floor is centred, ahead of the hips (pushing off on the toes carries it forward)
+		"land_ff": -0.12,    # foot angle as it lands (heel first −, ball first +)
+		"mid_ff": 0.0,       # ...in the middle of its time on the floor (0 = flat; + = up on the ball of the foot)
+		"off_ff": 0.5,       # foot angle as it pushes off (rolled up onto the toes)
+		"kick": Vector2(-2.0, 6.0),     # how the heel lifts away behind (back, up)
+		"reach": Vector2(5.0, 5.0),     # how the foot comes through and down in front (ahead, up)
+		"lean": 0.36, "pelvis": -0.04, "head": 0.06,   # body lean, the hips' own tilt (forward +), the head's tilt in the world
+	},
+	"run": {
+		"cad": 2.9, "duty": 0.3, "height": 32.5, "bob": 2.4, "centre": -12.0, "land_ff": 0.3, "mid_ff": 0.2,
+		"off_ff": 0.8, "kick": Vector2(-11.0, 7.0), "reach": Vector2(15.0, 7.0),
+		"lean": 0.7, "pelvis": 0.08, "head": 0.05,
+		"arm_swing": 1.15,   # the arms pump against the legs (radians either way)
+		"arm_fwd": 0.15,     # the middle of that swing (− = forward, + = back)
+		"elbow": [-0.45, -1.5],   # elbow bend with the arm swung back / forward
+	},
+}
+const HEEL := Vector2(-5, 8)   # the sole's ends, foot space (Rig.SOLE)
+const TOE := Vector2(16, 8)
 
 
-static func _sprint_leg(q: float) -> Vector3:
-	return Vector3(-(0.15 + 1.1 * sin(q)), 0.35 + 1.95 * maxf(0.0, cos(q - 0.55)),
-		0.65 * maxf(0.0, -sin(q - 0.5)) - 0.1 * maxf(0.0, sin(q)))
+static func _gv(key: String, s: float) -> Variant:
+	var a: Variant = GAIT.walk[key]
+	var b: Variant = GAIT.run[key]
+	return a + (b - a) * s
+
+
+## the stride (rig units the body travels per full cycle) at a speed (px/s); s = walk (0) to run (1)
+static func gait_stride(speed: float, s: float) -> float:
+	return absf(speed) / (Rig.S * float(_gv("cad", s)))
+
+
+## how fast the cycle turns (radians per second) at a speed; the phase moves with the distance, so the feet stay planted
+static func gait_rate(s: float) -> float:
+	return TAU * float(_gv("cad", s))
+
+
+## the gait pose. p = cycle phase (radians; the front foot lands at 0, the back foot at π), speed in px/s, s = walk..run
+static func gait(p: float, speed: float, s: float) -> Dictionary:
+	var g := {}
+	for key in GAIT.walk:
+		g[key] = _gv(key, s)
+	var L := gait_stride(speed, s)
+	var duty: float = g.duty
+	var lean: float = g.lean + 0.04 * sin(2.0 * p - TAU * duty * 0.5)   # dips forward a touch into each landing
+	var hp: float = g.pelvis
+	var hips_ang := lean * Rig.SPINE[0] + hp
+	# the hips rise and dip twice a stride: lowest as the body passes over the planted foot, highest in between
+	var height: float = g.height - g.bob * cos(2.0 * p - TAU * duty)
+	var floor_y := Rig.HIP.y + height
+	var feet := {}
+	var lowest := -1e9
+	for leg in [["f", 0.0, 1.0], ["b", PI, -1.0]]:
+		var u := fposmod((p + leg[1]) / TAU, 1.0)
+		var hip := Vector2(Rig.HIP.x * leg[2], Rig.HIP.y).rotated(hips_ang)
+		var ft := _foot(u, L, duty, g, floor_y)
+		var ik := Rig.leg_ik(ft.x - hip.x, ft.y - hip.y)
+		feet[leg[0]] = Vector3(ik.x, ik.y, ft.z)
+		var m := Transform2D(ft.z, Vector2(ft.x, ft.y))
+		lowest = maxf(lowest, maxf((m * HEEL).y, (m * TOE).y))
+	# the arms: in the walk the guard stays up (stance fists, swaying a little with the steps); in the run they pump against the legs
+	var c: Dictionary = STANCE
+	var chest_ang := lean + hp
+	var sway := sin(p)
+	var gf := Rig.arm_ik(chest_ang, c.front_fist + Vector2(-2.0 * sway, 0.8 * absf(sway)))
+	var gb := Rig.arm_ik(chest_ang, c.back_fist + Vector2(2.0 * sway, 0.6 * absf(sway)))
+	var guard := { "fa1": gf.x, "fa2": gf.y, "fa3": c.front_aim - chest_ang - gf.x - gf.y,
+		"ba1": gb.x, "ba2": gb.y, "ba3": c.back_aim - chest_ang - gb.x - gb.y }
+	var R: Dictionary = GAIT.run
+	var fa: float = R.arm_fwd + R.arm_swing * cos(p)   # the front arm is furthest back as the front foot lands
+	var ba: float = R.arm_fwd - R.arm_swing * cos(p)
+	var ef := 0.5 - 0.5 * cos(p)      # 0 = the front arm swung back, 1 = forward
+	var pump := { "fa1": fa - chest_ang, "fa2": lerpf(R.elbow[0], R.elbow[1], ef), "fa3": -0.25,
+		"ba1": ba - chest_ang, "ba2": lerpf(R.elbow[0], R.elbow[1], 1.0 - ef), "ba3": -0.25 }
+	var q := {
+		"tl": lean, "hp": hp, "hd": float(g.head) - chest_ang,
+		"fl1": feet.f.x, "fl2": feet.f.y, "ff": feet.f.z, "bl1": feet.b.x, "bl2": feet.b.y, "bf": feet.b.z,
+		"ly": maxf(0.0, floor_y - lowest),   # neither foot down: the body is in the air
+	}
+	var arm_k := smoothstep(0.15, 0.85, s)
+	for key in guard:
+		q[key] = guard[key] + (pump[key] - guard[key]) * arm_k
+	return make(q)
+
+
+## one foot's ankle (x, y) and angle (z) at u, its share through the stride: on the floor from 0 to duty, then swinging through
+static func _foot(u: float, L: float, duty: float, g: Dictionary, floor_y: float) -> Vector3:
+	if u < duty:
+		return _planted(u, L, duty, g, floor_y)
+	var a := _planted(duty, L, duty, g, floor_y)          # where it left the floor
+	var b := _planted(0.0, L, duty, g, floor_y)           # where it lands
+	var v := (u - duty) / (1.0 - duty)
+	var p0 := Vector2(a.x, a.y)
+	var p3 := Vector2(b.x, b.y)
+	var k: Vector2 = g.kick
+	var r: Vector2 = g.reach
+	var p1 := p0 + Vector2(k.x, -k.y)
+	var p2 := p3 + Vector2(r.x, -r.y)
+	var w := 1.0 - v
+	var pt := w * w * w * p0 + 3.0 * w * w * v * p1 + 3.0 * w * v * v * p2 + v * v * v * p3
+	var e := smoothstep(0.0, 1.0, v)
+	return Vector3(pt.x, pt.y, a.z + (b.z - a.z) * e + 0.35 * sin(PI * v) * (1.0 - v))   # toe hangs, then comes up to land
+
+
+## a planted foot: its sole on the floor, moving back under the body as fast as the body moves forward. It lands at its
+## landing angle, rolls flat, then peels up onto the toes to push off (pivoting on the heel or the toe so that point stays put).
+static func _planted(u: float, L: float, duty: float, g: Dictionary, floor_y: float) -> Vector3:
+	var x: float = g.centre + L * (duty * 0.5 - u)    # the ankle's x while the foot is flat
+	var t := u / duty
+	var mid: float = g.mid_ff
+	var ang := mid
+	if t < 0.3:
+		ang = lerpf(g.land_ff, mid, smoothstep(0.0, 0.3, t))
+	elif t > 0.55:
+		ang = lerpf(mid, g.off_ff, smoothstep(0.55, 1.0, t))
+	var flat := Vector2(x, floor_y - TOE.y)
+	var pivot := HEEL if ang < 0.0 else TOE
+	var pw := flat + pivot                                 # the pivot point on the floor
+	var ankle := pw - pivot.rotated(ang)
+	return Vector3(ankle.x, ankle.y, ang)
 
 
 static var TUCK := make({ "tl": 0.45, "hd": 0.25, "fa1": -1.35, "fa2": -1.7, "ba1": -1.05, "ba2": -1.9, "fl1": -1.95, "fl2": 2.35, "bl1": -1.6, "bl2": 2.25, "ff": 0.3, "bf": 0.3 })

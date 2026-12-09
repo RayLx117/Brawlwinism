@@ -47,8 +47,18 @@ What's done and what's next, newest first. Details and file references for each 
       solved with IK from fist targets and the wrists turned so the knuckles face the opponent. The bounce ripples up the body
       (legs, then hips, chest, arms, head, each a little later). Every attack blends from this pose. frames.gd: the fixed
       camera is set once the game is ready (it silently did nothing before).
-- Next: WAITING for Ray's look at the stance. Then ground 2: the run cycle (planted feet, no sliding), then 3. start, stop
-  and turn, 4. crouch, 5. tests (run speed, stop distance) and a clip. Remind Ray to /clear between tasks.
+- [x] Ray: stance okay, "clean up movement and animations as much as possible and make the movement feel nice for a fighting
+      game". Ray also asked for shorter questions: one line on what's next, the checklist, then "Should I continue?".
+- [x] Ground 2: the run cycle with planted feet (animations/poses.gd `GAIT` table + `gait()`). Each foot is placed on the
+      floor and stays put while the body passes over it (leg IK to the foothold); the cycle turns with the distance travelled
+      (fighter_anim.gd `gait_step`), so nothing slides. Walk (the first steps): guard up, swaying, heel-to-toe steps. Run: on
+      the balls of the feet, a moment in the air each step (new rig key `ly` lifts the body), arms pumping against the legs,
+      lean 0.7. `gait_s` eases walk > run. Pose smoothing is now an inertial blend (fighter_anim.gd `source`): a change of state
+      eases out over a moment, but within one the pose follows its target exactly (a smoothed foot would lag and slide).
+      tests/test_gait.gd: planted feet slide under 0.25 px at walk / mid / run speed and under 1 px in the sim; legs never
+      over-reach; the run leaves the floor.
+- Next: ground 3, start, stop and turn (a push-off step, a skid that plants the feet into the stance, a turn-around), then 4.
+  crouch, 5. tests (run speed, stop distance) and a clip. Remind Ray to /clear between tasks.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

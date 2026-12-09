@@ -9,11 +9,12 @@ const Tuning = preload("res://core/tuning.gd")
 const S := Tuning.S
 
 const KEYS := ["tl", "hd", "fa1", "fa2", "ba1", "ba2", "fl1", "fl2", "bl1", "bl2", "ff", "bf", "dx", "sp",
-	"ch", "ab", "hp", "fa3", "ba3"]
+	"ch", "ab", "hp", "fa3", "ba3", "ly"]
 ## Rig v2 joints (2026-12-08). tl, the torso lean, is shared out along a three-piece spine: hips (SPINE[0]), abdomen (SPINE[1]),
 ## chest (SPINE[2]); the shares add up to 1, so the chest ends up at tl like the old one-piece torso. ch / ab / hp bend the chest,
 ## abdomen and hips on top of that (forward +), and fa3 / ba3 bend the front / back wrist (0 = straight, forward −). All start
-## at 0, so every pose and move made before them looks the same.
+## at 0, so every pose and move made before them looks the same. ly lifts the whole body off the floor (rig units, up +): the
+## run's moment in the air, when neither foot is down.
 const SPINE := [0.15, 0.35, 0.5]
 const LEN_UPPER_ARM := 17.0
 const LEN_FOREARM := 14.0      # elbow to the wrist
@@ -61,7 +62,7 @@ static func build(x: float, y: float, facing: int, q: Dictionary, rot := 0.0, sl
 				fy = maxf(fy, (probe["f_ft"] * p).y)
 			max_y += (fy - max_y) * slide_k
 		slide_y = max_y
-	var root := Transform2D(0, Vector2(x + facing * q.dx * S, y - max_y)) * base
+	var root := Transform2D(0, Vector2(x + facing * q.dx * S, y - max_y - q.ly * S)) * base
 	var centre := root * BELLY
 	if rot != 0.0:
 		root = root * Transform2D(0, BELLY) * Transform2D(rot, Vector2.ZERO) * Transform2D(0, -BELLY)

@@ -6,17 +6,21 @@ const Rig = preload("res://characters/rig.gd")
 const Poses = preload("res://animations/poses.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
 const State = preload("res://characters/fighter/state.gd")
-const Move = preload("res://characters/fighter/move.gd")
+
+const WRAP := ["fa1", "ba1", "fl1", "bl1"]   # joints that can swing all the way round
+const GAIT_EASE := 12.0                     # how quickly the walk opens into the run (per second)
 
 
 static func base_pose(f: Dictionary) -> Dictionary:
 	var secs: float = f.time * T.DT
 	if f.ground:
 		var k := minf(1.0, absf(f.vx) / 90.0)
-		var target := Poses.mix(Poses.idle(secs), Poses.mix(Poses.walk(f.run), Poses.sprint(f.run), Move.sprint_k(f)), k)
+		var target := Poses.idle(secs)
+		if k > 0.0:
+			target = Poses.mix(target, Poses.gait(f.run, f.vx, f.gait_s), k)
 		if f.crouch_k > 0.01:
 			var cw := minf(1.0, absf(f.vx) / T.CROUCH_SPEED)
-			var cwalk := Poses.walk(f.run * 1.6)
+			var cwalk := Poses.walk(f.run * 0.5)
 			cwalk.tl = 0.55
 			cwalk.hd = -0.38
 			target = Poses.mix(target, Poses.mix(Poses.idle(secs, 1.0), cwalk, 0.28 * cw), f.crouch_k)
@@ -24,11 +28,38 @@ static func base_pose(f: Dictionary) -> Dictionary:
 	return Poses.mix(Poses.JUMP, Poses.FALL, clampf((f.vy + 250.0) / 500.0, 0.0, 1.0))
 
 
+## the gait's clock: walk (0) to run (1) eases with the speed, and the cycle turns with the distance travelled (backwards when
+## moving against the way you face), so planted feet stay put
+static func gait_step(f: Dictionary) -> void:
+	var sp := absf(f.vx)
+	var s_to := clampf((sp - T.WALK_SPEED) / (T.RUN_SPEED - T.WALK_SPEED), 0.0, 1.0)
+	f.gait_s += (s_to - f.gait_s) * (1.0 - exp(-GAIT_EASE * T.DT))
+	if not f.ground or f.st != "free":
+		return
+	var stride := Poses.gait_stride(sp, f.gait_s) * Rig.S
+	if stride > 0.001:
+		f.run = fposmod(f.run + TAU * f.vx * f.facing * T.DT / stride, TAU)
+
+
+## where the pose's smoothing comes from: a change of source (state, ground / air, ...) is eased out over a moment; within one
+## source the pose follows its target exactly (a planted foot must not lag behind)
+static func source(f: Dictionary) -> String:
+	match f.st:
+		"free":
+			if f.ground:
+				return "free_g"
+			return "free_a" + ("_ff" if f.fastfall else "") + ("_w" if f.wall_slide else "")
+		"hitstun":
+			return "hit_%d_%d_%d" % [int(f.hurt > 0), f.hurt_kind, f.combo]
+	return f.st
+
+
 static func animate(f: Dictionary) -> void:
 	var dt := T.DT
 	var secs: float = f.time * T.DT
 	var target := base_pose(f)
-	var rate := 20.0 + 25.0 * Move.sprint_k(f)
+	gait_step(f)
+	var rate := 20.0
 	match f.st:
 		"free":
 			if f.fastfall and not f.ground:
@@ -73,14 +104,22 @@ static func animate(f: Dictionary) -> void:
 				target = Poses.mix(target, Poses.over(target, Poses.DAZED), 0.7)
 		"attack":
 			animate_attack(f, target)
+			f.src = "attack"
 			spin(f)
 			return
-	var k := 1.0 - exp(-rate * dt)
+	# inertial blend: on a change of source, the gap between the pose and the new target is kept as an offset that dies away
+	var src := source(f)
+	if src != f.src:
+		f.src = src
+		for key in Rig.KEYS:
+			var d: float = f.pose[key] - target[key]
+			if key in WRAP:
+				d = wrapf(d, -PI, PI)   # swing back the short way round after an over-the-top swing
+			f.off[key] = d
+	var k := exp(-rate * dt)
 	for key in Rig.KEYS:
-		var d: float = target[key] - f.pose[key]
-		if key in ["fa1", "ba1", "fl1", "bl1"]:
-			d = wrapf(d, -PI, PI)   # swing back the short way round after an over-the-top swing
-		f.pose[key] += d * k
+		f.off[key] *= k
+		f.pose[key] = target[key] + f.off[key]
 	f.stretch += (1.0 - f.stretch) * (1.0 - exp(-14.0 * dt))
 	spin(f)
 
@@ -106,7 +145,7 @@ static func animate_attack(f: Dictionary, base: Dictionary) -> void:
 	var k := 1.0 - exp(-float(mv.rec) * T.DT)
 	for key in Rig.KEYS:
 		var d: float = base[key] - f.pose[key]
-		if key in ["fa1", "ba1", "fl1", "bl1"]:
+		if key in WRAP:
 			d = wrapf(d, -PI, PI)
 		f.pose[key] += d * k
 	f.stretch += (1.0 - f.stretch) * (1.0 - exp(-14.0 * T.DT))
