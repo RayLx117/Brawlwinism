@@ -62,8 +62,11 @@ What's done and what's next, newest first. Details and file references for each 
       leading foot braced out, leaning back against the slide) that eases into the stance exactly. Turning round at speed: the
       turn stays instant (Brawlhalla), and a 6-frame pivot skid (`TURN_HOLD`) leans hard into the new way before the run
       picks up; the run's posture holds through it. test_gait: the stop settles exactly into the stance, the turn pivots.
-- Next: ground 4, crouch (planted crouch walk, same gait system), then 5. tests (run speed, stop distance) and a clip.
-  Remind Ray to /clear between tasks.
+- [x] Ground 4: crouch. The crouch and the crouch walk run on the same gait: a third `GAIT.crouch` column blended in by how
+      far into the crouch (crouch_k), so the feet stay planted all the way down and back up. A low, guarded step-drag (new
+      `spread`: the front foot's steps stay forward, the back foot's back; the walk has a little too). test_gait covers it.
+- Next: ground 5, tests for the movement numbers (time to full run, stop distance, turn time, crouch speed) and a clip for
+  Ray. Remind Ray to /clear between tasks.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

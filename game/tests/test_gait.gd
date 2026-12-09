@@ -1,6 +1,7 @@
 extends RefCounted
 ## The gait (animations/poses.gd): a foot on the floor stays put while the body runs over it (no sliding), at walk speed, at run
-## speed and in between, and in the real sim while running; the run has a moment in the air; the legs never over-reach.
+## speed, in between and crouch-walking, and in the real sim while running; the run has a moment in the air; the legs never
+## over-reach; stopping and turning round.
 
 const Sim = preload("res://core/sim.gd")
 const Rig = preload("res://characters/rig.gd")
@@ -9,13 +10,13 @@ const T = preload("res://core/tuning.gd")
 const Drive = preload("res://tests/drive.gd")
 const In = preload("res://netcode/input.gd")
 
-const PLANTED := 0.35   # px: a sole point this close to the floor counts as on it
+const PLANTED := 0.15   # px: a sole point this close to the floor counts as on it
 var report := false     # print the numbers (debugging)
 
 
 func run(t) -> void:
-	for c in [[T.WALK_SPEED, 0.0], [270.0, 0.5], [T.RUN_SPEED, 1.0]]:
-		var r := _pure(c[0], c[1])
+	for c in [[T.WALK_SPEED, 0.0, 0.0], [270.0, 0.5, 0.0], [T.RUN_SPEED, 1.0, 0.0], [T.CROUCH_SPEED, 0.0, 1.0], [60.0, 0.0, 1.0]]:
+		var r := _pure(c[0], c[1], c[2])
 		if report:
 			print("gait %s: %s" % [c, r])
 		t.check(r.slip < 0.25, "a planted foot stays put at %d px/s (slid %.2f px)" % [c[0], r.slip])
@@ -60,14 +61,15 @@ func _stop_and_turn(t) -> void:
 
 
 ## the gait on its own at a steady speed: 2 strides, every frame
-func _pure(speed: float, s: float) -> Dictionary:
+func _pure(speed: float, s: float, cr: float) -> Dictionary:
 	var x := 0.0
 	var p := 0.0
 	var out := { "slip": 0.0, "contacts": 0, "air": 0, "reach_ok": true }
 	var last := {}
-	var frames := int(2.0 * 60.0 / float(Poses._gv("cad", s)))
+	var stride := Poses.gait_stride(speed, s, cr) * Rig.S
+	var frames := int(2.0 * 60.0 * stride / speed)
 	for i in frames:
-		var q := Poses.gait(p, speed, s)
+		var q := Poses.gait(p, speed, s, cr)
 		var r := Rig.build(x, 0.0, 1, q)
 		var down := _feet_down(r, 0.0)
 		if down.is_empty():
@@ -79,7 +81,7 @@ func _pure(speed: float, s: float) -> Dictionary:
 			if hip_to_ankle > Rig.LEN_UPPER_LEG + Rig.LEN_LOWER_LEG - 0.07:
 				out.reach_ok = false
 		x += speed * T.DT
-		p += Poses.gait_rate(s) * T.DT
+		p += TAU * speed * T.DT / stride
 	return out
 
 

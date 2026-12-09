@@ -15,20 +15,15 @@ const TURN_HOLD := 6                        # frames the turn-round skid shows (
 static func base_pose(f: Dictionary) -> Dictionary:
 	var secs: float = f.time * T.DT
 	if f.ground:
-		var k := minf(1.0, absf(f.vx) / 90.0)
-		var target := Poses.idle(secs)
+		var c: float = f.crouch_k
+		var k := minf(1.0, absf(f.vx) / lerpf(90.0, T.CROUCH_SPEED * 0.6, c))
+		var target := Poses.idle(secs, c)
 		if braking(f):
 			var along := signf(f.vx * f.facing) if f.turn_t == 0 else -1.0
 			var sk := maxf(absf(f.vx) / T.RUN_SPEED, float(f.turn_t) / TURN_HOLD)
 			target = Poses.skid(secs, along, minf(1.0, sk))
 		elif k > 0.0:
-			target = Poses.mix(target, Poses.gait(f.run, f.vx, f.gait_s), k)
-		if f.crouch_k > 0.01:
-			var cw := minf(1.0, absf(f.vx) / T.CROUCH_SPEED)
-			var cwalk := Poses.walk(f.run * 0.5)
-			cwalk.tl = 0.55
-			cwalk.hd = -0.38
-			target = Poses.mix(target, Poses.mix(Poses.idle(secs, 1.0), cwalk, 0.28 * cw), f.crouch_k)
+			target = Poses.mix(target, Poses.gait(f.run, f.vx, f.gait_s, c), k)
 		return target
 	return Poses.mix(Poses.JUMP, Poses.FALL, clampf((f.vy + 250.0) / 500.0, 0.0, 1.0))
 
@@ -40,6 +35,7 @@ static func gait_step(f: Dictionary) -> void:
 	var s_to := clampf((sp - T.WALK_SPEED) / (T.RUN_SPEED - T.WALK_SPEED), 0.0, 1.0)
 	if f.walk_t >= T.F(T.WALK_TIME):
 		s_to = 1.0   # past the first steps (or turned round mid-run): the run's posture holds even while the speed passes 0
+	s_to *= 1.0 - f.crouch_k
 	f.gait_s += (s_to - f.gait_s) * (1.0 - exp(-GAIT_EASE * T.DT))
 	if f.facing != f.face_prev and f.ground and f.st == "free" and sp > T.WALK_SPEED:
 		f.turn_t = TURN_HOLD   # turned round at speed: the pivot shows for a moment
@@ -50,9 +46,9 @@ static func gait_step(f: Dictionary) -> void:
 		f.turn_t = 0
 		return
 	if sp < 1.0 or braking(f):
-		f.run = Poses.gait_start(f.gait_s)   # the next step sets off from the stance: the back foot steps through first
+		f.run = Poses.gait_start(f.gait_s, f.crouch_k)   # the next step sets off from the stance: the back foot steps through first
 		return
-	var stride := Poses.gait_stride(sp, f.gait_s) * Rig.S
+	var stride := Poses.gait_stride(sp, f.gait_s, f.crouch_k) * Rig.S
 	f.run = fposmod(f.run + TAU * f.vx * f.facing * T.DT / stride, TAU)
 
 
