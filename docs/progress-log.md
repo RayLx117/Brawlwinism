@@ -40,8 +40,12 @@ for future attacks. When its points look excessive, Ray gets a GIF and decides. 
       for quick headless sweeps.
 - Open for Ray: slide kick > flip kick > flying kick does not connect (it didn't before this overhaul either): the 13-frame
   flying kick comes too late after the flip kick's pop. Ray's call: faster flying kick, a lower pop, or drop the route.
-- Next: the last critic pass (spin kick get-up, movement attacks, aerials), the accepted rules into combat-standard.md,
-  then the moveset GIFs for Ray.
+- [x] Final critic pass (one combined review; commit 3e85dcf): the stomp floors a standing target and rebounds you off
+      (`floor_kb`, `rebound`), aerial drift arrives at its `gap` (flying kick lands at 88 px, was 55), the flip kick cuts
+      your rise (`rise_cap`), the LEGS flinch arm flung up, the knockdown stops on flat and the get-up sits up (Poses.GETUP).
+      Accepted rules 3-8 written into docs/combat-standard.md. Moveset GIFs shown to Ray.
+- Open for Ray: the air route above, and how long a knockdown leaves you down (combat-standard "Open for Ray").
+- Next: Ray's feedback on the fist moveset.
 
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
 
