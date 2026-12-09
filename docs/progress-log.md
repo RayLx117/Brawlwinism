@@ -28,7 +28,20 @@ for future attacks. When its points look excessive, Ray gets a GIF and decides. 
       follow-through. Ray's v44 rule kept: light hits are true combos, a finisher only when pressed in rhythm (a late one
       can be parried); combat-standard rules 1-2. test_hits: the lock's spot, the whole string from 55 / 90 / 102 px with
       every finisher and no free frame, the lock letting go, a late finisher leaving a gap.
-- Next: critic rounds on the string, then low kick / dash punch / slide kick, then the aerials.
+- [x] Step 3, critic rounds (commits 890975b, 4c71c4a, 9f81505). The lock was reworked from the critic's notes: it never
+      pulls the target in or carries it; each locked hit shoves it by `push` (a separate decaying `lock_v`) and it is only
+      eased OUT if closer than the next move's gap; lunges close the rest, stop dead at the move's gap (never past it in a
+      frame) and end dead when their window ends (`skid` keeps sliding, `arrive` lands the lunge on the contact frame).
+      Chain windows come from the stun (`Moves.chain_after`). Jab 9/3/14, cross 11/3/16, uppercut 18/4/28 (gap 69, drop
+      step), sucker 18/4/30 (gap 92), spin kick 18/5/28 (gap 88): critic POLISHED for jab, cross, uppercut, sucker. Low kick
+      9/3/15 keeps the crouch; new LEGS flinch (hit below the hips; hurt_kind 3); dash punch 7/4/17 arrives on contact; slide
+      kick lies back with the leg rising. Aerials re-paced (flip kick 7/6/13, flying kick 13/5/19). Knockdown: no bounce,
+      lies flat, then rises into the stance as control returns (ragdoll.gd; affects every kill blow). review.gd `noimg=1`
+      for quick headless sweeps.
+- Open for Ray: slide kick > flip kick > flying kick does not connect (it didn't before this overhaul either): the 13-frame
+  flying kick comes too late after the flip kick's pop. Ray's call: faster flying kick, a lower pop, or drop the route.
+- Next: the last critic pass (spin kick get-up, movement attacks, aerials), the accepted rules into combat-standard.md,
+  then the moveset GIFs for Ray.
 
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
 
