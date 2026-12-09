@@ -65,8 +65,12 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Ground 4: crouch. The crouch and the crouch walk run on the same gait: a third `GAIT.crouch` column blended in by how
       far into the crouch (crouch_k), so the feet stay planted all the way down and back up. A low, guarded step-drag (new
       `spread`: the front foot's steps stay forward, the back foot's back; the walk has a little too). test_gait covers it.
-- Next: ground 5, tests for the movement numbers (time to full run, stop distance, turn time, crouch speed) and a clip for
-  Ray. Remind Ray to /clear between tasks.
+- [x] Ground 5: tests/test_ground.gd locks the feel in ranges: standstill to full run in 8 frames (5 of them the walk), a
+      stop from a run in 13 px / 6 frames, a turn at a run back to full speed in 11 frames after sliding on 8 px, the crouch
+      walk at 110 px/s. Clip and sheets for Ray: previews/ground-movement.mp4, ground-run-cycle.png, ground-stop.png,
+      ground-turn.png. The numbers themselves are unchanged (core/tuning.gd); only the animation was rebuilt.
+- Next: WAITING for Ray's look at the ground section. Then 2. air (take-off, double jump, short hop, fast fall, landing).
+  Remind Ray to /clear between tasks.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
