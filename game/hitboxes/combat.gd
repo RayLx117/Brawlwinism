@@ -14,6 +14,7 @@ const Moves = preload("res://weapons/fists/moves.gd")
 const Ragdoll = preload("res://animations/ragdoll.gd")
 const State = preload("res://characters/fighter/state.gd")
 const Plunge = preload("res://weapons/sword/plunge.gd")
+const Effects = preload("res://cards/effects.gd")
 
 const SAMPLE := 3.0   # px between test points along a hit capsule
 
@@ -71,7 +72,8 @@ static func damage_of(a: Dictionary, mv: Dictionary) -> float:
 static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, move: String) -> void:
 	var mv: Dictionary = Moves.MOVES[move]
 	a.mhit.append(b.id)
-	if b.st == "parry":   # parried: the attacker is knocked off balance, the parry recharges at once
+	if b.st == "parry" and not Effects.guard_break(sim, a, pt):   # parried: the attacker is knocked off balance, the parry
+		Effects.on_parry(sim, b, a, mv, pt)                         # recharges at once (Guard Breaker goes through it)
 		a.st = "parried"
 		a.st_t = 0
 		a.move = ""
@@ -103,16 +105,23 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		away = d.normalized() if d.length() > 0.5 else Vector2(a.facing, 0.0)
 		kd = int(signf(away.x)) if absf(away.x) > 0.01 else a.facing
 	var dmg := damage_of(a, mv)
+	var kbk := 1.0   # the weapon's modifiers: knockback times this, extra stun frames
+	var stun_add := 0
+	if not mv.has("dmg") and Effects.armed(a):
+		var w := Effects.on_hit(sim, a, b, mv, pt, dmg)
+		dmg = w.dmg
+		kbk = w.kb
+		stun_add = w.stun
 	b.damage = minf(Ragdoll.MAX_DAMAGE, b.damage + dmg)
 	var kill: bool = mv.get("kill", false)
 	var launch := Vector2.ZERO
 	if kill:
-		launch = Vector2(kd * mv.kb * ls, -mv.pop * ls)
+		launch = Vector2(kd * mv.kb * ls, -mv.pop * ls) * kbk
 		Ragdoll.start(sim, b, launch.x, launch.y, float(mv.get("spin", -7.5)), Ragdoll.rag_time(b.damage), mv.get("down", false))
 	else:
 		b.merge({ "st": "hitstun", "st_t": 0, "move": "", "slide_hold": false, "push_arm": "fa", "dash_t": 0, "flip": 0,
 			"fastfall": false, "carry": false, "parry_t": 0, "chain": 0, "hit": [], "confirm": 0, "float_t": 0 }, true)
-		b.stun = stun_for(mv, b.combo)
+		b.stun = stun_for(mv, b.combo) + stun_add
 		b.jumps = T.AIR_JUMPS   # being hit gives back the double jump and the air dash (still on its cooldown), so you
 		b.airdashes = T.AIR_DASHES   # always have a way out once the stun ends
 		b.hurt = State.HURT_FRAMES + 3 * int(mv.get("weight", 0))   # heavier hits hold the flinch longer
@@ -121,7 +130,7 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		b.hurt_kind = 1 if mv.pop > 200.0 else (0 if pt.y < (b.R.chest as Transform2D).origin.y else 2)
 		b.knocked = true
 		b.facing = -kd   # turned to face the hit, so every reaction reads the right way round
-		var grow := 1.0 + 0.4 * (ls - 1.0)
+		var grow := (1.0 + 0.4 * (ls - 1.0)) * kbk
 		if mv.get("keep_vx", false):   # no sideways push: they keep their own way
 			pass
 		else:
@@ -129,7 +138,7 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		if b.ground and mv.pop == 0.0 and mv.has("push"):   # on the floor: slid back a set distance, so a string never runs
 			b.vx = kd * sqrt(2.0 * T.KNOCK_FRICTION * float(mv.push) * grow)   # you into them
 		if mv.pop != 0.0:
-			b.vy = -mv.pop * (1.0 if mv.get("fixed_pop", false) else 1.0 + 0.3 * (ls - 1.0))
+			b.vy = -mv.pop * (1.0 if mv.get("fixed_pop", false) else 1.0 + 0.3 * (ls - 1.0)) * kbk
 			b.ground = false
 		if mv.get("radial", false):   # (on the floor, a push down into it goes along it instead)
 			var v: Vector2 = away * mv.kb * grow

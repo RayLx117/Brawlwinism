@@ -7,6 +7,7 @@ extends RefCounted
 const Fighter = preload("res://characters/fighter/fighter.gd")
 const Combat = preload("res://hitboxes/combat.gd")
 const Stage = preload("res://stages/stage.gd")
+const Effects = preload("res://cards/effects.gd")
 
 const SEED := 0x2F6E2B1
 
@@ -16,6 +17,7 @@ static func create(map_id := "practice", players := 2, seed := SEED) -> Dictiona
 	var s := { "frame": 0, "rng": seed if seed != 0 else SEED, "map_id": map_id, "fighters": [], "events": [] }
 	for i in players:
 		s.fighters.append(Fighter.create(i, map))
+	Effects.init(s)
 	return s
 
 
@@ -25,6 +27,7 @@ static func step(s: Dictionary, inputs: Array) -> void:
 	for i in s.fighters.size():
 		Fighter.step(s, s.fighters[i], inputs[i] if i < inputs.size() else PackedInt32Array([0, 0, 0, 0]))
 	Combat.resolve(s)
+	Effects.step(s)   # what weapon modifiers leave running: echoes, ghost swings, bleeding, puddles, shockwaves
 	for f in s.fighters:
 		keep_out_of_solids(s, f)
 

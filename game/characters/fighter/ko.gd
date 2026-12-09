@@ -24,7 +24,7 @@ static func ko(sim: Dictionary, f: Dictionary) -> void:
 static func respawn(sim: Dictionary, f: Dictionary) -> void:
 	f.merge({ "x": f.home[0], "y": f.home[1], "vx": 0.0, "vy": 0.0, "ground": false, "st": "free", "st_t": 0, "move": "",
 		"rot": 0.0, "stretch": 1.0, "flip": 0, "wall_t": 0.0, "wall_slide": false, "wall_touch": false, "wall_sq": 0, "wall_kick": 0, "carry": false, "rag": {},
-		"dead": 0, "damage": 0.0, "stun": 0, "hurt": 0, "parry_t": 0, "combo": 0, "knocked": false, "fastfall": false, "drop": 0,
+		"dead": 0, "damage": 0.0, "bleed": 0, "stun": 0, "hurt": 0, "parry_t": 0, "combo": 0, "knocked": false, "fastfall": false, "drop": 0,
 		"slide_hold": false, "slide_k": 0.0, "chain": 0, "arc": 1.0, "drift": 0.0, "leap": 99, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES,
 		"cds": {}, "sw": 0.0, "tw": 1.0, "sw_prev": 0.0, "tw_prev": 1.0, "stuck_t": 0, "mgrip": [] }, true)
 	preload("res://weapons/sword/plunge.gd").clear(sim, f)

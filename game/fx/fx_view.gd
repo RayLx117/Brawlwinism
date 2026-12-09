@@ -14,6 +14,7 @@ extends Node2D
 const Rig = preload("res://characters/rig.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
 const Sword = preload("res://weapons/sword/sword.gd")
+const Effects = preload("res://cards/effects.gd")
 const Attack = preload("res://characters/fighter/attack.gd")
 const Stage = preload("res://stages/stage.gd")
 const Ink = preload("res://art/ink.gd")
@@ -130,7 +131,7 @@ func _blade(f: Dictionary) -> void:
 	var mv: Dictionary = Moves.MOVES[f.move] if f.st == "attack" and f.move != "" else {}
 	var blade: bool = not mv.is_empty() and mv.hitbox[0][0] == "blade"
 	# ink shed off the blade when it moves fast in an attack: small flecks from the outer half, carried a little along the swing
-	var m := Sword.frame(f.R.fa_hd, f.sw, f.tw)
+	var m := Sword.frame(f.R.fa_hd, f.sw, f.tw, Effects.reach(f))
 	var tip := m * Sword.centre(1.0)
 	var guard := m * Sword.centre(0.0)
 	var last: Vector2 = h.tip
@@ -164,16 +165,16 @@ func _blade(f: Dictionary) -> void:
 		for s_ in range(1, HAIR.sub):
 			var k: float = float(s_) / HAIR.sub
 			var hd: Transform2D = (prev[0] as Transform2D).interpolate_with(cur[0], k)
-			samples.append([now - (1.0 - k) / 60.0, _hair_pts(hd, lerp_angle(prev[1], cur[1], k), lerpf(prev[2], cur[2], k))])
-	samples.append([now, _hair_pts(cur[0], cur[1], cur[2])])
+			samples.append([now - (1.0 - k) / 60.0, _hair_pts(hd, lerp_angle(prev[1], cur[1], k), lerpf(prev[2], cur[2], k), Effects.reach(f))])
+	samples.append([now, _hair_pts(cur[0], cur[1], cur[2], Effects.reach(f))])
 	for smp in samples:
 		var pts: Array = smp[1]
 		for i in pts.size():
 			h.lines[i].append({ "p": pts[i], "t": smp[0], "life": h.life[i] })
 
 
-static func _hair_pts(hand: Transform2D, w: float, tw: float) -> Array:
-	var m := Sword.frame(hand, w, tw)
+static func _hair_pts(hand: Transform2D, w: float, tw: float, fs: float) -> Array:
+	var m := Sword.frame(hand, w, tw, fs)
 	var out := []
 	for i in HAIR.n:
 		out.append(m * Sword.centre(HAIR.from + (1.0 - HAIR.from) * i / (HAIR.n - 1)))

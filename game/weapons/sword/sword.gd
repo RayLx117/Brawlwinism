@@ -50,8 +50,8 @@ static func centre(u: float) -> Vector2:
 
 
 ## n points along the blade in the world, tip first (for the hit test)
-static func blade_pts(R: Dictionary, w: float, tw: float, n := 4) -> Array:
-	var m := frame(R.fa_hd, w, tw)
+static func blade_pts(R: Dictionary, w: float, tw: float, n := 4, fs := 1.0) -> Array:
+	var m := frame(R.fa_hd, w, tw, fs)
 	var out := []
 	for i in n:
 		out.append(m * centre(1.0 - float(i) / (n - 1)))

@@ -6,6 +6,7 @@ const Moves = preload("res://weapons/fists/moves.gd")
 const Stage = preload("res://stages/stage.gd")
 const State = preload("res://characters/fighter/state.gd")
 const Dash = preload("res://characters/fighter/dash.gd")
+const Effects = preload("res://cards/effects.gd")
 
 
 static func toward(v: float, target: float, rate: float) -> float:
@@ -69,6 +70,7 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 					if f.boost_t > 0:
 						top = T.RUN_SPEED + (T.SPRINT_BOOST_SPEED - T.RUN_SPEED) * boost_k(f)
 						f.boost_t -= 1
+					top *= Effects.run_k(sim, f)   # a weapon's Light, an Ink Pool underfoot
 					var sp: float = f.vx * dir
 					if sp < 0.0:
 						f.vx += dir * T.GROUND_TURN * dt   # skid and turn
@@ -198,12 +200,13 @@ static func air_control(f: Dictionary, dir: int, can_turn: bool) -> void:
 	var dt := T.DT
 	if dir != 0:
 		var sp: float = f.vx * dir
+		var top := T.AIR_SPEED * (1.0 + Effects.stat(f, "light") / 100.0)   # (a weapon's Light)
 		if sp < 0.0:
 			f.carry = false   # pushing back against an air dash's carry breaks it
-		if sp > T.AIR_SPEED:
-			f.vx = dir * maxf(T.AIR_SPEED, sp - carry_drag(f, sp) * dt)
+		if sp > top:
+			f.vx = dir * maxf(top, sp - carry_drag(f, sp) * dt)
 		else:
-			f.vx = dir * minf(T.AIR_SPEED, sp + T.AIR_ACCEL * dt)
+			f.vx = dir * minf(top, sp + T.AIR_ACCEL * dt)
 		if can_turn:
 			f.facing = dir
 	else:

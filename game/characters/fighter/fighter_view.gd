@@ -12,6 +12,7 @@ const Stage = preload("res://stages/stage.gd")
 const Anim = preload("res://animations/fighter_anim.gd")
 const State = preload("res://characters/fighter/state.gd")
 const Sword = preload("res://weapons/sword/sword.gd")
+const Effects = preload("res://cards/effects.gd")
 const Plunge = preload("res://weapons/sword/plunge.gd")
 const SWORD_TEX := preload("res://weapons/sword/sword.png")
 
@@ -371,7 +372,7 @@ func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
 	if alpha < 0.999:
 		w = lerp_angle(float(f.sw_prev), w, alpha)
 		tw = lerpf(float(f.tw_prev), tw, alpha)
-	var m := Sword.frame(hand, w, tw)
+	var m := Sword.frame(hand, w, tw, Effects.reach(f))
 	var cut := NAN   # the floor line the blade goes into (world y): it never shows through a floor (the plunge stab's point goes
 	if Plunge.in_floor(f):   # in; a swing that dips low just grazes it)
 		cut = f.stuck_y

@@ -5,6 +5,7 @@ const Rig = preload("res://characters/rig.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
 const State = preload("res://characters/fighter/state.gd")
 const Sword = preload("res://weapons/sword/sword.gd")
+const Effects = preload("res://cards/effects.gd")
 
 
 static func start(sim: Dictionary, f: Dictionary, id: String, dir: int) -> void:
@@ -50,8 +51,10 @@ static func start(sim: Dictionary, f: Dictionary, id: String, dir: int) -> void:
 
 ## one frame of an attack: chaining the string, lunges and hops, aerial floats, and the end
 static func tick(sim: Dictionary, f: Dictionary, dir: int, down: bool, held := false) -> void:
+	var t0: int = f.mt
 	f.mt += 1
 	var mv: Dictionary = Moves.MOVES[f.move]
+	Effects.wind(f, mv)   # a weapon's Quick (or its curse) runs the wind-up faster (or slower)
 	var t: int = f.mt
 	if mv.has("plunge") and t >= mv.startup and t <= mv.startup + mv.active:   # the plunge stab: driven down while held
 		if down and held:   # (it stays out as long as they're held)
@@ -73,7 +76,7 @@ static func tick(sim: Dictionary, f: Dictionary, dir: int, down: bool, held := f
 			"chain": f.chain, "wpn": f.wpn }
 		start(sim, f, Moves.pick(ctx), dir)
 		return
-	if t == mv.startup - 2:
+	if t0 < mv.startup - 2 and t >= mv.startup - 2:   # (crossed, not landed on: Quick can skip a frame)
 		State.event(sim, "swing", f, { "move": f.move })
 	if mv.has("hop") and not f.hopped and t >= mv.startup - 1:
 		f.hopped = true
@@ -94,7 +97,7 @@ static func tick(sim: Dictionary, f: Dictionary, dir: int, down: bool, held := f
 		if mv.has("float_down"):
 			f.vy = maxf(f.vy, float(mv.float_down))
 		f.fastfall = false
-	if t >= Moves.total(mv):
+	if t >= Effects.move_end(f, mv):   # (a weapon's Steady ends a missed move sooner)
 		State.set_state(f, "free")
 
 
@@ -115,8 +118,9 @@ static func hitbox(f: Dictionary) -> void:
 	var r: float = mv.r
 	for hb in mv.hitbox:
 		if hb[0] == "blade":   # along the sword's blade, tip first; the sweep follows every point of it between frames
-			var bn := Sword.blade_pts(f.R, f.sw, f.tw, hb[1])
-			var bb := Sword.blade_pts(f.R_prev, f.sw_prev, f.tw_prev, hb[1]) if not f.R_prev.is_empty() else bn
+			var L := Effects.reach(f)   # (a weapon's Long draws the blade longer, and it reaches that much further)
+			var bn := Sword.blade_pts(f.R, f.sw, f.tw, hb[1], L)
+			var bb := Sword.blade_pts(f.R_prev, f.sw_prev, f.tw_prev, hb[1], L) if not f.R_prev.is_empty() else bn
 			for i in bn.size() - 1:
 				caps.append([bn[i], bn[i + 1], r])
 			for i in bn.size():

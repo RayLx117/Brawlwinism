@@ -28,6 +28,7 @@ const Body = preload("res://characters/fighter/body.gd")
 const Anim = preload("res://animations/fighter_anim.gd")
 const KO = preload("res://characters/fighter/ko.gd")
 const Plunge = preload("res://weapons/sword/plunge.gd")
+const Effects = preload("res://cards/effects.gd")
 
 const RESPAWN := [0, 72]      # frames a KO keeps each fighter out (the player drops straight back in, the bot after 1.2 s)
 
@@ -43,7 +44,8 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"floated": false, "cds": {}, "mgrip": [],
 		# a weapon (weapons/): its id ("" = fists), per-hit damage; the sword's wrist turn and edge (sw, tw; and last frame's),
 		# who's pinned on the plunge stab's blade (pin) or whose blade you're pinned on (pin_by), the pull-out's timer
-		"wpn": "", "wpn_spec": {}, "cards": [], "wpn_dmg": 10.0, "sw": 0.0, "tw": 1.0, "sw_prev": 0.0, "tw_prev": 1.0, "pin": -1, "pin_by": -1, "pin_at": Vector2.ZERO,
+		"wpn": "", "wpn_spec": {}, "wst": {}, "cards": [], "wpn_dmg": 10.0, "last_hit": -9999, "parry_at": -9999, "whits": 0, "bleed": 0,
+		"gb_at": 0, "anchor_used": false, "qacc": 0.0, "sw": 0.0, "tw": 1.0, "sw_prev": 0.0, "tw_prev": 1.0, "pin": -1, "pin_by": -1, "pin_at": Vector2.ZERO,
 		"stuck_t": 0, "stuck_x": 0.0, "stuck_y": 0.0, "stuck_on": false,
 		# movement
 		"walk_t": 0, "boost_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,
@@ -292,10 +294,11 @@ static func _finish(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	f.box = Rig.bounds(f.R)
 	if f.st == "attack":
 		Attack.hitbox(f)
+		Effects.on_swing(sim, f)   # (a weapon's Phantom keeps a copy of the strike)
 		Plunge.check(sim, f, map)
 	if f.pin >= 0:
 		Plunge.carry(sim, f)
-	if Stage.off_screen(map, Vector2(f.x, f.y - 50.0)):
+	if Stage.off_screen(map, Vector2(f.x, f.y - 50.0)) and not Effects.anchor(sim, f, map):   # (a weapon's Anchor saves it once)
 		KO.ko(sim, f)
 
 ## kept here for callers outside the fighter (combat, sim)

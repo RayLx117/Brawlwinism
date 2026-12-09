@@ -22,6 +22,7 @@ const PracticeView = preload("res://ui/practice_view.gd")
 const HomeView = preload("res://ui/home/home_view.gd")
 const Stage = preload("res://stages/stage.gd")
 const FxView = preload("res://fx/fx_view.gd")
+const EffectsView = preload("res://cards/effects_view.gd")
 const AudioView = preload("res://audio/audio_view.gd")
 
 const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch the game slows rather than jumping)
@@ -34,6 +35,7 @@ var world: Node2D
 var stage_view: Node2D
 var fighter_view: Node2D
 var fx_view: Node2D
+var effects_view: Node2D
 var audio_view: Node2D
 var practice_view: Node2D
 var pause_view: Node2D
@@ -76,6 +78,9 @@ func _ready() -> void:
 	fx_view.map = Stage.get_map(sim.map_id)
 	fx_view.camera = camera
 	world.add_child(fx_view)
+	effects_view = EffectsView.new()
+	effects_view.sim = sim
+	world.add_child(effects_view)
 	practice_view = PracticeView.new()
 	practice_view.sim = sim
 	world.add_child(practice_view)
@@ -186,6 +191,7 @@ func _frame() -> void:
 	camera.on_frame(sim)
 	fighter_view.on_events(sim.events)
 	fx_view.on_frame(sim.events)
+	effects_view.on_frame(sim.events)
 	practice_view.on_frame(sim.events)
 	audio_view.on_frame(sim)
 
@@ -222,7 +228,8 @@ func apply_loadout(i: int) -> void:
 	var spec: Dictionary = l.weapon_spec if not c.is_empty() else {}
 	f.wpn = c.get("weapon", "")
 	f.wpn_spec = spec.duplicate(true)
-	f.wpn_dmg = Mods.stats(spec).dmg if not spec.is_empty() else 10.0
+	f.wst = Mods.stats(spec) if not spec.is_empty() else {}   # its totals: damage, stat %s, special modifiers (cards/effects.gd)
+	f.wpn_dmg = f.wst.dmg if not spec.is_empty() else 10.0
 	var ids := []
 	for k in ["companion", "airDash", "parry", "ability"]:
 		if l[k] != "":

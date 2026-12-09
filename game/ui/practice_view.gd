@@ -46,6 +46,11 @@ func on_frame(events: Array) -> void:
 					_nums.append({ "p": Vector2(e.x + e.dir * 34.0, e.y + 6.0), "v": dmg, "kill": kill, "dir": float(e.dir), "t": 0.0 })
 			"parried":
 				_say(_label(e.by), "parried")
+			"wdmg":   # damage from a weapon modifier (echo, splash, a crest, a ghost swing, mirror)
+				if show_dmg:
+					for n in _nums:
+						n.p.y -= 26.0
+					_nums.append({ "p": Vector2(e.x + 30.0, e.y + 6.0), "v": float(e.dmg), "kill": false, "dir": 1.0, "t": 0.0 })
 
 
 ## a short word over fighter id (the pause menu's bot switch says "bot parries")
