@@ -203,6 +203,10 @@ func _frame() -> void:
 	no_scope_view.on_frame(sim.events)
 	practice_view.on_frame(sim.events)
 	audio_view.on_frame(sim)
+	for e in sim.events:
+		if e.type == "dg_round_over":   # the Divine General won: a fresh round
+			restart_round()
+			break
 
 
 ## pause or resume: the world stops (its views too, so effects freeze mid-air); the HUD keeps breathing

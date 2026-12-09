@@ -17,6 +17,8 @@ const Ragdoll = preload("res://animations/ragdoll.gd")
 const State = preload("res://characters/fighter/state.gd")
 const Plunge = preload("res://weapons/sword/plunge.gd")
 const Effects = preload("res://cards/effects.gd")
+const General = preload("res://companions/general/general.gd")
+const GR = preload("res://companions/general/rig.gd")
 
 const SAMPLE := 3.0   # px between test points along a hit capsule
 
@@ -41,13 +43,29 @@ static func resolve(sim: Dictionary) -> void:
 			var pt = hit_point(a, b)
 			if pt != null:
 				hits.append([a, b, pt, a.move])
+	var dg: Dictionary = sim.get("dg", {})
+	if General.can_be_hit(dg):   # the Divine General: hit like anyone, but he takes it his own way (companions/general/)
+		var shapes := GR.hurt_shapes(dg.B)
+		for a in sim.fighters:
+			if a.hit.is_empty() or a.move == "" or General.ID in a.mhit or a.id == dg.owner:
+				continue
+			var pt = _hit_shapes(a, shapes)
+			if pt != null:
+				hits.append([a, null, pt, a.move])
 	for h in hits:   # (all found first: a trade lands both ways, even though the first hit stops the other's attack)
+		if h[1] == null:
+			if General.alive(sim):
+				General.take_hit(sim, h[0], h[2], damage_of(h[0], Moves.MOVES[h[3]]))
+			continue
 		land(sim, h[0], h[1], h[2], h[3])
 
 
 ## where a's hitbox first touches b's hurtboxes (tip first), or null
 static func hit_point(a: Dictionary, b: Dictionary):
-	var shapes := Rig.hurt_shapes(b.R)
+	return _hit_shapes(a, Rig.hurt_shapes(b.R))
+
+
+static func _hit_shapes(a: Dictionary, shapes: Array):
 	var mv: Dictionary = Moves.MOVES[a.move]
 	var front: bool = mv.get("front", false)
 	for c in a.hit:

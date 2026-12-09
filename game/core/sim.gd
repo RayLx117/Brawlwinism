@@ -8,6 +8,7 @@ const Fighter = preload("res://characters/fighter/fighter.gd")
 const Combat = preload("res://hitboxes/combat.gd")
 const Stage = preload("res://stages/stage.gd")
 const Effects = preload("res://cards/effects.gd")
+const General = preload("res://companions/general/general.gd")
 
 const SEED := 0x2F6E2B1
 
@@ -26,6 +27,7 @@ static func step(s: Dictionary, inputs: Array) -> void:
 	s.events = []
 	for i in s.fighters.size():
 		Fighter.step(s, s.fighters[i], inputs[i] if i < inputs.size() else PackedInt32Array([0, 0, 0, 0]))
+	General.step(s)   # the Divine General, while he's in play (companions/general/)
 	Combat.resolve(s)
 	Effects.step(s)   # what weapon modifiers leave running: echoes, ghost swings, bleeding, puddles, shockwaves
 	for f in s.fighters:

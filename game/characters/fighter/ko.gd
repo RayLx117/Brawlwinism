@@ -9,7 +9,9 @@ const Body = preload("res://characters/fighter/body.gd")
 
 static func ko(sim: Dictionary, f: Dictionary) -> void:
 	var c: Vector2 = f.R.centre if f.R.has("centre") else Vector2(f.x, f.y - 50.0)
-	State.event(sim, "ko", f, { "at": c, "damage": f.damage })
+	var benched: bool = sim.get("dg", {}).get("owner", -1) == f.id   # the Divine General's owner, sent off by his landing
+	if not benched:
+		State.event(sim, "ko", f, { "at": c, "damage": f.damage })
 	preload("res://weapons/sword/plunge.gd").clear(sim, f)
 	f.st = "dead"
 	f.dead = f.respawn
@@ -17,7 +19,7 @@ static func ko(sim: Dictionary, f: Dictionary) -> void:
 	f.hit = []
 	f.vx = 0.0
 	f.vy = 0.0
-	if f.dead <= 0:
+	if f.dead <= 0 and not benched:   # (his owner sits out until he falls: fighter.gd)
 		respawn(sim, f)
 
 

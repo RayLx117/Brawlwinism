@@ -75,7 +75,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 	f.time += 1
 	if f.st == "dead":
 		f.dead -= 1
-		if f.dead > 0:
+		if f.dead > 0 or sim.get("dg", {}).get("owner", -1) == f.id:   # (his owner sits out while the Divine General fights)
 			return
 		KO.respawn(sim, f)
 	_timers(sim, f)
