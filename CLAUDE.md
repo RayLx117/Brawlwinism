@@ -50,7 +50,10 @@ continue with <step description>?"
 - Ragdolls are a skeleton of points with real contacts (`animations/ragdoll.gd`): bones keep length, joints keep a body's
   range (limp, never folding into itself), hits keep most momentum with friction making them tumble, land flat, a hard hit
   into a wall pins flat on it a beat, then slides down.
-- Ink splash effects can wait; feel first. Online mode later, so everything is built rollback-ready now.
+- Ink splash effects can wait; feel first. Online mode later, so everything is built rollback-ready now. Netcode is hybrid
+  (Ray, 2026-12-09): what decides fights (positions, hitboxes, damage, KOs) is rolled back and must match exactly; looks
+  (effects, dust, debris, sounds) are view-only and may differ between players. If cross-machine float math proves a problem,
+  the ragdoll's limbs may become view-only too, keeping only the body's path in the sim.
 - The look: ink on paper, bold dry-brush strokes, watercolor stain fills, the liquid-ink goo border; no glows, digital
   gradients or flat vector UI (`docs/art-direction.md`).
 
@@ -60,7 +63,8 @@ continue with <step description>?"
 - Don't ask about small specifics (exact numbers, sizes, placements): pick sensibly, say what you picked, Ray adjusts later.
   Push each step to `test` as it lands, so the test .exe always has the latest work.
 - Ray tunes numbers: keep them in tables (`core/tuning.gd`, the move table).
-- Show results visually: screenshots or frame sheets after any visual change, looked at before calling it done.
+- Look at results visually (frame sheets, captures) after any visual change before calling it done, but don't send Ray
+  GIFs or screenshots unless asked (2026-12-09).
 - Iterate on corrections literally. When Ray says "remove", remove it fully.
 - Keep replies short, lead with the result, mention the tests you ran. Only push what builds and passes the tests.
 

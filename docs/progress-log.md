@@ -142,7 +142,16 @@ making them toss and turn; "legit good physics" for the skeleton against surface
       `debris_view.dust`: 1-3 low puffs of the surface's colour rolling back off the slide, the odd grit chip.
       review.gd now ages the effects one 60 Hz frame per sim frame (they aged by render time before, so captured dust and
       debris died several times too fast in GIFs; the game was never affected).
-- Next: Ray's feedback (GIFs sent).
+- [x] Speed pass (Ray okayed; rollback re-runs frames, so the sim must stay cheap). tests/_perf.gd benchmarks both fighters
+      ragdolled for their first second: 1.5-1.8 ms a frame before, 1.0-1.2 ms now (worst frame 3.8-5.5 ms -> 2.6 ms; an
+      idle frame is ~0.36 ms). How: the torso kept rigid by one best-fit turn about its mass centre (`_rigid`) instead of 15
+      bone links; joint limits every other pass; 2 passes in open air (ITER_AIR) and 4 near the stage; only the blocks and
+      platforms near the body are checked (`_near`); a body lying still on the floor for 8 frames sleeps (no physics till
+      it gets up); lookup tables in the hot loops. A landing keeps ~80% of its speed on average (test: mean over 12 launches
+      instead of one chaotic one).
+- Ray: no more GIFs unless asked (still look at captures before calling things done). Netcode is hybrid: fight outcomes
+  rolled back exactly, looks view-only (CLAUDE.md key decisions).
+- Next: the fist moves overhaul (the next section).
 
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
 

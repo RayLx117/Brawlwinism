@@ -26,7 +26,8 @@ const MAX_FALL := 1600.0
 
 # ---- the physics (Ray tunes these)
 const SUB := 3               # sub-steps per frame...
-const ITER := 4              # ...and constraint passes per sub-step
+const ITER := 4              # ...and constraint passes per sub-step near the stage...
+const ITER_AIR := 2          # ...and in open air (nothing to push against: the bones settle quickly)
 const BOUNCE_V := 260.0      # px/s into a surface: harder than this a point bounces...
 const BOUNCE_E := 0.3        # ...keeping this share of it (WALL_E off a wall: it smacks into it)
 const WALL_E := 0.12
@@ -47,6 +48,29 @@ enum { P, CB, CF, BB, BF, NK, HD, FE, FW, BE, BW, FK, FA, FT, BK, BA, BT, N_PTS 
 const RAD := [7.0, 4.0, 4.0, 4.0, 4.0, 5.0, 13.0, 4.0, 6.0, 4.0, 6.0, 5.0, 4.0, 3.0, 5.0, 4.0, 3.0]   # px (collision)
 const MASS := [3.0, 3.0, 3.0, 3.0, 3.0, 2.0, 3.0, 1.0, 1.0, 1.0, 1.0, 1.5, 1.0, 0.5, 1.5, 1.0, 0.5]
 const TORSO := [P, CB, CF, BB, BF, NK]
+## each joint's moving points and what they hang off (fixed lists: nothing built while it runs)
+const J_HEAD := [HD]
+const J_FARM := [FE, FW]
+const J_BARM := [BE, BW]
+const J_FLEG := [FK, FA, FT]
+const J_BLEG := [BK, BA, BT]
+const J_FW := [FW]
+const J_FE := [FE]
+const J_BW := [BW]
+const J_BE := [BE]
+const J_FSHIN := [FA, FT]
+const J_FK := [FK]
+const J_BSHIN := [BA, BT]
+const J_BK := [BK]
+const J_FT := [FT]
+const J_FA := [FA]
+const J_BT := [BT]
+const J_BA := [BA]
+const IS_BODY := [true, true, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false]
+const INV_MASS := [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0, 1.0, 1.0, 1.0, 1.0, 1.0 / 1.5, 1.0,
+	2.0, 1.0 / 1.5, 1.0, 2.0]
+const SLEEP_V := 12.0         # px/s: a body lying on the floor slower than this everywhere...
+const SLEEP_AFTER := 8        # ...for this many frames stops being simulated (it can't move again until it gets up)
 ## joint ranges (rig angles, radians) and the limp angle muscle tone eases toward
 const ELBOW := [-2.6, 0.0, -0.5]
 const KNEE := [0.0, 2.5, 0.6]
@@ -55,6 +79,8 @@ const NECK := [-0.6, 1.0, 0.45]   # (the head slouches forward when limp in the 
                                   # goes slack and the head stays wherever the landing threw it, until they get up)
 const ANKLE := [-0.5, 1.0, 0.3]   # foot angle against the shin's
 const SHOULDER := [-3.0, 0.9, 0.35]
+const SHOULDER_B := [-3.0, 0.9, 0.65]   # (the back arm hangs a little further back)
+const HIP_B := [-2.4, 1.0, 0.2]          # (the back leg trails a little)
 const SHOULDER_TONE := 0.02   # (a weak pull of the arms toward hanging by the body)
 
 static var _cal := {}
@@ -227,7 +253,12 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	g.t += 1
 	g.left -= 1
 	if g.phase == "air" or g.phase == "ground" or g.phase == "wall":
-		_physics(sim, f, map)
+		if g.get("still", 0) < SLEEP_AFTER:   # (asleep: lying still on the floor, nothing to work out)
+			_physics(sim, f, map)
+			var top := 0.0
+			for q in g.v:
+				top = maxf(top, (q as Vector2).length_squared())
+			g.still = g.get("still", 0) + 1 if g.floor_n > 0 and top < SLEEP_V * SLEEP_V else 0
 		var still: bool = (g.v[P] as Vector2).length() < 60.0 and (g.v[NK] as Vector2).length() < 80.0
 		if g.left <= 0 and g.pin <= 0:
 			if g.floor_n >= 2 and (still or g.left < -90):
@@ -323,20 +354,27 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 			vi.y += T.GRAVITY * h * (0.12 if pinned else 1.0)
 			if pinned:
 				vi -= (g.pn as Vector2) * 300.0 * h   # (pressed into the wall it hit)
-			var d: float = DRAG[0] if i in TORSO else (DRAG[1] if i == HD else DRAG[2])
+			var d: float = DRAG[0] if IS_BODY[i] else (DRAG[1] if i == HD else DRAG[2])
 			vi *= maxf(0.0, 1.0 - d * h)
 			vi.y = minf(vi.y, MAX_FALL)
 			vin.append(vi)
 			p[i] = p[i] + vi * h
 		var hit := []
 		hit.resize(N_PTS)
-		for it in ITER:
+		var near := _near(map, p, x0)   # (only the stage pieces this sub-step could reach)
+		var blocks: Array = near[0]
+		var plats: Array = near[1]
+		var any := not blocks.is_empty() or not plats.is_empty()
+		var iters := ITER if any else ITER_AIR
+		for it in iters:
 			_bones(p, fc, c)
-			_joints(p, fc, c, it == ITER - 1, not g.get("landed", false))
-			for i in N_PTS:
-				var n := _stage(map, p, x0, i)
-				if n != Vector2.ZERO:
-					hit[i] = n
+			if it % 2 == 1 or it == iters - 1:   # (joint limits every other pass: they move little once in range)
+				_joints(p, fc, c, it == iters - 1, not g.get("landed", false))
+			if any:
+				for i in N_PTS:
+					var n := _stage(blocks, plats, p, x0, i)
+					if n != Vector2.ZERO:
+						hit[i] = n
 		for i in N_PTS:
 			var nv: Vector2 = (p[i] - x0[i]) / h
 			if hit[i] != null:
@@ -355,7 +393,7 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 					vt *= maxf(0.0, 1.0 - mu * jn / lt)
 				nv = vt + n * out
 				g.touch += 1
-				if i in TORSO or i == HD:   # (dust comes off the trailing end of what's sliding, at its speed)
+				if IS_BODY[i] or i == HD:   # (dust comes off the trailing end of what's sliding, at its speed)
 					var at: Vector2 = p[i] - n * RAD[i]
 					if skid.is_empty():
 						skid = { "at": at, "n": n, "vt": vt }
@@ -365,13 +403,13 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 						if at.dot(skid.vt) < (skid.at as Vector2).dot(skid.vt):
 							skid.at = at
 							skid.n = n
-				if n.y < -0.5 and i in TORSO:
+				if n.y < -0.5 and IS_BODY[i]:
 					g.floor_n += 1
 					floor_hit = maxf(floor_hit, into)
 				if into > DEBRIS_V and (best.is_empty() or into > best.v):
 					best = { "at": p[i] - n * RAD[i], "n": n, "v": into, "vt": vt }
 				# a hard hit into a wall by the body pins it flat there a beat
-				if absf(n.x) > 0.5 and into > PIN and (i in TORSO or i == HD) and not g.down and g.pin <= 0 and not pinned:
+				if absf(n.x) > 0.5 and into > PIN and (IS_BODY[i] or i == HD) and not g.down and g.pin <= 0 and not pinned:
 					g.pin = int(lerpf(PIN_HOLD[0], PIN_HOLD[1], clampf((into - PIN) / (1500.0 - PIN), 0.0, 1.0)))
 					g.pn = n
 			v[i] = nv
@@ -416,8 +454,7 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 
 ## bone lengths: the rigid torso, the head on the neck, the limbs on the shoulder and hips and along themselves
 static func _bones(p: Array, fc: int, c: Dictionary) -> void:
-	for pr in c.pairs:
-		_link(p, pr[0], pr[1], pr[2])
+	_rigid(p, fc, c)
 	_link(p, NK, HD, c.hd)
 	var phi := _phi(p, fc)
 	var sh := _anchor(p, fc, phi, c.sh)
@@ -433,14 +470,45 @@ static func _bones(p: Array, fc: int, c: Dictionary) -> void:
 	_link(p, BA, BT, c.ft)
 
 
+## the torso is rigid: its points are put back in their shape, turned and placed to fit where they are (the best-fit turn about
+## their mass centre: it moves as a whole exactly as its points pushed it, so nothing is gained or lost)
+static func _rigid(p: Array, fc: int, c: Dictionary) -> void:
+	var rest: Array = c.rest
+	var cm := Vector2.ZERO
+	var rm := Vector2.ZERO
+	var m := 0.0
+	var n := TORSO.size()
+	for k in n:
+		var w: float = MASS[TORSO[k]]
+		var r: Vector2 = rest[k]
+		cm += (p[TORSO[k]] as Vector2) * w
+		rm += Vector2(r.x * fc, r.y) * w
+		m += w
+	cm /= m
+	rm /= m
+	var sc := 0.0
+	var cs := 0.0
+	for k in n:
+		var w: float = MASS[TORSO[k]]
+		var r: Vector2 = rest[k]
+		var a := Vector2(r.x * fc, r.y) - rm
+		var b: Vector2 = (p[TORSO[k]] as Vector2) - cm
+		cs += a.dot(b) * w
+		sc += a.cross(b) * w
+	var ang := atan2(sc, cs)
+	for k in n:
+		var r: Vector2 = rest[k]
+		p[TORSO[k]] = cm + (Vector2(r.x * fc, r.y) - rm).rotated(ang)
+
+
 ## two points held a bone's length apart, each moving by its share (the heavier moves less: nothing is gained or lost)
 static func _link(p: Array, a: int, b: int, L: float) -> void:
 	var d: Vector2 = p[b] - p[a]
 	var l := d.length()
 	if l < 0.0001:
 		return
-	var wa: float = 1.0 / MASS[a]
-	var wb: float = 1.0 / MASS[b]
+	var wa: float = INV_MASS[a]
+	var wb: float = INV_MASS[b]
 	var corr: Vector2 = d * ((l - L) / (l * (wa + wb)))
 	p[a] = p[a] + corr * wa
 	p[b] = p[b] - corr * wb
@@ -455,7 +523,7 @@ static func _hang(p: Array, at: Vector2, b: int, L: float, torso: Array) -> void
 	var mt := 0.0
 	for i in torso:
 		mt += MASS[i]
-	var wb: float = 1.0 / MASS[b]
+	var wb: float = INV_MASS[b]
 	var wt := 1.0 / mt
 	var corr: Vector2 = d * ((l - L) / (l * (wt + wb)))
 	p[b] = p[b] - corr * wb
@@ -469,39 +537,40 @@ static func _joints(p: Array, fc: int, c: Dictionary, tone: bool, neck_tone: boo
 	var rot := phi * fc
 	var chest := rot + float(c.spine)
 	var sh := _anchor(p, fc, phi, c.sh)
+	var k := TONE if tone else 0.0
+	var turned := false   # (did the torso turn: then the limbs' roots moved)
+	turned = _hinge(p, fc, p[NK], J_HEAD, TORSO, chest + float(c.head), NECK, k if neck_tone else 0.0) or turned
+	# shoulders: loose (up over the head in front), but an arm never swings far behind the back; a weak pull to hang by the body
+	turned = _hinge(p, fc, sh, J_FARM, TORSO, chest + PI / 2.0, SHOULDER, SHOULDER_TONE if tone else 0.0) or turned
+	turned = _hinge(p, fc, sh, J_BARM, TORSO, chest + PI / 2.0, SHOULDER_B, SHOULDER_TONE if tone else 0.0) or turned
+	turned = _hinge(p, fc, _anchor(p, fc, phi, c.hf), J_FLEG, TORSO, rot + PI / 2.0, HIP, k * 0.5) or turned
+	turned = _hinge(p, fc, _anchor(p, fc, phi, c.hb), J_BLEG, TORSO, rot + PI / 2.0, HIP_B, k * 0.5) or turned
+	if turned:
+		phi = _phi(p, fc)
+	sh = _anchor(p, fc, phi, c.sh)
 	var hf := _anchor(p, fc, phi, c.hf)
 	var hb := _anchor(p, fc, phi, c.hb)
-	var k := TONE if tone else 0.0
-	_hinge(p, fc, p[NK], [HD], TORSO, chest + float(c.head), NECK, k if neck_tone else 0.0)
-	# shoulders: loose (up over the head in front), but an arm never swings far behind the back; a weak pull to hang by the body
-	_hinge(p, fc, sh, [FE, FW], TORSO, chest + PI / 2.0, SHOULDER, SHOULDER_TONE if tone else 0.0)
-	_hinge(p, fc, sh, [BE, BW], TORSO, chest + PI / 2.0, [SHOULDER[0], SHOULDER[1], SHOULDER[2] + 0.3], SHOULDER_TONE if tone else 0.0)
-	_hinge(p, fc, hf, [FK, FA, FT], TORSO, rot + PI / 2.0, HIP, k * 0.5)
-	_hinge(p, fc, hb, [BK, BA, BT], TORSO, rot + PI / 2.0, [HIP[0], HIP[1], HIP[2] + 0.5], k * 0.5)
-	phi = _phi(p, fc)   # (the torso may have turned)
-	sh = _anchor(p, fc, phi, c.sh)
-	hf = _anchor(p, fc, phi, c.hf)
-	hb = _anchor(p, fc, phi, c.hb)
-	_hinge(p, fc, p[FE], [FW], [FE], _ang(p[FE] - sh, fc), ELBOW, k)
-	_hinge(p, fc, p[BE], [BW], [BE], _ang(p[BE] - sh, fc), ELBOW, k)
-	_hinge(p, fc, p[FK], [FA, FT], [FK], _ang(p[FK] - hf, fc), KNEE, k)
-	_hinge(p, fc, p[BK], [BA, BT], [BK], _ang(p[BK] - hb, fc), KNEE, k)
+	_hinge(p, fc, p[FE], J_FW, J_FE, _ang(p[FE] - sh, fc), ELBOW, k)
+	_hinge(p, fc, p[BE], J_BW, J_BE, _ang(p[BE] - sh, fc), ELBOW, k)
+	_hinge(p, fc, p[FK], J_FSHIN, J_FK, _ang(p[FK] - hf, fc), KNEE, k)
+	_hinge(p, fc, p[BK], J_BSHIN, J_BK, _ang(p[BK] - hb, fc), KNEE, k)
 	var a0 := float(c.toe) - PI / 2.0   # (a foot at rest against a hanging shin)
-	_hinge(p, fc, p[FA], [FT], [FA], _ang(p[FA] - p[FK], fc) + a0, ANKLE, k)
-	_hinge(p, fc, p[BA], [BT], [BA], _ang(p[BA] - p[BK], fc) + a0, ANKLE, k)
+	_hinge(p, fc, p[FA], J_FT, J_FA, _ang(p[FA] - p[FK], fc) + a0, ANKLE, k)
+	_hinge(p, fc, p[BA], J_BT, J_BA, _ang(p[BA] - p[BK], fc) + a0, ANKLE, k)
 
 
 ## keep the angle of `kids` (the first one's, from `at`, against `base`, as the rig measures it) in [lo, hi], easing `tone`
 ## of the way toward the limp angle. The limb turns one way and the body it hangs off (`parent`) the other, each by its
-## share (the heavier turns less), so a joint at its limit passes the push on instead of making speed from nothing
-static func _hinge(p: Array, fc: int, at: Vector2, kids: Array, parent: Array, base: float, rng: Array, tone: float) -> void:
+## share (the heavier turns less), so a joint at its limit passes the push on instead of making speed from nothing.
+## Returns whether it moved anything
+static func _hinge(p: Array, fc: int, at: Vector2, kids: Array, parent: Array, base: float, rng: Array, tone: float) -> bool:
 	var rel := wrapf(_ang(p[kids[0]] - at, fc) - base, -PI, PI)
 	var want := clampf(rel, rng[0], rng[1])
 	if tone > 0.0:
 		want += (rng[2] - want) * tone
 	var d := want - rel
 	if absf(d) < 0.00001:
-		return
+		return false
 	var ik := 0.0
 	var ip := 0.0
 	for i in kids:
@@ -522,18 +591,41 @@ static func _hinge(p: Array, fc: int, at: Vector2, kids: Array, parent: Array, b
 		m += MASS[i]
 		p[i] = q
 	moved /= m   # (and the two together stay where they were: a joint never moves the body as a whole)
-	for i in kids + parent:
+	for i in kids:
 		p[i] = p[i] - moved
+	for i in parent:
+		p[i] = p[i] - moved
+	return true
+
+
+## the blocks and platforms near enough the body (where it was and is, plus its reach) to touch it this sub-step
+static func _near(map: Dictionary, p: Array, x0: Array) -> Array:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for i in N_PTS:
+		lo = lo.min(p[i]).min(x0[i])
+		hi = hi.max(p[i]).max(x0[i])
+	lo -= Vector2(40.0, 40.0)   # (more than any point's radius, plus how far the bones can shift it in a sub-step)
+	hi += Vector2(40.0, 40.0)
+	var blocks := []
+	for b in map.blocks:
+		if b[0] < hi.x and b[2] > lo.x and b[1] < hi.y and b[3] > lo.y:
+			blocks.append(b)
+	var plats := []
+	for pl in map.get("platforms", []):
+		if pl[0] < hi.x and pl[1] > lo.x and pl[2] < hi.y and pl[2] > lo.y:
+			plats.append(pl)
+	return [blocks, plats]
 
 
 ## a point against the stage: pushed out of any block it's in (out the face it came in by) or up onto a platform it fell
 ## onto. Returns the face's normal, or zero
-static func _stage(map: Dictionary, p: Array, x0: Array, i: int) -> Vector2:
+static func _stage(blocks: Array, plats: Array, p: Array, x0: Array, i: int) -> Vector2:
 	var r: float = RAD[i]
 	var q: Vector2 = p[i]
 	var was: Vector2 = x0[i]
 	var hit := Vector2.ZERO
-	for b in map.blocks:
+	for b in blocks:
 		var ex0: float = b[0] - r
 		var ey0: float = b[1] - r
 		var ex1: float = b[2] + r
@@ -564,7 +656,7 @@ static func _stage(map: Dictionary, p: Array, x0: Array, i: int) -> Vector2:
 		else:
 			q.x = ex1
 			hit = Vector2(1, 0)
-	for pl in map.get("platforms", []):
+	for pl in plats:
 		if q.x >= pl[0] and q.x <= pl[1] and was.y + r <= pl[2] + 0.01 and q.y + r > pl[2]:
 			q.y = pl[2] - r
 			hit = Vector2(0, -1)

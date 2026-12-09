@@ -67,6 +67,37 @@ static func _worst(f: Dictionary, w: Dictionary) -> void:
 			w.wall = maxf(w.wall, q.x + Ragdoll.RAD[i] - WALL)
 
 
+## the share of its speed a body keeps 6 frames into its landing, averaged over launches of different speeds and angles
+## (one landing is chaotic: how it tumbles depends on what touches first)
+func _landings() -> float:
+	var tot := 0.0
+	var n := 0
+	for vx in [380.0, 520.0, 700.0, 900.0]:
+		for vy in [-650.0, -400.0, -200.0]:
+			var s := _launch(400.0, vx, vy)
+			var b: Dictionary = s.fighters[1]
+			var fly := false
+			var before := 0.0
+			var hit := -1
+			for i in 120:
+				Sim.step(s, [In.empty(), In.empty()])
+				if b.rag.is_empty() or not b.rag.phase in ["air", "ground"]:
+					break
+				var cv: Vector2 = _com(b.rag)[1]
+				if b.rag.touch == 0:
+					fly = true
+				if hit < 0:
+					if b.rag.touch > 0 and fly:
+						hit = i
+					else:
+						before = cv.x
+				elif i == hit + 6:
+					tot += cv.x / before
+					n += 1
+					break
+	return tot / maxf(n, 1)
+
+
 func run(t) -> void:
 	# a launch: up, over, down onto the floor, tumbling to rest
 	var s := _launch(500.0, 520.0, -650.0)
@@ -98,8 +129,9 @@ func run(t) -> void:
 	t.check(w.bone < 2.5, "the bones keep their lengths (%.2f px off at worst)" % w.bone)
 	t.check(w.joint < 0.12, "the joints keep to a body's range: elbows and knees one way, the neck only so far (%.2f rad past)" % w.joint)
 	t.check(w.floor < 1.0, "nothing sinks into the floor (%.2f px)" % w.floor)
-	t.check(hit_at[0] > 0 and after[0] > 0.55 * before[0],
-		"a glancing landing keeps most of its speed (%.0f to %.0f px/s)" % [before[0], after[0]])
+	t.check(hit_at[0] > 0, "the launched body lands")
+	var kept := _landings()
+	t.check(kept > 0.7, "a landing keeps most of its speed: %d%% on average over 12 launches (Ray: ~80%%)" % roundi(kept * 100.0))
 	t.check(b.st == "free" and b.ground, "...friction brings it to rest, and it gets up")
 	t.check(skids.size() >= 3 and skids.all(func(e): return e.n.y < -0.5 and absf(e.y - FLOOR) < 1.0),
 		"...kicking up dust off the floor as it slides (%d puffs, Stage.skid)" % skids.size())
