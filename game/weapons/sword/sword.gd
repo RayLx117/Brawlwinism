@@ -29,6 +29,9 @@ const REACH := Rig.LEN_UPPER_ARM + Rig.LEN_FOREARM + 5.75   # shoulder to fist, 
 const GUARD_HOLD := { "fa1": -0.55, "fa2": -1.05, "ba1": -0.42, "ba2": -1.0, "abs": -2.22 }   # both hands on the grip in front, blade up and out
 const TRAIL_HOLD := { "fa1": 0.95, "fa2": -0.05, "abs": 1.12 }   # running / dashing: one hand, arm swept back, blade trailing
 const AIR_ABS := -1.8              # in the air: one hand, the arm as it is, blade out forward and a little up
+## the parry, a supported block: the lead hand holds the blade upright in front (lead: upper arm / forearm angles in the body
+## frame), the off arm's forearm braced across the back of the blade's middle (off); abs: the blade (+-pi = straight up)
+const PARRY_HOLD := { "lead": [0.1, -1.0], "off": [-0.53, -2.6], "abs": -2.75 }
 const BODY_KEYS := ["tl", "hd", "dx", "sp", "fl1", "fl2", "bl1", "bl2", "ff", "bf"]
 
 
@@ -90,8 +93,11 @@ static func track(f: Dictionary, mv: Dictionary) -> Array:
 	var bl: float = arm_abs(q) + f.sw
 	var from := { "f": 0.0, "stop": true, "twist": float(f.tw) }
 	from.arm = [dir + TAU * round((float(k0.arm[0]) - dir) / TAU), ext]
+	var near := wrapf(float(k0.get("blade", 0.0)) - bl, -PI, PI)
 	if k0.has("spin"):
 		from.blade = bl
+	elif absf(near) < 1.2:   # already close (chained straight out of the last swing): the short way, whichever way it's set to turn
+		from.blade = float(k0.blade) - near
 	elif int(mv.get("blade_dir", 1)) > 0:
 		from.blade = float(k0.blade) - fposmod(float(k0.blade) - bl, TAU)
 	else:
@@ -163,7 +169,20 @@ static func _tan(tr: Array, j: int, get: Callable) -> float:
 ## toward: [target, blade angle (body frame) or NAN to line it up with the forearm, rate per second]
 static func hold(f: Dictionary, target: Dictionary) -> Array:
 	var st: String = f.st
-	if st in ["hitstun", "parried", "parry", "parrylock", "ragdoll", "pinned"] or f.wall_slide:
+	if st == "parry" or st == "parrylock":   # hilt to the cheek in both hands, a quick shake as it comes up
+		var e: float = f.st_t / 60.0
+		var jit := 0.05 * exp(-e / 0.12) * sin(e * 95.0) if st == "parry" else 0.0
+		var p := target.duplicate()
+		var tl: float = p.tl
+		p.hd = 0.07 - tl   # head kept upright (no duck)
+		p.fa1 = PARRY_HOLD.lead[0] - tl + jit
+		p.fa2 = PARRY_HOLD.lead[1] - PARRY_HOLD.lead[0]
+		p.ba1 = PARRY_HOLD.off[0] - tl + jit
+		p.ba2 = PARRY_HOLD.off[1] - PARRY_HOLD.off[0]
+		p.fa3 = 0.0
+		p.ba3 = 0.0
+		return [p, PARRY_HOLD.abs, 40.0]
+	if st in ["hitstun", "parried", "ragdoll", "pinned"] or f.wall_slide:
 		return [target, NAN, 30.0]
 	if st == "attack":
 		var mv: Dictionary = preload("res://weapons/fists/moves.gd").MOVES[f.move]

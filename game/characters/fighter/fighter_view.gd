@@ -325,7 +325,7 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 	var B: Dictionary = _drawn[f.id][0]
 	var st: Array = _stain[f.id % _stain.size()]
 	var mv: Dictionary = Moves.MOVES.get(f.move, {}) if f.st == "attack" else {}
-	var parry: bool = f.st == "parry" or f.st == "parrylock"
+	var parry: bool = (f.st == "parry" or f.st == "parrylock") and f.wpn == ""   # (with a sword the off arm stays behind)
 	var cross_front: bool = parry or (not mv.is_empty() and mv.hitbox[0][0] == "ba" and f.mt >= 2 and f.mt < Moves.total(mv) - 3)
 	var kick_front: bool = not mv.is_empty() and mv.get("rear_front", false) and f.mt >= 5 and f.mt < Moves.total(mv) - 7
 	var fx := _fx_of(f.id)

@@ -6,6 +6,9 @@ extends Node2D
 ##     and ink drops flung after it that splat where they land. All of it scales with the hit's weight (light, medium, heavy,
 ##     kill); kill blows also kick the camera along the hit (camera_view.gd kick).
 ##   - the parry: a sharp burst of short ink ticks straight back at the attacker.
+##   - a sword's swing (Ray's design, from the prototype): invisible points along the blade each leave a thin, fading ink
+##     hairline along their path while its hitbox is live (fast swings filled in between frames; slow movement draws nothing),
+##     and a fast blade sheds small ink flecks off its outer half.
 ## Randomness here is the view's own (not the sim's): effects can differ between machines, outcomes never do.
 
 const Rig = preload("res://characters/rig.gd")
@@ -27,6 +30,11 @@ const STAR_POINTS := [7, 8, 9, 11]
 const DROPS := [3, 5, 8, 14]
 const KICK := [1.5, 2.5, 4.0, 9.0]       # camera kick (px) along the hit
 const MAX_DROPS := 160
+## sword swing hairlines: n points from `from` (0 guard, 1 tip) along the blade; each line lasts a life picked in this range per
+## swing (s), so they trail different lengths; width (px), alpha, speed (px/s) where a line starts to show / is at full
+## strength, sub = samples per sim frame
+const HAIR := { "n": 21, "from": 0.18, "life": [0.012, 0.09], "width": 0.9, "alpha": 0.42, "speed": [700.0, 1400.0], "sub": 3 }
+const SHED := { "speed": 520.0, "rate": 1.0 / 16.0, "max": 3 }   # ink shed off a fast blade: from this tip speed, flecks per px
 
 var sim: Dictionary
 var map: Dictionary
@@ -39,6 +47,7 @@ var _impacts := []     # { p, dir: Vector2, w (0-3), t, spikes: [[angle, len, wi
 var _drops := []       # { p, v, r, t, floor, splat (-1 flying, else s since landing), sx }
 var _motes := []       # telegraph motes { from, id, limb, t, life }
 var _ticks := []       # parry ticks { p, a, len, t }
+var _hair := {}        # fighter id -> { lines: [[{ p, t, life } or null, ...] per point], life: [per point], live, prev, tip }
 
 
 func _ready() -> void:
@@ -70,8 +79,9 @@ func on_frame(events: Array) -> void:
 
 
 func _track(f: Dictionary) -> void:
+	_blade(f)
 	var tr: Dictionary = _trails.get(f.id, {})
-	if f.st == "attack" and not f.R.is_empty() and f.move != "":
+	if f.st == "attack" and not f.R.is_empty() and f.move != "" and Moves.MOVES[f.move].hitbox[0][0] != "blade":
 		var mv: Dictionary = Moves.MOVES[f.move]
 		var t: int = f.mt
 		var live: bool = t >= mv.startup - TRAIL_LEAD and t < mv.startup + mv.active
@@ -96,6 +106,99 @@ func _track(f: Dictionary) -> void:
 	elif not tr.is_empty():
 		if tr.dry < 0.0:
 			tr.dry = 0.0
+
+
+## a sword's hairlines and shed ink, once per sim frame (times are the fighter's own sim clock, in seconds)
+func _blade(f: Dictionary) -> void:
+	var h: Dictionary = _hair.get(f.id, {})
+	if f.wpn == "" or f.R.is_empty():
+		if not h.is_empty():
+			_hair.erase(f.id)
+		return
+	if h.is_empty():
+		h = { "lines": [], "life": [], "live": false, "prev": [], "tip": Vector2.INF }
+		for i in HAIR.n:
+			h.lines.append([])
+		_hair[f.id] = h
+	var now: float = f.time / 60.0
+	for L in h.lines:
+		while not L.is_empty() and (L[0] == null or now - L[0].t > L[0].life):
+			L.pop_front()
+	var cur := [f.R.fa_hd, float(f.sw), float(f.tw)]
+	var prev: Array = h.prev
+	h.prev = cur
+	var mv: Dictionary = Moves.MOVES[f.move] if f.st == "attack" and f.move != "" else {}
+	var blade: bool = not mv.is_empty() and mv.hitbox[0][0] == "blade"
+	# ink shed off the blade when it moves fast in an attack: small flecks from the outer half, carried a little along the swing
+	var m := Sword.frame(f.R.fa_hd, f.sw, f.tw)
+	var tip := m * Sword.centre(1.0)
+	var guard := m * Sword.centre(0.0)
+	var last: Vector2 = h.tip
+	h.tip = tip
+	if blade and last != Vector2.INF:
+		var vel := (tip - last) * 60.0
+		var sp := vel.length()
+		if sp >= SHED.speed:
+			var n: int = mini(SHED.max, int(floor(sp / 60.0 * SHED.rate + _rng.randf())))
+			var floor_y := Stage.floor_below(map, tip.x, tip.y) if not map.is_empty() else INF
+			for i in n:
+				if _drops.size() >= MAX_DROPS:
+					_drops.pop_front()
+				var u: float = 0.45 + 0.55 * _rng.randf()
+				_drops.append({ "p": guard.lerp(tip, u), "v": vel * 0.12 * u + Vector2(_rng.randf_range(-25, 25), _rng.randf_range(-25, 25)),
+					"r": _rng.randf_range(0.35, 0.8), "t": 0.0, "floor": floor_y, "splat": -1.0 })
+	var live: bool = blade and f.mt >= mv.startup and f.mt < mv.startup + mv.active
+	if not live:
+		h.live = false
+		return
+	if not h.live:   # a new swing: its lines don't join the last one's, and every point gets a fresh life
+		h.live = true
+		for L in h.lines:
+			if not L.is_empty():
+				L.append(null)
+		h.life = []
+		for i in HAIR.n:
+			h.life.append(_rng.randf_range(HAIR.life[0], HAIR.life[1]))
+	var samples := []
+	if not prev.is_empty():   # in between this frame and the last
+		for s_ in range(1, HAIR.sub):
+			var k: float = float(s_) / HAIR.sub
+			var hd: Transform2D = (prev[0] as Transform2D).interpolate_with(cur[0], k)
+			samples.append([now - (1.0 - k) / 60.0, _hair_pts(hd, lerp_angle(prev[1], cur[1], k), lerpf(prev[2], cur[2], k))])
+	samples.append([now, _hair_pts(cur[0], cur[1], cur[2])])
+	for smp in samples:
+		var pts: Array = smp[1]
+		for i in pts.size():
+			h.lines[i].append({ "p": pts[i], "t": smp[0], "life": h.life[i] })
+
+
+static func _hair_pts(hand: Transform2D, w: float, tw: float) -> Array:
+	var m := Sword.frame(hand, w, tw)
+	var out := []
+	for i in HAIR.n:
+		out.append(m * Sword.centre(HAIR.from + (1.0 - HAIR.from) * i / (HAIR.n - 1)))
+	return out
+
+
+func _draw_hair(f: Dictionary, h: Dictionary) -> void:
+	var now: float = f.time / 60.0
+	for i in h.lines.size():
+		var L: Array = h.lines[i]
+		var tip_k: float = 0.55 + 0.45 * i / (HAIR.n - 1)   # a touch stronger toward the tip
+		for j in range(1, L.size()):
+			var a = L[j - 1]
+			var b = L[j]
+			if a == null or b == null:
+				continue
+			var len: float = (a.p as Vector2).distance_to(b.p)
+			var age: float = (now - b.t) / b.life
+			if age >= 1.0 or len < 0.5:
+				continue
+			var v: float = len / maxf(1e-4, b.t - a.t)
+			var al: float = HAIR.alpha * tip_k * (1.0 - age) * clampf((v - HAIR.speed[0]) / (HAIR.speed[1] - HAIR.speed[0]), 0.0, 1.0)
+			if al < 0.02:
+				continue
+			draw_line(a.p, b.p, Color(Ink.INK, al), HAIR.width * (0.5 + 0.5 * (1.0 - age)) * (0.7 + 0.3 * tip_k), true)
 
 
 ## the striking end of a hitbox limb (a sword's point for "blade")
@@ -196,6 +299,10 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	for id in _trails:
 		_draw_trail(_trails[id])
+	for id in _hair:
+		var f = _fighter(id)
+		if f != null:
+			_draw_hair(f, _hair[id])
 	for m in _motes:
 		var f = _fighter(m.id)
 		if f == null or f.R.is_empty():

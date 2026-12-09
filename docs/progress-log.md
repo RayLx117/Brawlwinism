@@ -39,6 +39,11 @@ Ray's design, the cards and their designs), polish all of it, then new weapon ca
       **B** the bot's. The blade never shows through a floor (cut at the surface); grit and ink thrown up where it goes in,
       the view jolts, a thud. tests/test_sword.gd (the string kills, dash stab and cooldown, spin hits behind, the whole
       plunge, rollback replay).
+- [x] Sword 2: **Ray's sword trails** from the prototype (21 invisible points along the blade each leave a thin fading ink
+      hairline while the hitbox is live, filled in between frames; slow movement draws nothing) and **ink shed** off a fast
+      blade (fx_view.gd HAIR / SHED); sword moves no longer use the fist swoosh. The **sword parry** stance (blade upright
+      in front, the off forearm bracing it, a quick shake as it comes up). Fixed: chaining the overhead straight out of the
+      rising slash looped the blade all the way round (a small turn into the first key now always takes the short way).
 
 ## 2026-12-09: third session (the overhaul begins)
 
