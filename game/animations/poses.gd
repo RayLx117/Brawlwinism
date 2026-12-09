@@ -46,7 +46,7 @@ const STANCE := {
 }
 
 
-static func idle(t: float, deep := 0.0) -> Dictionary:
+static func idle(t: float, deep := 0.0, wide_f := 0.0, wide_b := 0.0) -> Dictionary:
 	var c: Dictionary = STANCE
 	var ph := t * BOB_W
 	var b := 0.5 - 0.5 * cos(ph)            # 0 = top of the bounce, 1 = deepest knee bend
@@ -54,8 +54,8 @@ static func idle(t: float, deep := 0.0) -> Dictionary:
 	var bc := 0.5 - 0.5 * cos(ph - 0.9)     # ...then the chest and the fists...
 	var bd := 0.5 - 0.5 * cos(ph - 1.3)     # ...then the head
 	var d: float = c.height - c.sink * b * (1.0 - deep * 0.6) - 13.0 * deep   # hip-to-ankle height
-	var f := Rig.leg_ik(c.front_foot, d)
-	var k := Rig.leg_ik(c.back_foot, d)
+	var f := Rig.leg_ik(c.front_foot + wide_f, d)
+	var k := Rig.leg_ik(c.back_foot - wide_b, d)
 	var tl: float = c.lean + 0.04 * bh + 0.4 * deep
 	var hp: float = c.pelvis + 0.03 * bh
 	var ab: float = c.belly
@@ -114,6 +114,7 @@ const GAIT := {
 		"elbow": [-0.45, -1.5],   # elbow bend with the arm swung back / forward
 	},
 }
+const MIN_STRIDE := 40.0      # the shortest stride: setting off, the steps are full-length and the cycle turns slower instead
 const HEEL := Vector2(-5, 8)   # the sole's ends, foot space (Rig.SOLE)
 const TOE := Vector2(16, 8)
 
@@ -126,7 +127,12 @@ static func _gv(key: String, s: float) -> Variant:
 
 ## the stride (rig units the body travels per full cycle) at a speed (px/s); s = walk (0) to run (1)
 static func gait_stride(speed: float, s: float) -> float:
-	return absf(speed) / (Rig.S * float(_gv("cad", s)))
+	return maxf(MIN_STRIDE, absf(speed) / (Rig.S * float(_gv("cad", s))))
+
+
+## the phase a step starts from out of the stance: the front foot planted, the back foot just lifting to step through
+static func gait_start(s: float) -> float:
+	return TAU * (float(_gv("duty", s)) - 0.5)
 
 
 ## how fast the cycle turns (radians per second) at a speed; the phase moves with the distance, so the feet stay planted
@@ -180,6 +186,26 @@ static func gait(p: float, speed: float, s: float) -> Dictionary:
 	for key in guard:
 		q[key] = guard[key] + (pump[key] - guard[key]) * arm_k
 	return make(q)
+
+
+## Stopping and turning: the skid. The stance, sunk lower and braced wider, the body leaning back against the slide
+## (along = +1: stopping, still facing the way you slide) or already turned and leaning into the new way (along = -1: turning
+## round, sliding backwards). k = how fast (0..1); at 0 it is exactly the stance.
+const SKID := {
+	"deep": 0.4,            # how far it sinks (share of a crouch)
+	"brace": 7.0,           # the leading foot (the one the slide pushes into) braces this much further out
+	"lean_stop": -0.28,     # stopping: leaning back
+	"lean_turn": 0.32,      # turning: leaning hard into the new way
+}
+
+
+static func skid(t: float, along: float, k: float) -> Dictionary:
+	var stop := along > 0.0
+	var q := idle(t, SKID.deep * k, SKID.brace * k if stop else 0.0, 0.0 if stop else SKID.brace * k)
+	var dl: float = (SKID.lean_stop if stop else SKID.lean_turn) * k
+	q.tl += dl
+	q.hd -= dl   # the head stays level
+	return q
 
 
 ## one foot's ankle (x, y) and angle (z) at u, its share through the stride: on the floor from 0 to duty, then swinging through

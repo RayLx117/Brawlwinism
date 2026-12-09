@@ -50,7 +50,7 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"parry_t": 0, "parry_ok": false, "parry_cd": 0, "parry_ready": 0,
 		"stun": 0, "hurt": 0, "hurt_kind": 0, "knocked": false, "damage": 0.0, "combo": 0, "rag": {}, "dead": 0,
 		# body
-		"pose": Poses.idle(54 * id * T.DT), "run": 0.0, "gait_s": 0.0, "src": "", "off": Poses.make({}), "rot": 0.0, "stretch": 1.0, "push_arm": "fa",
+		"pose": Poses.idle(54 * id * T.DT), "run": 0.0, "gait_s": 0.0, "turn_t": 0, "face_prev": int(sp[1]), "src": "", "off": Poses.make({}), "rot": 0.0, "stretch": 1.0, "push_arm": "fa",
 		"R": {}, "R_prev": {}, "hit": [], "box": Rect2(),
 	}
 	f.R = Body.build_rig(f)

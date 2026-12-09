@@ -57,8 +57,13 @@ What's done and what's next, newest first. Details and file references for each 
       eases out over a moment, but within one the pose follows its target exactly (a smoothed foot would lag and slide).
       tests/test_gait.gd: planted feet slide under 0.25 px at walk / mid / run speed and under 1 px in the sim; legs never
       over-reach; the run leaves the floor.
-- Next: ground 3, start, stop and turn (a push-off step, a skid that plants the feet into the stance, a turn-around), then 4.
-  crouch, 5. tests (run speed, stop distance) and a clip. Remind Ray to /clear between tasks.
+- [x] Ground 3: start, stop and turn (fighter_anim.gd, poses.gd `SKID` + `skid()`). Setting off, the first step is
+      full-length (MIN_STRIDE) and starts with the back foot stepping through (`gait_start`). Letting go: a skid (sunk low,
+      leading foot braced out, leaning back against the slide) that eases into the stance exactly. Turning round at speed: the
+      turn stays instant (Brawlhalla), and a 6-frame pivot skid (`TURN_HOLD`) leans hard into the new way before the run
+      picks up; the run's posture holds through it. test_gait: the stop settles exactly into the stance, the turn pivots.
+- Next: ground 4, crouch (planted crouch walk, same gait system), then 5. tests (run speed, stop distance) and a clip.
+  Remind Ray to /clear between tasks.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

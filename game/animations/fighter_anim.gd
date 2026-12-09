@@ -9,6 +9,7 @@ const State = preload("res://characters/fighter/state.gd")
 
 const WRAP := ["fa1", "ba1", "fl1", "bl1"]   # joints that can swing all the way round
 const GAIT_EASE := 12.0                     # how quickly the walk opens into the run (per second)
+const TURN_HOLD := 6                        # frames the turn-round skid shows (the turn itself is instant)
 
 
 static func base_pose(f: Dictionary) -> Dictionary:
@@ -16,7 +17,11 @@ static func base_pose(f: Dictionary) -> Dictionary:
 	if f.ground:
 		var k := minf(1.0, absf(f.vx) / 90.0)
 		var target := Poses.idle(secs)
-		if k > 0.0:
+		if braking(f):
+			var along := signf(f.vx * f.facing) if f.turn_t == 0 else -1.0
+			var sk := maxf(absf(f.vx) / T.RUN_SPEED, float(f.turn_t) / TURN_HOLD)
+			target = Poses.skid(secs, along, minf(1.0, sk))
+		elif k > 0.0:
 			target = Poses.mix(target, Poses.gait(f.run, f.vx, f.gait_s), k)
 		if f.crouch_k > 0.01:
 			var cw := minf(1.0, absf(f.vx) / T.CROUCH_SPEED)
@@ -33,12 +38,31 @@ static func base_pose(f: Dictionary) -> Dictionary:
 static func gait_step(f: Dictionary) -> void:
 	var sp := absf(f.vx)
 	var s_to := clampf((sp - T.WALK_SPEED) / (T.RUN_SPEED - T.WALK_SPEED), 0.0, 1.0)
+	if f.walk_t >= T.F(T.WALK_TIME):
+		s_to = 1.0   # past the first steps (or turned round mid-run): the run's posture holds even while the speed passes 0
 	f.gait_s += (s_to - f.gait_s) * (1.0 - exp(-GAIT_EASE * T.DT))
+	if f.facing != f.face_prev and f.ground and f.st == "free" and sp > T.WALK_SPEED:
+		f.turn_t = TURN_HOLD   # turned round at speed: the pivot shows for a moment
+	elif f.turn_t > 0:
+		f.turn_t -= 1
+	f.face_prev = f.facing
 	if not f.ground or f.st != "free":
+		f.turn_t = 0
+		return
+	if sp < 1.0 or braking(f):
+		f.run = Poses.gait_start(f.gait_s)   # the next step sets off from the stance: the back foot steps through first
 		return
 	var stride := Poses.gait_stride(sp, f.gait_s) * Rig.S
-	if stride > 0.001:
-		f.run = fposmod(f.run + TAU * f.vx * f.facing * T.DT / stride, TAU)
+	f.run = fposmod(f.run + TAU * f.vx * f.facing * T.DT / stride, TAU)
+
+
+## sliding to a stop with no direction held, or pushing against the slide (turning round): the skid, not the gait
+static func braking(f: Dictionary) -> bool:
+	if not f.ground or f.crouch_k > 0.5:
+		return false
+	if f.turn_t > 0:
+		return true
+	return absf(f.vx) >= 1.0 and (f.walk_t == 0 or f.vx * f.facing < 0.0)
 
 
 ## where the pose's smoothing comes from: a change of source (state, ground / air, ...) is eased out over a moment; within one
@@ -47,7 +71,7 @@ static func source(f: Dictionary) -> String:
 	match f.st:
 		"free":
 			if f.ground:
-				return "free_g"
+				return "free_g_skid" if braking(f) else "free_g"
 			return "free_a" + ("_ff" if f.fastfall else "") + ("_w" if f.wall_slide else "")
 		"hitstun":
 			return "hit_%d_%d_%d" % [int(f.hurt > 0), f.hurt_kind, f.combo]

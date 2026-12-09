@@ -28,6 +28,35 @@ func run(t) -> void:
 		print("sim run: %s" % s)
 	t.check(s.slip < 1.0, "running in the sim, a planted foot slides under 1 px (%.2f)" % s.slip)
 	t.check(s.contacts >= 6, "running in the sim, the feet take steps (%d)" % s.contacts)
+	_stop_and_turn(t)
+
+
+## letting go at a run skids to a stop and settles exactly into the stance; turning round at a run shows the pivot skid, then
+## runs the other way
+func _stop_and_turn(t) -> void:
+	var sim := Sim.create()
+	var f: Dictionary = sim.fighters[0]
+	sim.fighters[1].x = 1100.0
+	f.x = 300.0
+	for i in 40:
+		Sim.step(sim, [In.make(In.RIGHT, In.RIGHT if i == 0 else 0), In.empty()])
+	var skid := false
+	for i in 30:
+		Sim.step(sim, [In.empty(), In.empty()])
+		skid = skid or f.src == "free_g_skid"
+	t.check(skid, "letting go at a run skids")
+	var still: Dictionary = Poses.idle(f.time * T.DT)
+	var worst := 0.0
+	for k in Rig.KEYS:
+		worst = maxf(worst, absf(f.pose[k] - still[k]))
+	t.check(f.vx == 0.0 and worst < 0.01, "half a second after letting go, exactly in the stance (off by %.3f)" % worst)
+	for i in 40:
+		Sim.step(sim, [In.make(In.RIGHT, In.RIGHT if i == 0 else 0), In.empty()])
+	Sim.step(sim, [In.make(In.LEFT, In.LEFT), In.empty()])
+	t.check(f.facing == -1 and f.turn_t > 0 and f.src == "free_g_skid", "turning round at a run shows the pivot skid")
+	for i in 30:
+		Sim.step(sim, [In.make(In.LEFT, 0), In.empty()])
+	t.check(f.vx <= -T.RUN_SPEED + 0.1 and f.src == "free_g", "then runs the other way")
 
 
 ## the gait on its own at a steady speed: 2 strides, every frame
