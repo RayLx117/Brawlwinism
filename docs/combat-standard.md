@@ -38,7 +38,7 @@ reviews (below): a note that holds up across moves becomes a rule here, dated.
    foot, then it drags up). A string moves forward a little with every hit. (Ray, 2026-12-09)
 5. **Keys: drive, contact, through.** The contact key sits on the first active frame (linear easing in), the driving key
    (legs, hips) a frame or two before it, the follow-through about 2 frames after; the follow-through sits inside the hold,
-   before the link. Light hits have about 9+ frames of startup (counted from the movement input for dash and slide moves)
+   before the link. Light hits have about 11+ frames of startup (counted from the movement input for dash and slide moves)
    and a wind-up you can tell from the stance on a still frame. A move started from a posture (crouch, slide) keeps its
    height.
 6. **Reactions read the hit.** The flinch is picked by where it lands (head, body, legs); a launcher is reviewed with its
@@ -49,6 +49,13 @@ reviews (below): a note that holds up across moves becomes a rule here, dated.
    stance as control returns.
 8. **Chain windows come from the stun** (`Moves.chain_after`): a light hit's window after it ends is its hitstun (after one
    step of combo decay) minus the rest of its frames and the next hit's startup, minus 3 spare.
+
+9. **Paced, not spammy** (Ray, 2026-12-09). The ground string runs about 1.2 s from the first press to the end of the
+   finisher's follow-through (jab 11 frames of startup, a light punch's swing about 14 frames, the next hit at the link);
+   kill blows wind up slowest (24 frames on the ground). Every move has a `reuse` delay before the same move again,
+   scaled by its value (light 4, medium 6, kill blows 10; the ground string shares one, so after a finisher the next
+   jab waits 10). It must never read as a cooldown: a press during it is held and comes out the frame it ends, and a
+   chained string hit never waits.
 
 Rules 3-8: from the fist overhaul (2026-12-09).
 

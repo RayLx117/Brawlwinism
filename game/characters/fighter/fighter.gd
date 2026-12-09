@@ -221,8 +221,14 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			"chain": f.chain if f.since_atk <= f.chain_win else 0, "wpn": f.wpn,
 		}
 		var id := Moves.pick(ctx)
-		if int(f.cds.get(id, 0)) <= 0:   # a move on its cooldown waits (the press stays buffered)
+		var mvd: Dictionary = Moves.MOVES[id]
+		var wait := int(f.cds.get(String(mvd.get("group", id)), 0))
+		if ctx.chain > 0 and not mvd.has("cd"):
+			wait = 0   # a chained string hit never waits a reuse delay (the true combo)
+		if wait <= 0:   # a move on its cooldown waits (the press stays buffered)
 			Attack.start(sim, f, id, dir)
+		elif not mvd.has("cd"):
+			f.abuf = maxi(f.abuf, 2)   # a reuse delay never drops the press: it comes out the frame the delay ends
 
 	# ---- jumping
 	Jump.jump(sim, f, inp, dir)

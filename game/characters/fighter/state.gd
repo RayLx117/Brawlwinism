@@ -46,9 +46,10 @@ static var SLIDE_DECEL := (T.SLIDE_SPEED - T.SLIDE_END_SPEED) / T.SLIDE_TIME   #
 
 static func set_state(f: Dictionary, st: String) -> void:
 	if f.st == "attack" and st != "attack":
-		var cd: int = int(preload("res://weapons/fists/moves.gd").MOVES.get(f.move, {}).get("cd", 0))
-		if cd > 0:   # a move with a cooldown: ready again this many frames after it ends, however it ended
-			f.cds[f.move] = cd
+		var mvd: Dictionary = preload("res://weapons/fists/moves.gd").MOVES.get(f.move, {})
+		var cd: int = maxi(int(mvd.get("cd", 0)), int(mvd.get("reuse", 0)))
+		if cd > 0:   # a move with a cooldown (or a reuse delay): ready again this many frames after it ends, however it ended
+			f.cds[String(mvd.get("group", f.move))] = cd
 		f.since_atk = 0
 		var win: int = preload("res://weapons/fists/moves.gd").chain_after(f.move)
 		f.chain_win = win if win >= 0 else COMBO_GAP

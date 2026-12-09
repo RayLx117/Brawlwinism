@@ -108,19 +108,53 @@ func run(t) -> void:
 	_play(s, 30, {}, In.LEFT, 0)
 	t.check(absf(s.fighters[1].x - x1) < 0.5, "...and walking away doesn't drag them (moved %.1f)" % (s.fighters[1].x - x1))
 
-	# a late finisher (pressed well after the cross's link) leaves a gap to parry: kill blows aren't guaranteed out of rhythm
-	s = _setup(90.0)
-	var free_before := [0]
-	var fin_hit := [false]
-	_play(s, 100, { 2: In.ATTACK, 10: In.ATTACK, 44: In.ATTACK }, 0, 0, func(ss, i):
-		for e in ss.events:
-			if e.type == "hit" and e.move == "uppercut":
-				fin_hit[0] = true
-		if not fin_hit[0] and i > 20 and ss.fighters[1].st == "free":
-			free_before[0] += 1)
-	t.check(free_before[0] > 0, "a late finisher leaves them free first (parryable): %d free frames" % free_before[0])
+	# a finisher in rhythm (up to 7 frames past the cross's link) still lands for sure; a late one (well past it) leaves a
+	# gap to parry: kill blows aren't guaranteed out of rhythm
+	var link_at: int = 2 + int(jab.link) + int(Moves.MOVES.cross.link)   # (the frame the cross's link opens)
+	for late in [[7, false], [14, true]]:
+		s = _setup(90.0)
+		var free_before := [0]
+		var fin_hit := [false]
+		_play(s, 120, { 2: In.ATTACK, 10: In.ATTACK, link_at + late[0]: In.ATTACK }, 0, 0, func(ss, i):
+			for e in ss.events:
+				if e.type == "hit" and e.move == "uppercut":
+					fin_hit[0] = true
+			if not fin_hit[0] and i > 20 and ss.fighters[1].st == "free":
+				free_before[0] += 1)
+		if late[1]:
+			t.check(free_before[0] > 0, "a finisher %d frames late leaves them free first (parryable): %d free frames" % [late[0], free_before[0]])
+		else:
+			t.check(fin_hit[0] and free_before[0] == 0, "a finisher %d frames past the link still lands, no free frame (%d)" % [late[0], free_before[0]])
 
 	# a lunge stops short of someone standing right in front of you (it doesn't push through or overlap them)
 	s = _setup(30.0)
 	_play(s, 12, { 0: In.ATTACK })
 	t.check(s.fighters[0].x <= 300.5 + 2.0, "a jab right up against someone doesn't lunge into them (moved %.1f px)" % (s.fighters[0].x - 300.0))
+
+	# the reuse delay: after a finisher the next jab waits the finisher's delay (a held press comes out then, never dropped);
+	# a whiffed aerial waits its own before the same aerial again
+	s = _setup(90.0)
+	var fin: Dictionary = Moves.MOVES.sucker
+	var starts := []
+	var fin_end := [-1]
+	var in_fin := [false]
+	var press: int = link_at + Moves.total(fin) - 3   # (3 frames before the finisher ends)
+	_play(s, press + 30, { 2: In.ATTACK, 10: In.ATTACK, 30: In.ATTACK, press: In.ATTACK }, In.RIGHT, 20, func(ss, i):
+		var aa: Dictionary = ss.fighters[0]
+		if aa.st == "attack" and aa.mt == 0:
+			starts.append([aa.move, i])
+		if in_fin[0] and not (aa.st == "attack" and aa.move == "sucker"):
+			fin_end[0] = i
+		in_fin[0] = aa.st == "attack" and aa.move == "sucker")
+	var again: int = starts[-1][1] if starts.size() == 4 else -1
+	t.check(starts.size() == 4 and starts[-1][0] == "jab", "a jab mashed through the finisher comes out after it (%s)" % str(starts))
+	t.check(again - fin_end[0] == int(fin.reuse), "...%d frames after the finisher ends, its reuse delay (%d)" % [again - fin_end[0], fin.reuse])
+	s = Sim.create()
+	s.fighters[1].x = 2000.0
+	var nair: Dictionary = Moves.MOVES.nair
+	var n_starts := []
+	_play(s, 70, { 0: In.JUMP, 4: In.ATTACK, 4 + Moves.total(nair) - 2: In.ATTACK }, In.JUMP, 0, func(ss, i):
+		if ss.fighters[0].st == "attack" and ss.fighters[0].mt == 0:
+			n_starts.append(i))
+	t.check(n_starts.size() == 2 and n_starts[1] - n_starts[0] == Moves.total(nair) + int(nair.reuse),
+		"a nair pressed again early comes out %d frames after the last one ends (%s)" % [nair.reuse, str(n_starts)])

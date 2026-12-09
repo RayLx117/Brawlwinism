@@ -60,7 +60,20 @@ for future attacks. When its points look excessive, Ray gets a GIF and decides. 
       stance sinks the hips a little). The body sway (dx) is about +/-5 now (was up to 13). The whole combo moves forward:
       each hit shoves them 14-16 px and the next punch steps in to its spacing (jab 82, cross 86; lock spot 92).
       Rig.plant_front replaced by feet.gd.
-- Next: Ray's feedback on these.
+- [x] Ray's brief (scheduled): **slower, less spammy fist attacks.** Every fist move re-timed (weapons/fists/moves.gd: the
+      wind-up keys stretched to the new startup, the contact key still on the first active frame, the follow-through to
+      the new hold; lunge and step windows with them, lunge distances kept). The string: jab 11/3/17 (link 17), cross
+      13/3/20 (link 18), finishers 24 frames of wind-up (uppercut 24/4/34, sucker 24/4/36, spin kick 24/5/34). First press
+      to the end of the finisher's follow-through: 72 frames, 1.2 s (was 59, so about 22% slower); a light punch's swing
+      (wind-up + strike) 14 frames. Others: dash punch 9/4/20, low kick 11/3/18, slide kick 6/7/19, nair 8/7/14, uair
+      8/6/15, flying kick 17/5/23, stomp 19/8/17. Hitstun rebalanced so the light hits stay true combos (combat-standard
+      rule 1): jab 43, cross 43 (a finisher up to 10 frames past the link still lands), dash punch 47, low kick 44; slide
+      kick 49, nair 32, uair 27. **Reuse delay** (move field `reuse`, `group`): light 4, medium 6, kill blows 10 frames
+      before the same move again; the ground string shares one (after a finisher the next jab waits 10). A press in the
+      delay is held and comes out when it ends; chained hits never wait (combat-standard rule 9). test_hits: a finisher 7
+      frames past the link lands, 14 late leaves a gap; the jab mashed through a finisher waits its delay; a nair pressed
+      again early comes out after its delay. 420 checks pass. GIFs of the string and every other fist move sent to Ray.
+- Next: Ray's feedback on these (the pace, and whether the reuse delay is felt).
 
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
 
