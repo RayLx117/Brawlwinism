@@ -1,5 +1,5 @@
 extends SceneTree
-## Attack review capture (the critic's packet, never shipped): runs practice with scripted input for the player against a
+## Attack review capture (for Ray's review GIFs, never shipped): runs practice with scripted input for the player against a
 ## standing bot, hitboxes shown, and saves one image per sim frame plus a per-frame log (JSON) of both fighters.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --audio-driver Dummy --max-fps 60 \
 ##     --script res://tests/review.gd -- script="0:attack;12:attack;28:attack+right" frames=80 out=/tmp/rev/jab [gap=90] \

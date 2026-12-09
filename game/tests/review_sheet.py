@@ -1,4 +1,4 @@
-"""The critic's packet from a tests/review.gd capture: a frame sheet, a spacing trace and a clip.
+"""Ray's review clips from a tests/review.gd capture: a frame sheet, a spacing trace and a clip.
    python3 game/tests/review_sheet.py <out prefix> [title=jab] [from=0] [to=-1] [every=1] [cols=8] [scale=2] [gif=1] [tag=_x]
 Writes <prefix>_sheet.png (each tile: the frame, the attacker's move frame and phase; HIT on a hit frame),
 <prefix>_trace.png (the gap between the fighters, the target's height, phases, hitstun and hits on a time line) and

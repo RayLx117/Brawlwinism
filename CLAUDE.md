@@ -123,11 +123,11 @@ audio/
   audio_view.gd              plays the recorded sounds (CREDITS.md) from sim events
 fonts/                       Gelasio fonts
 tests/                       headless tests (run_all.gd), drive.gd helpers, capture.gd screenshots;
-                             review.gd + review_sheet.py: the attack critic's packet (sheet, trace, GIFs)
+                             review.gd + review_sheet.py: attack captures for Ray (sheet, trace, GIFs)
 ```
 
 Outside `game/`: `docs/` (plan, progress log, art direction, moveset, mechanics, `combat-standard.md` the rules for every
-attack, `reviews/` the critic's reviews), `.claude/agents/attack-critic.md` (grades each attack), `reference/` (Ray's images), `index.html` and
+attack), `reference/` (Ray's images), `index.html` and
 `tests/` (the HTML prototype and its Playwright scripts), `.github/workflows/build.yml` (builds the .exes).
 
 ## Guardrails

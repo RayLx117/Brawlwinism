@@ -1,8 +1,8 @@
 # Combat standard
 
 The rules every attack follows, fists and every future weapon. The field reference (timing, hitboxes, keys, easings) lives in
-the header comment of `game/weapons/fists/moves.gd`; this file holds the *why*: what makes an attack good. It grows from the
-attack critic's reviews (below): a finding that holds up across moves becomes a rule here, dated.
+the header comment of `game/weapons/fists/moves.gd`; this file holds the *why*: what makes an attack good. It grows from Ray's
+reviews (below): a note that holds up across moves becomes a rule here, dated.
 
 ## Ray's decisions
 
@@ -19,12 +19,12 @@ attack critic's reviews (below): a finding that holds up across moves becomes a 
    light hit pressed at *any* frame that still chains, plus 3 spare. A finisher (a kill blow) lands for sure only when it's
    pressed in rhythm (buffered, or up to about 7 frames past the link frame): a late one leaves a gap they can parry (Ray's
    v44 rule: kill blows are telegraphed and parryable). Checked on the review trace: the purple hitstun bar reaches the
-   next HIT. (2026-12-09; the critic's calibration found the old cross left 9 free frames before the uppercut.)
+   next HIT. (2026-12-09)
 2. **The combo lock holds the target; it never pulls them in or carries them** (move fields `lock`, `push`, `gap`;
    core/tuning.gd LOCK_*). A light string hit holds the target in front of you while you keep attacking on the floor
    (hanging if they're off it). Each locked hit shoves them back its `push`, and the next move's lunge closes it again;
    they're only eased *out* if closer than the running move's `gap`. Ray: "the light punches position the target in the
-   right spot for the next hit." (2026-12-09, reworked from the critic's rounds)
+   right spot for the next hit." (2026-12-09)
 3. **Contact at reach, never overlapping.** A hit lands at the striking limb's reach (the move's `gap`, centre to centre:
    about tip reach + 12-15 px for head and torso strikes; kicks measured against the body part they hit). From the hit to
    the end of recovery the bodies never pass through each other; in the air the attacker never rises or falls through the
@@ -47,7 +47,7 @@ attack critic's reviews (below): a finding that holds up across moves becomes a 
 8. **Chain windows come from the stun** (`Moves.chain_after`): a light hit's window after it ends is its hitstun (after one
    step of combo decay) minus the rest of its frames and the next hit's startup, minus 3 spare.
 
-Rules 3-8 come from the critic's reviews of the fists (2026-12-09; docs/reviews/).
+Rules 3-8: from the fist overhaul (2026-12-09).
 
 **Open for Ray:** how long a knockdown leaves you down. A downed fighter can't be hit and has no wake-up option, and the
 time down grows with damage (`rag_time`), so the attacker's advantage climbs from about +30 frames towards +100. Options:
@@ -55,12 +55,8 @@ a fixed knockdown time, or a few invulnerable frames on the get-up.
 
 ## The review loop (every attack)
 
-1. Capture: `tests/review.gd` (scripted input against a standing bot, hitboxes shown; frames + a per-frame JSON log), then
+Ray is the critic (2026-12-09).
+1. Capture: `tests/review.gd` (scripted input against a standing bot; frames + a per-frame JSON log), then
    `tests/review_sheet.py` (frame sheet, spacing trace, real-speed and quarter-speed GIFs). Commands in the scripts' headers.
-2. The **attack critic** (`.claude/agents/attack-critic.md`, Opus) grades it from the sheet, trace, move table and this file:
-   "what is wrong or lacking, or what would make it better?", until it honestly answers POLISHED. Up to about 4 rounds per
-   move; Ray (2026-12-09): only send a move when it's a finished product, and keep the rounds few.
-3. When the critic's points start to look excessive (mostly "nice" items, or a change Ray might not want), Ray gets the GIF
-   and the points and decides before they go in.
-4. Ray sees the result (sheet + clip), the move is committed to `test`, and findings that apply beyond this move become
-   rules above.
+2. Check it against these rules (sheet and trace), fix what breaks them, then show Ray the GIFs.
+3. Ray's notes go in; notes that apply beyond the one move become rules above.

@@ -45,6 +45,9 @@ for future attacks. When its points look excessive, Ray gets a GIF and decides. 
       your rise (`rise_cap`), the LEGS flinch arm flung up, the knockdown stops on flat and the get-up sits up (Poses.GETUP).
       Accepted rules 3-8 written into docs/combat-standard.md. Moveset GIFs shown to Ray.
 - Open for Ray: the air route above, and how long a knockdown leaves you down (combat-standard "Open for Ray").
+- [x] Ray: remove the critic (it didn't do well enough); Ray is the critic. Removed the agent (.claude/agents/attack-critic.md),
+      docs/reviews/ and the calibration previews; combat-standard's review loop now ends with Ray. The capture tools stay
+      (tests/review.gd, review_sheet.py) for the GIFs shown to Ray.
 - Next: Ray's feedback on the fist moveset.
 
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
