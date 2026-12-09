@@ -156,6 +156,21 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Ray: fast fall top speed bonus halved (FAST_FALL = MAX_FALL + 210 = 1290 px/s, was 1500). The 900 px/s kick is unchanged.
 - Air overhaul done; WAITING for Ray's feedback on the dodge and the combo tools. Next after that: overhaul step 3, dashes
   (the ground dash), then hit feel (jab and cross first).
+- Ray (dashes step): ground and air dashes are fine as they are; look only at the slide and the wall slide / climb. The slide
+  should be a good speed boost, and an air dash diagonally into the ground should go into an even faster slide. Contact with
+  walls and edges should look cleaner. And overhaul the stage system: pseudo-3D stages with 2D fighters on them, like
+  Brawlhalla. Plan okayed: Stage 1 shapes as data, 2 pseudo-3D look, 3 depth behind (parallax), 4 Practice gets two
+  drop-through platforms; Slide 1-3 (feel, dash-slide, look); Wall 1-3 (contact, kick-off and climb, ledges; tests and clip).
+- [x] Stage 1, shapes as data (stages/stage.gd): a map is `blocks` (solid boxes: top = floor, sides = walls, underside =
+      ceiling; where blocks touch doesn't count) and `platforms` (drop-through). `Stage.geo(m)` works out the tops, faces
+      (with the way each looks, so walls face either way) and ceilings once. Collision is general: move.gd (walls by
+      `sweep_x`, ceilings, landing on the first floor crossed), body.gd (the body kept off any wall face; `wall_n` = the way
+      the wall faces, so wall slide and wall jump work on both sides), ragdoll.gd (bounces off any face, lands on any
+      floor), sim.gd (the safety net pushes out the nearest way that isn't into another block), the contact shadow. Drop-through:
+      standing on a platform, a press of down drops you (`DROP_TIME`; holding down the fast fall joins after `DROP_FALL_WAIT`);
+      holding down in the air falls through them. Spawns are [x, y, facing]. A test-only "lab" map has every shape;
+      test_stage drives it (walls both ways, the ceiling, platforms up / onto / through, random fights never inside a block).
+      Practice is the same two blocks: random fights give identical positions to before.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

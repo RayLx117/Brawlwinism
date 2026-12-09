@@ -95,15 +95,16 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 	if f.flip > 0:
 		f.flip -= 1
 
-	# ---- the wall slide: airborne, falling, pressed to a wall and not pushing away
-	f.wall_slide = f.st == "free" and not f.ground and f.wall_touch and f.vy >= 0.0 and dir >= 0 and not f.fastfall and not f.knocked
+	# ---- the wall slide: airborne, falling, pressed to a wall and not pushing away from it
+	var wd: int = -f.wall_n   # the way the wall is from you
+	f.wall_slide = f.st == "free" and not f.ground and f.wall_touch and f.vy >= 0.0 and dir * wd >= 0 and not f.fastfall and not f.knocked
 	if f.wall_slide:
 		f.wall_t += dt
 		var vmax := minf(T.WALL_SLIDE_MAX, T.WALL_SLIDE_V0 + T.WALL_SLIDE_ACC * f.wall_t)
 		if f.vy > vmax:
 			f.vy = maxf(vmax, f.vy - T.WALL_SLIDE_BRAKE * dt)   # a fast fall onto the wall is caught over a moment
-		f.vx = 60.0
-		f.facing = 1
+		f.vx = 60.0 * wd
+		f.facing = wd
 		f.carry = false
 		f.flip = 0
 		f.jumps = T.AIR_JUMPS   # the wall gives back the double jump, and the air dash once it's off cooldown
@@ -112,22 +113,25 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 	if not f.ground and f.wall_touch:
 		f.wall_coyote = T.F(T.WALL_GRIP)
 
-	# ---- integrate and collide
+	# ---- integrate and collide: walls, ceilings, floors (platforms only from above, and not while dropping through)
 	var prev_x: float = f.x
 	var prev_y: float = f.y
 	f.x += f.vx * dt
 	f.y += f.vy * dt
-	var floor_y: float = map.floor[2]
-	if f.x > map.wall - 6.0:
-		f.x = map.wall - 6.0
-		f.vx = minf(f.vx, 0.0)
-	if f.y > floor_y + Stage.CLIFF_GRACE and prev_x <= map.floor[0] - 6.0 and f.x > map.floor[0] - 6.0:
-		f.x = map.floor[0] - 6.0   # below the floor line, the cliff face under the open edge is a wall too
-		f.vx = minf(f.vx, 0.0)
-	var over := Stage.over_floor(map, f.x)
-	if not f.ground and f.vy >= 0.0 and prev_y <= floor_y and f.y >= floor_y and over:
-		land(sim, f, floor_y)
-	if f.ground and not over:
+	var side: Array = Stage.sweep_x(map, prev_x, f.x, f.y)
+	if side[1] != 0:
+		f.x = side[0]
+		f.vx = minf(f.vx, 0.0) if side[1] < 0 else maxf(f.vx, 0.0)
+	if f.vy < 0.0:
+		var cy := Stage.ceiling(map, f.x, prev_y, f.y)
+		if not is_nan(cy):
+			f.y = cy + Stage.BODY_H
+			f.vy = 0.0
+	if not f.ground and f.vy >= 0.0:
+		var ly := Stage.landing(map, f.x, prev_y, f.y, f.drop <= 0)
+		if not is_nan(ly):
+			land(sim, f, ly)
+	if f.ground and is_nan(Stage.floor_at(map, f.x, f.y)):
 		f.ground = false
 	if f.ground:
 		f.jumps = T.AIR_JUMPS

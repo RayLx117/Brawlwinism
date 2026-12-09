@@ -72,6 +72,10 @@ const SLIDE_END_SPEED := 230.0  # ...eases down to this...
 const SLIDE_TIME := 0.42        # ...over this long, then you stand up (about 170 px)
 const SLIDE_MIN_ENTRY := 0.8    # share of the run speed needed to start a slide from a run
 
+# ---- drop-through platforms (press down standing on one)
+const DROP_TIME := 0.15         # platforms are ignored this long after dropping (you fall about 30 px clear of it)
+const DROP_FALL_WAIT := 0.1     # still holding down, the fast fall kicks in this long into the drop
+
 # ---- walls (Ray's numbers from the prototype)
 const WALL_SLIDE_V0 := 70.0     # slide speed at first...
 const WALL_SLIDE_ACC := 190.0   # ...growing this much per second on the wall...

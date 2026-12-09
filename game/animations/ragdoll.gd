@@ -54,7 +54,8 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	var g: Dictionary = f.rag
 	g.t += 1
 	g.left -= 1
-	if g.phase == "ground" and not Stage.over_floor(map, f.x):
+	var under_y := Stage.floor_below(map, f.x, f.y - 40.0)
+	if g.phase == "ground" and (is_nan(under_y) or under_y - f.y > 40.0):
 		g.phase = "air"   # slid off the edge
 	if g.left <= 0 and ((g.phase == "air" and not g.down) or g.phase == "ground"):
 		g.phase = "recover" if g.phase == "air" else "getup"
@@ -73,8 +74,9 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 			f.st = "free"
 			f.st_t = 0
 			f.knocked = true   # drifting till they steer
-			if Stage.over_floor(map, f.x) and f.y > map.floor[2] and f.y <= map.floor[2] + 8.0:
-				f.y = map.floor[2]   # (righted just under the floor line: back on top, so the landing catches it)
+			var under := Stage.floor_below(map, f.x, f.y - 8.0)
+			if not is_nan(under) and f.y > under:
+				f.y = under   # (righted just under a floor line: back on top, so the landing catches it)
 		return
 	if g.phase == "getup":   # roll upright and settle back into the stance
 		g.gt += 1
@@ -88,7 +90,8 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 			f.st = "free"
 			f.st_t = 0
 			f.rot = 0.0
-			f.y = map.floor[2]
+			var fy := Stage.floor_below(map, f.x, f.y - 8.0)
+			f.y = fy if not is_nan(fy) else f.y
 			f.ground = true
 		return
 	# flying: momentum is kept, only gravity acts
@@ -133,21 +136,33 @@ static func _ease_pose(f: Dictionary, target: Dictionary, k: float) -> void:
 		f.pose[q] += (target[q] - f.pose[q]) * k
 
 
-## after the rig is built: bounce off the wall and the floor, and keep the lowest point on the floor once it settles
+## after the rig is built: bounce off walls and floors, and keep the lowest point on the floor once it settles
 static func collide(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	var g: Dictionary = f.rag
 	if g.is_empty() or g.phase == "recover":
 		return
 	var box := Rig.bounds(f.R)
 	var moved := false
-	if g.phase != "getup" and box.end.x > map.wall:
-		f.x -= box.end.x - map.wall
-		moved = true
-		if f.vx > 0.0:
-			_impact(sim, f, Vector2(map.wall, box.get_center().y), Vector2(-1, 0), f.vx)
-			f.vx = -f.vx * 0.82
-	if Stage.over_floor(map, f.x):
-		var pen: float = box.end.y - map.floor[2]
+	if g.phase != "getup":
+		for fc in Stage.geo(map).faces:
+			var fx: float = fc[0]
+			var n: int = fc[3]
+			var mid := box.get_center().y
+			if mid <= fc[1] + Stage.CLIFF_GRACE or mid >= fc[2]:
+				continue
+			var pen: float = (box.end.x - fx) if n < 0 else (fx - box.position.x)
+			if pen <= 0.0 or (n < 0 and f.x >= fx) or (n > 0 and f.x <= fx):
+				continue
+			f.x += pen * n
+			box.position.x += pen * n
+			moved = true
+			if f.vx * n < 0.0:
+				_impact(sim, f, Vector2(fx, mid), Vector2(n, 0), absf(f.vx))
+				f.vx = -f.vx * 0.82
+	# the floor under it: the first one below the middle of the body (drop-through platforms catch a limp body too)
+	var fy := Stage.floor_below(map, f.x, box.get_center().y)
+	if not is_nan(fy):
+		var pen: float = box.end.y - fy
 		if g.phase == "getup":
 			f.y -= pen
 			moved = true
@@ -156,13 +171,13 @@ static func collide(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 			moved = true
 			if f.vy > 0.0:
 				if f.vy > (700.0 if g.down else 220.0):
-					_impact(sim, f, Vector2(f.x, map.floor[2]), Vector2(0, -1), f.vy)
+					_impact(sim, f, Vector2(f.x, fy), Vector2(0, -1), f.vy)
 					f.vy = -f.vy * 0.62
 					g.phase = "air"
 				else:
 					f.vy = 0.0
 					if g.phase != "ground":
-						sim.events.append({ "type": "thud", "f": f.id, "x": f.x, "y": map.floor[2] })
+						sim.events.append({ "type": "thud", "f": f.id, "x": f.x, "y": fy })
 					g.phase = "ground"
 	if moved:
 		f.R = Rig.build(f.x, f.y, f.facing, f.pose, f.rot)

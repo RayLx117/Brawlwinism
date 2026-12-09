@@ -44,7 +44,7 @@ func _draw() -> void:
 	draw_texture_rect(_paper, a, false)
 	# graph paper: a fine blue-grey grid, bolder every fifth line, lined up with the wall and the floor. Drawn from a smooth tiled
 	# texture (2 texels per px, mipmapped), so the lines keep the same weight at any zoom and never flicker as the camera moves.
-	var o := Vector2(map.wall, map.floor[2])
+	var o := Vector2(map.blocks[-1][0], map.blocks[0][1])
 	var from := o - ((o - a.position) / GRID).ceil() * GRID
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.5, 0.5))
 	draw_texture_rect(_grid, Rect2(from * 2.0, (a.end - from) * 2.0), true)

@@ -1,13 +1,13 @@
 extends RefCounted
-## The map a match is played on: its walkable floors, walls, camera edge and knock-out lines (game px, y down; the screen shows
-## 1280 × 720 of it at zoom 1). Only "Practice" for now. A new map is another entry in MAPS with the same fields.
-##   floor     = [x0, x1, y]: the walk line, open at an end unless a wall closes it
-##   wall      = x of a wall on the right that runs from the floor up off the screen (the stage's back wall), or INF for none
-##   solid     = the blocks of ground nothing can be inside: [x0, x1, y0, y1, open_left, open_right]
+## The map a match is played on (game px, y down; the screen shows 1280 × 720 of it at zoom 1). A map is built from shapes, like a
+## Brawlhalla stage: 2D fighters on pseudo-3D ground. A new map is another entry in MAPS with the same fields.
+##   blocks    = solid ground: [x0, y0, x1, y1] boxes. A block's top is a floor, its sides are walls (wall slide, wall jump), its
+##               underside is a ceiling. Blocks may touch: the faces where they meet are inside and don't count
+##   platforms = drop-through platforms: [x0, x1, y]. Landed on from above only; jump up through them, press down to drop
 ##   camera    = [x0, y0, x1, y1]: the hidden camera edge. The camera never shows anything past it
 ##   offscreen = [left, top, right, bottom]: room past the camera edge before the knock-out lines, where a fighter is off the
 ##               screen and can still recover (like Brawlhalla). Leaving past a knock-out line KOs you
-##   spawns    = where each fighter starts: [x, facing]; homes = where they drop back in from after a KO
+##   spawns    = where each fighter starts: [x, y, facing] (standing on a floor); homes = where they drop back in from after a KO
 ##
 ## THE RULE FOR EVERY STAGE (Ray, 2026-12-09): build it with a hidden camera edge, draw its art over that whole box (plus
 ## stage_view.EDGE past it), and keep the knock-out lines beyond it. The box must be at least the view at the closest zoom
@@ -16,36 +16,167 @@ extends RefCounted
 const MAPS := {
 	"practice": {
 		"name": "Practice",
-		"floor": [150.0, 1180.0, 540.0],
-		"wall": 1180.0,
-		"solid": [[150.0, 1780.0, 540.0, 2720.0, true, false]],
+		"blocks": [
+			[150.0, 540.0, 1780.0, 2720.0],    # the ground: open at its left end, a cliff face down from there
+			[1180.0, -1400.0, 1780.0, 540.0],  # the back wall, from the floor up off the screen
+		],
+		"platforms": [],
 		"camera": [-160.0, -90.0, 1280.0, 720.0],   # 16:9, so fully zoomed out the camera shows exactly this box (zoom 0.89)
 		"offscreen": [240.0, 240.0, 240.0, 240.0],
-		"spawns": [[640.0, 1], [860.0, -1]],
+		"spawns": [[640.0, 540.0, 1], [860.0, 540.0, -1]],
 		"homes": [[640.0, 160.0], [860.0, 120.0]],
+	},
+	# a test map (tests only, never played): every kind of shape, walls facing both ways, a floating block with a ceiling
+	"lab": {
+		"name": "Lab",
+		"blocks": [
+			[100.0, 540.0, 1100.0, 2000.0],    # the ground, open at both ends
+			[1000.0, 100.0, 1100.0, 540.0],    # a pillar on the right end of the ground (wall facing left)
+			[460.0, 250.0, 640.0, 300.0],      # a floating block: top, two sides, a ceiling
+		],
+		"platforms": [[200.0, 380.0, 400.0], [700.0, 900.0, 400.0]],
+		"camera": [-160.0, -90.0, 1280.0, 720.0],
+		"offscreen": [240.0, 240.0, 240.0, 240.0],
+		"spawns": [[300.0, 540.0, 1], [800.0, 540.0, -1]],
+		"homes": [[300.0, 160.0], [800.0, 120.0]],
 	},
 }
 
-const CLIFF_GRACE := 4.0   # px under the floor line before a body counts as beside the cliff face (feet on the floor never do)
+const CLIFF_GRACE := 4.0   # px under a floor before a body counts as beside the face below it (feet on the floor never do)
+const BODY_H := 92.0       # a standing fighter's height above the feet, for ceilings and walls beside the body
 
 
 static func get_map(id: String) -> Dictionary:
 	return MAPS[id]
 
 
-## the x of whatever wall face a point at height y would run into going right (the back wall), or left (the cliff face under
-## the open edge: only below the floor line)
-static func wall_right(m: Dictionary) -> float:
-	return m.wall
+# ---------------------------------------------------------------- the shapes, worked out once per map
+# (a cache of derived geometry: the same for everyone, never part of the game state)
+static var _geo := {}
 
 
-static func cliff_left(m: Dictionary) -> float:
-	return m.floor[0]
+## tops: [x0, x1, y, soft] floors you can stand on (block tops not covered by another block, then the platforms).
+## faces: [x, y0, y1, n] walls; n is the way the face looks (-1: the block is to its right, so it stops you going right).
+## ceilings: [x0, x1, y] undersides of blocks.
+static func geo(m: Dictionary) -> Dictionary:
+	var key: String = m.name
+	if _geo.has(key):
+		return _geo[key]
+	var blocks: Array = m.blocks
+	var tops := []
+	var faces := []
+	var ceilings := []
+	for i in blocks.size():
+		var b: Array = blocks[i]
+		for seg in _open_runs(blocks, i, b[0], b[2], func(o, x0, x1): return o[1] < b[1] and o[3] >= b[1] and o[0] < x1 and o[2] > x0, true):
+			tops.append([seg[0], seg[1], b[1], false])
+		for seg in _open_runs(blocks, i, b[0], b[2], func(o, x0, x1): return o[1] <= b[3] and o[3] > b[3] and o[0] < x1 and o[2] > x0, true):
+			ceilings.append([seg[0], seg[1], b[3]])
+		for seg in _open_runs(blocks, i, b[1], b[3], func(o, y0, y1): return o[0] < b[0] and o[2] >= b[0] and o[1] < y1 and o[3] > y0, false):
+			faces.append([b[0], seg[0], seg[1], -1])
+		for seg in _open_runs(blocks, i, b[1], b[3], func(o, y0, y1): return o[0] <= b[2] and o[2] > b[2] and o[1] < y1 and o[3] > y0, false):
+			faces.append([b[2], seg[0], seg[1], 1])
+	for p in m.platforms:
+		tops.append([p[0], p[1], p[2], true])
+	_geo[key] = { "tops": tops, "faces": faces, "ceilings": ceilings }
+	return _geo[key]
 
 
-static func over_floor(m: Dictionary, x: float) -> bool:
-	return x >= m.floor[0] and x <= m.floor[1]
+## the parts of the span a..b on one side of block i that no other block covers (covers(o, a, b) says whether block o covers
+## that side between a and b); horizontal = the span runs along x (a top or underside), else along y (a side)
+static func _open_runs(blocks: Array, i: int, a: float, b: float, covers: Callable, horizontal: bool) -> Array:
+	var runs := [[a, b]]
+	for j in blocks.size():
+		if j == i:
+			continue
+		var o: Array = blocks[j]
+		var next := []
+		for r in runs:
+			if not covers.call(o, r[0], r[1]):
+				next.append(r)
+				continue
+			var c0: float = o[0] if horizontal else o[1]
+			var c1: float = o[2] if horizontal else o[3]
+			if c0 > r[0]:
+				next.append([r[0], c0])
+			if c1 < r[1]:
+				next.append([c1, r[1]])
+		runs = next
+	return runs
 
+
+# ---------------------------------------------------------------- questions the sim asks
+
+## the floor a fighter at (x, y) stands on (within tol px): its y, or NAN if there is none (soft = whether platforms count)
+static func floor_at(m: Dictionary, x: float, y: float, tol := 0.5, soft := true) -> float:
+	for t in geo(m).tops:
+		if (soft or not t[3]) and x >= t[0] and x <= t[1] and absf(y - t[2]) <= tol:
+			return t[2]
+	return NAN
+
+
+## the first floor below y at x (y itself counts), or NAN: where a falling body would come down
+static func floor_below(m: Dictionary, x: float, y: float, soft := true) -> float:
+	var best := INF
+	for t in geo(m).tops:
+		if (soft or not t[3]) and x >= t[0] and x <= t[1] and t[2] >= y and t[2] < best:
+			best = t[2]
+	return NAN if best == INF else best
+
+
+## falling from y0 to y1 at x: the first floor crossed (its y), or NAN. Platforms only if soft
+static func landing(m: Dictionary, x: float, y0: float, y1: float, soft := true) -> float:
+	var best := INF
+	for t in geo(m).tops:
+		if (soft or not t[3]) and x >= t[0] and x <= t[1] and y0 <= t[2] and y1 >= t[2] and t[2] < best:
+			best = t[2]
+	return NAN if best == INF else best
+
+
+## whether y is a platform's height at x (a floor you could drop through)
+static func is_platform(m: Dictionary, x: float, y: float) -> bool:
+	for t in geo(m).tops:
+		if t[3] and x >= t[0] and x <= t[1] and absf(y - t[2]) <= 0.5:
+			return true
+	return false
+
+
+## a body whose feet move from x0 to x1 at height y (feet), BODY_H tall: stopped by the first wall face in the way. Returns
+## [x, n] (n = the face's way, 0 if nothing was hit). half = how far the feet keep from the face
+static func sweep_x(m: Dictionary, x0: float, x1: float, y: float, half := 6.0) -> Array:
+	var x := x1
+	var hit := 0
+	for fc in geo(m).faces:
+		if not (y > fc[1] + CLIFF_GRACE and y - BODY_H < fc[2]):
+			continue
+		var fx: float = fc[0]
+		if fc[3] < 0 and x0 < fx and x > fx - half:
+			x = fx - half
+			hit = -1
+		elif fc[3] > 0 and x0 > fx and x < fx + half:
+			x = fx + half
+			hit = 1
+	return [x, hit]
+
+
+## rising from feet y0 to y1 at x: the first ceiling the head meets (its y), or NAN
+static func ceiling(m: Dictionary, x: float, y0: float, y1: float) -> float:
+	var best := -INF
+	for c in geo(m).ceilings:
+		if x >= c[0] and x <= c[1] and y0 - BODY_H >= c[2] and y1 - BODY_H < c[2] and c[2] > best:
+			best = c[2]
+	return NAN if best == -INF else best
+
+
+## whether a point is inside solid ground
+static func solid_at(m: Dictionary, p: Vector2) -> bool:
+	for b in m.blocks:
+		if p.x > b[0] and p.x < b[2] and p.y > b[1] and p.y < b[3]:
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- the camera edge and the knock-out lines
 
 ## the hidden camera edge as a rectangle
 static func camera_box(m: Dictionary) -> Rect2:

@@ -298,8 +298,8 @@ func _bones(f: Dictionary) -> Dictionary:
 ## a soft shadow on the floor under a fighter, shrinking and fading as they rise
 func _contact_shadow(f: Dictionary) -> void:
 	var map := Stage.get_map(sim.map_id)
-	var fy: float = map.floor[2]
-	if f.x < map.floor[0] - 10.0 or f.x > map.floor[1] + 10.0 or f.y > fy + 1.0:
+	var fy := Stage.floor_below(map, f.x, f.y - 1.0)
+	if is_nan(fy) or fy - f.y > 420.0:
 		return
 	var sc := maxf(0.35, 1.0 - (fy - f.y) / 420.0)
 	draw_set_transform(Vector2(f.x, fy + 3.0), 0.0, Vector2(30.0 * sc, 4.5 * sc))

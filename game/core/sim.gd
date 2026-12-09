@@ -38,12 +38,13 @@ static func keep_out_of_solids(s: Dictionary, f: Dictionary) -> void:
 	var rag: bool = f.st == "ragdoll"
 	var p: Vector2 = f.R.centre if rag else Vector2(f.x, f.y)
 	var margin := 16.0 if rag else 2.0
-	for b in map.solid:
-		if p.x <= b[0] or p.x >= b[1] or p.y <= b[2] + margin or p.y >= b[3]:
+	for b in map.blocks:
+		if p.x <= b[0] or p.x >= b[2] or p.y <= b[1] + margin or p.y >= b[3]:
 			continue
-		var up: float = p.y - b[2]
-		var left: float = p.x - b[0] if b[4] else INF
-		var right: float = b[1] - p.x if b[5] else INF
+		# the nearest way out that isn't into another block: up onto its top, or out of a side
+		var up: float = p.y - b[1] if not Stage.solid_at(map, Vector2(p.x, b[1] - 1.0)) else INF
+		var left: float = p.x - b[0] if not Stage.solid_at(map, Vector2(b[0] - 1.0, p.y)) else INF
+		var right: float = b[2] - p.x if not Stage.solid_at(map, Vector2(b[2] + 1.0, p.y)) else INF
 		if left < up and left <= right:
 			f.x -= minf(left + 2.0, 10.0)
 			f.vx = minf(f.vx, 0.0)
@@ -54,7 +55,7 @@ static func keep_out_of_solids(s: Dictionary, f: Dictionary) -> void:
 			f.y -= up - margin
 			f.vy = minf(f.vy, 0.0)
 		else:
-			f.y = b[2]
+			f.y = b[1]
 			f.vy = minf(f.vy, 0.0)
 			f.ground = true
 		f.R = Fighter.build_rig(f)

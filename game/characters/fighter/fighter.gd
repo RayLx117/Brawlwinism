@@ -34,7 +34,7 @@ const RESPAWN := [0, 72]      # frames a KO keeps each fighter out (the player d
 static func create(id: int, map: Dictionary) -> Dictionary:
 	var sp: Array = map.spawns[id]
 	var f := {
-		"id": id, "x": float(sp[0]), "y": float(map.floor[2]), "vx": 0.0, "vy": 0.0, "facing": int(sp[1]), "ground": true,
+		"id": id, "x": float(sp[0]), "y": float(sp[1]), "vx": 0.0, "vy": 0.0, "facing": int(sp[2]), "ground": true,
 		"home": [float(map.homes[id][0]), float(map.homes[id][1])], "respawn": RESPAWN[mini(id, RESPAWN.size() - 1)],
 		"st": "free", "st_t": 0, "time": 54 * id,
 		# attacks
@@ -45,12 +45,12 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"dash_v": Vector2.ZERO, "dash_t": 0, "dash_cd": 0, "airdash_cd": 0, "airdash_ready": 0, "since_dash": 999, "carry": false,
 		"slide_t": 0, "slide_k": 0.0, "slide_hold": false, "slide_y": 0.0, "crouch_k": 0.0, "fastfall": false, "flip": 0,
 		"land_t": 0, "squash": 0, "arc": 0.0, "drift": 0.0, "leap": 99, "land_k": 0.0, "float_t": 0, "float_n": 1, "confirm": 0, "steer": 0, "parry_cd_was": 0,
-		"wall_touch": false, "wall_slide": false, "wall_t": 0.0, "wall_coyote": 0, "wall_x": 0.0, "wall_y": 0.0,
+		"wall_touch": false, "wall_slide": false, "wall_t": 0.0, "wall_coyote": 0, "wall_x": 0.0, "wall_y": 0.0, "wall_n": -1, "drop": 0,
 		# defence and damage
 		"parry_t": 0, "parry_ok": false, "parry_cd": 0, "parry_ready": 0,
 		"stun": 0, "hurt": 0, "hurt_kind": 0, "knocked": false, "damage": 0.0, "combo": 0, "rag": {}, "dead": 0,
 		# body
-		"pose": Poses.idle(54 * id * T.DT), "run": 0.0, "gait_s": 0.0, "turn_t": 0, "face_prev": int(sp[1]), "src": "", "off": Poses.make({}), "rot": 0.0, "stretch": 1.0, "push_arm": "fa",
+		"pose": Poses.idle(54 * id * T.DT), "run": 0.0, "gait_s": 0.0, "turn_t": 0, "face_prev": int(sp[2]), "src": "", "off": Poses.make({}), "rot": 0.0, "stretch": 1.0, "push_arm": "fa",
 		"R": {}, "R_prev": {}, "hit": [], "box": Rect2(),
 	}
 	f.R = Body.build_rig(f)
@@ -195,7 +195,16 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 	if not f.ground and In.pressed(inp, In.DOWN) and not locked and Attack.cancel_ok(f):
 		State.set_state(f, "free")
 		f.vy = maxf(f.vy, 0.0)
-	if f.st == "free" and not f.ground and down and not f.fastfall and f.vy > T.FAST_FALL_FROM:
+	# ---- drop-through platforms: standing on one, a press of down drops you through it; holding down in the air you fall
+	# through them (the fast fall waits a moment, so a drop starts as a plain fall)
+	if f.st == "free" and f.ground and not locked and In.pressed(inp, In.DOWN) and Stage.is_platform(map, f.x, f.y):
+		f.ground = false
+		f.coyote = 0
+		f.drop = State.F_DROP
+		State.event(sim, "drop", f)
+	elif not f.ground and down:
+		f.drop = maxi(f.drop, 1)
+	if f.st == "free" and not f.ground and down and not f.fastfall and f.vy > T.FAST_FALL_FROM and f.drop <= State.F_DROP - T.F(T.DROP_FALL_WAIT):
 		f.fastfall = true
 		if f.float_t <= 0:   # (straight out of a dodge or a hit float it builds up from the speed you have: no snap)
 			f.vy = maxf(f.vy, T.FAST_FALL_KICK)
@@ -222,6 +231,7 @@ static func _timers(sim: Dictionary, f: Dictionary) -> void:
 	f.squash = maxi(0, f.squash - 1)
 	f.coyote = T.F(T.COYOTE) if f.ground else maxi(0, f.coyote - 1)
 	f.wall_coyote = maxi(0, f.wall_coyote - 1)
+	f.drop = maxi(0, f.drop - 1)
 	f.parry_ready = maxi(0, f.parry_ready - 1)
 	f.airdash_ready = maxi(0, f.airdash_ready - 1)
 	if f.parry_cd > 0 and f.st != "parry":

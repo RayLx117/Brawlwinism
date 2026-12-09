@@ -91,7 +91,7 @@ weapons/
 hitboxes/
   combat.gd                  all hits collected, then applied together: knockback, parry, kills
 stages/
-  stage.gd                   maps: floor, wall, open edge, hidden camera edge, knock-out lines, spawns (the stage rule)
+  stage.gd                   maps as blocks + drop-through platforms; camera edge, knock-out lines, spawns (the stage rule)
   stage_view.gd              the paper and graph grid; holds the vignette and the ground
   ground_view.gd             the board-formed concrete floor and wall
   vignette_view.gd           the soft corner darkening (fixed on the screen)

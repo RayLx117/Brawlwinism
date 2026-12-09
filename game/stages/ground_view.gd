@@ -82,12 +82,12 @@ func _bounds(poly: PackedVector2Array) -> Rect2:
 
 
 func _ground(map: Dictionary, r: RandomNumberGenerator) -> void:
-	var y: float = map.floor[2]
+	var y: float = map.blocks[0][1]
 	var TOPY := area.position.y - 30.0    # the drawn area's edges (the faces run a little past them)
 	var RX := area.end.x + 30.0
 	var BOT := area.end.y + 30.0
-	var LX: float = map.floor[0]
-	var WB: float = map.wall
+	var LX: float = map.blocks[0][0]
+	var WB: float = map.blocks[1][0]
 	var BY := y - D
 	var FY := y + D
 	var WF := WB + WD

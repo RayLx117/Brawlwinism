@@ -37,6 +37,7 @@ static func _static_init() -> void:
 	var keep := T.AIR_DASH_UP_KEEP
 	AIR_DASH_UP_COMP = (side - keep * (side - fade)) / fade
 static var F_SLIDE := T.F(T.SLIDE_TIME)
+static var F_DROP := T.F(T.DROP_TIME)
 static var SLIDE_DECEL := (T.SLIDE_SPEED - T.SLIDE_END_SPEED) / T.SLIDE_TIME
 
 
