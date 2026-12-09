@@ -9,6 +9,7 @@ const Move = preload("res://characters/fighter/move.gd")
 const State = preload("res://characters/fighter/state.gd")
 const Sword = preload("res://weapons/sword/sword.gd")
 const Plunge = preload("res://weapons/sword/plunge.gd")
+const NoScope = preload("res://cards/no_scope_shot.gd")
 
 const WRAP := ["fa1", "ba1", "fl1", "bl1"]   # joints that can swing all the way round
 const LEGS := ["fl1", "fl2", "bl1", "bl2", "ff", "bf", "ly"]
@@ -220,6 +221,13 @@ static func animate(f: Dictionary) -> void:
 			target.hd = 0.2
 		"parried":
 			target = Poses.parried(target, f.st_t * T.DT)
+		"snipe":   # No Scope: the rifle whipped over the back and shouldered on the target (the sword put away meanwhile)
+			if not (f.snipe as Dictionary).is_empty():
+				target = NoScope.pose(f, target, func(q: Dictionary) -> Dictionary:
+					var g := f.duplicate()
+					g.pose = q
+					return preload("res://characters/fighter/body.gd").build_rig(g))
+				rate = 45.0
 		"hitstun":
 			if f.hurt > 0:
 				var hk: Dictionary = [Poses.RECOIL, Poses.LAUNCH, Poses.GUT][f.hurt_kind]
@@ -249,7 +257,7 @@ static func animate(f: Dictionary) -> void:
 				Sword.turn_wrist(f, NAN, 30.0)
 			return
 	var held := []   # holding a weapon: its stance for this target, and where the wrist turns it
-	if f.wpn != "":
+	if f.wpn != "" and f.st != "snipe":
 		held = Sword.hold(f, target)
 		target = held[0]
 	# inertial blend: on a change of source, the gap between the pose and the new target is kept as an offset that dies away

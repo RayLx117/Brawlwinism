@@ -42,6 +42,7 @@ var items := [
 	["Bot’s Cards", "botcards", "act"],
 	["Bot parries", "botparry", "toggle"],
 	["Hitboxes", "boxes", "toggle"],
+	["No card cooldowns", "nocd", "toggle"],
 	["Damage numbers", "dmgnums", "toggle"],
 	["Controls", "controls", "act"],
 	["Main Menu", "home", "act"],

@@ -44,6 +44,20 @@ Ray's design, the cards and their designs), polish all of it, then new weapon ca
       blade (fx_view.gd HAIR / SHED); sword moves no longer use the fist swoosh. The **sword parry** stance (blade upright
       in front, the off forearm bracing it, a quick shake as it comes up). Fixed: chaining the overhead straight out of the
       rising slash looped the blade all the way round (a small turn into the first key now always takes the short way).
+- [x] HUD portraits (ui/portrait_view.gd): ink bust per fighter in a dry-brush ring, damage % with red goo rising, KO skull.
+- [x] Pause menu (ui/pause_view.gd, Esc / Start): the prototype's paper sheet, practice switches (bot parries, hitboxes, no
+      card cooldowns, damage numbers), Controls pop-up, Main Menu; practice labels and damage numbers (ui/practice_view.gd).
+- [x] Home screen (ui/home/): the painted lake scene with live water, mist, reeds and birds; the brush title painted on.
+- [x] Cards (cards/*.gd data files, ui/cards_view.gd, ui/forge_view.gd, ui/card_ink.gd): Select Cards / Bot's Cards screen
+      (Q / E or LB / RB switch tabs) and the forge, ported from the prototype. Weapon copies roll modifiers (cards/mods.gd).
+- [x] Modifiers in the sim (cards/effects.gd, drawn by cards/effects_view.gd): stats (run speed, wind-up, recovery, reach)
+      and hooks (on hit, guard break, on parry, anchor, on swing; echoes, ghosts, bleed, pools, waves). tests/test_effects.gd.
+- [x] **No Scope** passive (cards/no_scope_shot.gd sim, cards/no_scope_view.gd art): while an enemy is ragdolled a crosshair
+      marks them; X (Snipe) whips the rifle over the back onto the shoulder as the fighter kneels and aims, fires for 20%
+      and relaunches them (a parry blocks it); 10 s cooldown (off with "No card cooldowns"); a hit cancels the shot.
+      tests/test_no_scope.gd.
+
+Next (waiting for Ray): card cooldown badges on the HUD, Divine General gameplay, new weapon cards.
 
 ## 2026-12-09: third session (the overhaul begins)
 

@@ -54,6 +54,8 @@ static func start_cd(f: Dictionary, id: String, frames: int) -> void:
 
 
 static func tick_cds(f: Dictionary) -> void:
+	if f.st != "snipe" and not (f.snipe as Dictionary).is_empty():   # knocked out of the shot (a hit, a knock-out)
+		f.snipe = {}
 	for id in f.card_cd.keys():
 		f.card_cd[id][0] -= 1
 		if f.card_cd[id][0] <= 0 or f.no_card_cd:

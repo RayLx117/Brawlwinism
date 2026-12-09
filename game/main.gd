@@ -23,6 +23,7 @@ const HomeView = preload("res://ui/home/home_view.gd")
 const Stage = preload("res://stages/stage.gd")
 const FxView = preload("res://fx/fx_view.gd")
 const EffectsView = preload("res://cards/effects_view.gd")
+const NoScopeView = preload("res://cards/no_scope_view.gd")
 const AudioView = preload("res://audio/audio_view.gd")
 
 const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch the game slows rather than jumping)
@@ -36,6 +37,8 @@ var stage_view: Node2D
 var fighter_view: Node2D
 var fx_view: Node2D
 var effects_view: Node2D
+var no_scope_view: Node2D
+var no_card_cd := false   # practice switch: your card cooldowns off
 var audio_view: Node2D
 var practice_view: Node2D
 var pause_view: Node2D
@@ -81,6 +84,9 @@ func _ready() -> void:
 	effects_view = EffectsView.new()
 	effects_view.sim = sim
 	world.add_child(effects_view)
+	no_scope_view = NoScopeView.new()
+	no_scope_view.sim = sim
+	world.add_child(no_scope_view)
 	practice_view = PracticeView.new()
 	practice_view.sim = sim
 	world.add_child(practice_view)
@@ -192,6 +198,7 @@ func _frame() -> void:
 	fighter_view.on_events(sim.events)
 	fx_view.on_frame(sim.events)
 	effects_view.on_frame(sim.events)
+	no_scope_view.on_frame(sim.events)
 	practice_view.on_frame(sim.events)
 	audio_view.on_frame(sim)
 
@@ -236,6 +243,7 @@ func apply_loadout(i: int) -> void:
 			ids.append(l[k])
 	ids.append_array(l.passives)
 	f.cards = ids
+	f.no_card_cd = no_card_cd and i == 0
 
 
 ## a fresh round on the same map, each fighter with its loadout
@@ -284,6 +292,8 @@ func toggle(id: String) -> bool:
 			return fighter_view.show_boxes
 		"dmgnums":
 			return practice_view.show_dmg
+		"nocd":
+			return no_card_cd
 	return false
 
 
@@ -296,3 +306,6 @@ func set_toggle(id: String, on: bool) -> void:
 			fighter_view.show_boxes = on
 		"dmgnums":
 			practice_view.show_dmg = on
+		"nocd":
+			no_card_cd = on
+			apply_loadout(0)

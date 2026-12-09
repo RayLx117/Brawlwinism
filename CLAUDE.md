@@ -103,13 +103,20 @@ stages/
   camera_view.gd             the smooth dynamic camera (max zoom 1.2, never past the camera edge)
 fx/
   fx_view.gd                 hit effects from sim events: swing swoosh, ink impact star and spikes, drops, telegraph, parry
-cards/                       one small data file per card (empty so far)
+cards/                       one small data file per card (sword, no_scope, divine_general) + art/
+  cards.gd / mods.gd         the card list; weapon copies, modifier rolls and their stats
+  effects.gd                 modifier effects in the sim (stats and hooks); effects_view.gd draws them
+  no_scope_shot.gd           the No Scope passive: snipe state, rifle pose, the shot; no_scope_view.gd draws it
 netcode/
   input.gd                   input packets (all the sim ever reads)
 ui/
   controls.gd                keyboard, mouse and controller into input packets
-  hud_view.gd                everything fixed on the screen (the stage name; portraits later)
+  hud_view.gd                everything fixed on the screen (the stage name, portraits)
+  portrait_view.gd           a fighter's HUD portrait and damage %
   offscreen_view.gd          the off-screen bubbles (a small live copy of a fighter out of view)
+  pause_view.gd              the pause menu; practice_view.gd the practice labels and damage numbers
+  cards_view.gd / forge_view.gd   Select Cards screen and the forge; card_ink.gd draws cards
+  menu_ink.gd / type.gd      shared menu drawing and text; home/ the home screen
 art/
   ink.gd / textures.gd       ink colours, brush paths, polygon fill; stain and dry-brush textures
 audio/

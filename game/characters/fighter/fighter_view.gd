@@ -15,6 +15,7 @@ const Sword = preload("res://weapons/sword/sword.gd")
 const Effects = preload("res://cards/effects.gd")
 const Plunge = preload("res://weapons/sword/plunge.gd")
 const SWORD_TEX := preload("res://weapons/sword/sword.png")
+const NoScopeView = preload("res://cards/no_scope_view.gd")
 
 const S := Rig.S
 const STROKE := 3.0          # the outline's width (rig units)
@@ -349,8 +350,10 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 	order.append(["head", "head", false])
 	if cross_front:
 		order.append_array([["ba_up", "upper_arm", false], ["ba_lo", "forearm", false], ["ba_hd", "hand", false]])
+	if f.st == "snipe":
+		order.append(["rifle", "", false])   # No Scope's rifle, between the arms
 	order.append_array([["fa_up", "upper_arm", false], ["fa_lo", "forearm", false]])
-	if f.wpn != "":
+	if f.wpn != "" and f.st != "snipe":   # (the sword is put away while the rifle is out)
 		order.append(["sword", "", false])   # held in the lead fist: drawn under it, so the fingers wrap the grip
 	order.append(["fa_hd", "hand", false])
 	if not ghost:
@@ -358,6 +361,9 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 	for o in order:
 		if o[0] == "sword":
 			_draw_sword(ci, f, xf * B.fa_hd)
+			continue
+		if o[0] == "rifle":
+			NoScopeView.draw_rifle(ci, f, B, xf)
 			continue
 		var tex: Texture2D = st[1] if o[1] == "head" else st[0]
 		_draw_part(ci, Rig.PARTS[o[1]], o[1], xf * B[o[0]], o[2], tex, ink, wash, k)

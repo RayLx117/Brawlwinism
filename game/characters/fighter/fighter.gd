@@ -29,6 +29,7 @@ const Anim = preload("res://animations/fighter_anim.gd")
 const KO = preload("res://characters/fighter/ko.gd")
 const Plunge = preload("res://weapons/sword/plunge.gd")
 const Effects = preload("res://cards/effects.gd")
+const NoScope = preload("res://cards/no_scope_shot.gd")
 
 const RESPAWN := [0, 72]      # frames a KO keeps each fighter out (the player drops straight back in, the bot after 1.2 s)
 
@@ -45,7 +46,7 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		# a weapon (weapons/): its id ("" = fists), per-hit damage; the sword's wrist turn and edge (sw, tw; and last frame's),
 		# who's pinned on the plunge stab's blade (pin) or whose blade you're pinned on (pin_by), the pull-out's timer
 		"wpn": "", "wpn_spec": {}, "wst": {}, "cards": [], "wpn_dmg": 10.0, "last_hit": -9999, "parry_at": -9999, "whits": 0, "bleed": 0,
-		"gb_at": 0, "anchor_used": false, "qacc": 0.0, "sw": 0.0, "tw": 1.0, "sw_prev": 0.0, "tw_prev": 1.0, "pin": -1, "pin_by": -1, "pin_at": Vector2.ZERO,
+		"gb_at": 0, "anchor_used": false, "qacc": 0.0, "snipe": {}, "card_cd": {}, "no_card_cd": false, "sw": 0.0, "tw": 1.0, "sw_prev": 0.0, "tw_prev": 1.0, "pin": -1, "pin_by": -1, "pin_at": Vector2.ZERO,
 		"stuck_t": 0, "stuck_x": 0.0, "stuck_y": 0.0, "stuck_on": false,
 		# movement
 		"walk_t": 0, "boost_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,
@@ -78,6 +79,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			return
 		KO.respawn(sim, f)
 	_timers(sim, f)
+	NoScope.tick_cds(f)   # card cooldowns
 	if f.st == "ragdoll":
 		Ragdoll.step(sim, f, map)
 		_finish(sim, f, map)
@@ -98,7 +100,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			f.parry_cd = f.parry_cd_was
 			State.event(sim, "parry_cancel", f)
 			Dash.try_dash(sim, f, Dash.snap8(a) if not f.ground else a, true)
-	var locked: bool = f.st in ["hitstun", "parried", "parry", "parrylock", "land", "stuck"]
+	var locked: bool = f.st in ["hitstun", "parried", "parry", "parrylock", "land", "stuck", "snipe"]
 	var dir := 0 if locked else In.dir_x(inp)
 	var down := not locked and In.held(inp, In.DOWN)
 	var up := not locked and In.held(inp, In.UP)
@@ -114,6 +116,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 		f.jbuf = 0
 		f.abuf = 0
 		f.dbuf = 0
+	NoScope.try_fire(sim, f, inp)   # No Scope: X with the mark up whips out the rifle instead of attacking
 
 	# ---- Shift: a dash with a direction, a parry without one. Both cancel a normal attack. Just after landing a hit, Shift
 	# and a direction is the chase dash instead (any of 8 ways, even from the ground)
@@ -192,6 +195,8 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			Attack.tick(sim, f, dir, down, In.held(inp, In.ATTACK))
 		"stuck":   # the sword planted in the floor: the pull-out
 			Plunge.stuck(sim, f)
+		"snipe":
+			NoScope.step(sim, f)
 
 	# ---- free: slides, crouching, attacks out of movement
 	if f.st == "free" and f.ground:

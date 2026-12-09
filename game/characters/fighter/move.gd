@@ -42,6 +42,11 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 			f.vx = toward(f.vx, 0.0, T.KNOCK_FRICTION * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt) + f.steer * T.KNOCK_STEER * dt
 		"land":
 			f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)
+		"snipe":   # No Scope: down on one knee on the ground; drifting on through the air
+			if f.ground:
+				f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)
+			else:
+				air_control(f, 0, false)
 		"stuck":
 			pass   # (set by the pull-out: weapons/sword/plunge.gd)
 		"attack":
