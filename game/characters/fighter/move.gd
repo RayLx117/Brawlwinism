@@ -68,6 +68,8 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 					f.vx = f.facing * maxf(f.vx * f.facing, float(mv.lunge[2]))   # stepping into it
 				elif mv.has("lunge") and f.mt >= mv.lunge[0] and f.mt < mv.lunge[0] + mv.lunge[1] and f.mhit.is_empty():
 					f.vx = 0.0   # the step stops dead at the move's gap (no sliding on inside it)
+				elif mv.has("lunge") and f.mt == mv.lunge[0] + mv.lunge[1] and not mv.get("skid", false):
+					f.vx = 0.0   # ...and when its window ends: planted, no slide on into the target
 				else:
 					f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)   # ground attacks plant you
 			else:

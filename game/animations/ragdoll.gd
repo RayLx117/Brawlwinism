@@ -100,10 +100,11 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	f.y += f.vy * dt
 	var sp := Vector2(f.vx, f.vy).length()
 	if g.phase == "ground":   # skidding along the floor: barely any friction while limp (a knockdown slams down and stays put)
-		var fr := 1100.0 if g.down else 260.0
+		var fr := 300.0 if g.down else 260.0   # (a knockdown: about 50 px on its back, Ray's spec)
 		f.vx = maxf(0.0, f.vx - fr * dt) if f.vx > 0.0 else minf(0.0, f.vx + fr * dt)
 		var flat := roundf((f.rot - PI / 2.0) / PI) * PI + PI / 2.0
-		g.av += ((flat - f.rot) * 60.0 - g.av * 9.0) * dt
+		var k := 140.0 if g.down else 60.0   # (a knockdown settles flat on its back at once, no rocking)
+		g.av += ((flat - f.rot) * k - g.av * (18.0 if g.down else 9.0)) * dt
 	elif g.down:   # knockdown: swept a quarter turn onto the back and held there till it lands
 		if is_nan(g.flat):
 			g.flat = f.rot + signf(g.av if g.av != 0.0 else -1.0) * PI / 2.0
@@ -170,7 +171,7 @@ static func collide(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 			f.y -= pen
 			moved = true
 			if f.vy > 0.0:
-				if f.vy > (700.0 if g.down else 220.0):
+				if f.vy > (99999.0 if g.down else 220.0):   # (a knockdown slams flat: never bounces)
 					_impact(sim, f, Vector2(f.x, fy), Vector2(0, -1), f.vy)
 					f.vy = -f.vy * 0.62
 					g.phase = "air"
