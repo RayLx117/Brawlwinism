@@ -43,7 +43,10 @@ Ray wants an inky brush-stroke look. Everything should read as ink and watercolo
 
 - The background is graph-paper: a fine blue-grey grid, bolder every fifth line, lined up with the floor and wall. There is a soft vignette.
 - The floor runs from an open edge at x 150, where a dry-brush lip splinters off, to a wall at x 1180 that goes up off-screen.
-- The solid ground is one L-shaped cut-away mass with diagonal cross-hatching and ink pooled along the faces. Bold ink lines mark every surface you can stand on or hit.
+- The ground is pseudo-3D board-formed concrete, like a Brawlhalla stage under 2D fighters: each block shows its top surface
+  going back (feet on a line set into it), its front face, and the side face that looks toward the camera's middle (it turns
+  as the camera moves). Bold ink on the edges fighters meet, lighter on the lines going back. Drop-through platforms are thin
+  concrete slabs. The depth rule is in stages/ground_view.gd.
 - The stage name "Practice" is stencilled top-left of the screen in italic serif with a brush underline.
 - The screen shows 1280x720 of the game at zoom 1, scaled to fit at 16:9; the dynamic camera zooms 0.89 to 1.2 on Practice.
 

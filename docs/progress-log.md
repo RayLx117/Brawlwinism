@@ -171,6 +171,18 @@ What's done and what's next, newest first. Details and file references for each 
       holding down in the air falls through them. Spawns are [x, y, facing]. A test-only "lab" map has every shape;
       test_stage drives it (walls both ways, the ceiling, platforms up / onto / through, random fights never inside a block).
       Practice is the same two blocks: random fights give identical positions to before.
+- [x] Stage 2, the pseudo-3D look (stages/ground_view.gd, rewritten for any map): every block is drawn as a 3D shape of
+      board-formed concrete. The depth rule: the collision shapes are the walk plane; a top surface runs from a front lip D
+      (20 px) below the floor line to D above it, so feet stand on a line set into it; a side face looking toward the
+      vanishing x shows from its front edge to its back edge with the wall's collision line down its middle (half-depth
+      SIDE_K 0.045 per px from the vanishing x, at most SIDE_MAX 32 px); a side looking away shows no depth, so its drawn edge
+      IS the collision line (a foot at an open edge or a hand on the cliff meets the ink exactly); undersides never show; a
+      block standing on another meets its top. The vanishing x is the camera's middle (main.gd `_look` -> `ground.look`), so
+      the blocks turn as the camera moves. The concrete is painted once into three world-space textures (front, top, side;
+      SubViewports, `_bake`) and the faces are filled from them, redrawn only when the vanishing x moves (about 0.8 ms on
+      Practice). Drop-through platforms are thin slabs (top PD 11 px each way, PT 14 px thick) with a soft shadow under them.
+      Preview: previews/stage-3d.png (Practice from two camera positions; the test map with a pillar, a floating block and
+      platforms).
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

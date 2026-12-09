@@ -1,53 +1,388 @@
 extends Node2D
-## The Practice stage's ground and wall (cosmetic, drawn once): brutalist board-formed concrete in ink and wash, covering the
-## whole drawn area (the camera edge and a little past it, see stage_view.gd). The depth rule for every map: the terrain's drawn
-## silhouette sits exactly on the collision lines; depth only shows on surfaces that recede behind the fighters (a top band
-## around the walk line, the wall's inner face just past its collision line), and fighters are always drawn in front.
+## A map's ground, drawn as pseudo-3D board-formed concrete in ink and wash, like a Brawlhalla stage: flat 2D fighters on ground
+## with depth (cosmetic only, never touches the sim). Every block and drop-through platform of stages/stage.gd is drawn this way.
+##
+## THE DEPTH RULE (every map):
+##  - the collision shapes are the walk plane; fighters are always drawn in front of the ground
+##  - a top surface runs from its front lip, D below the floor line, back to D above it: feet stand on a line set into it
+##  - a side face that looks toward the vanishing x (vx) shows, from its front edge (pushed away from vx) to its back edge
+##    (pulled toward it), with the wall's collision line down its middle: a hand on a wall rests on its face
+##  - a side that looks away from vx shows no depth: its drawn edge IS the collision line, so a foot at an open edge or a hand
+##    on a cliff meets the ink exactly, and nothing pokes into the space the fighters move in
+##  - undersides never show (we look down on the stage); a block standing on another meets that one's top surface
+##  - vx follows the camera (look()), so the blocks turn a little as the camera moves
+## The concrete is painted once into three textures in world space (front, top and side faces); the faces are filled from them
+## and redrawn only when vx moves.
 
 const Ink = preload("res://art/ink.gd")
 const Stage = preload("res://stages/stage.gd")
 
-const VP := Vector2(640, 150)   # lines going back run toward this point
-const D := 20.0                 # the floor's top band: this far above and below the walk line
-const WD := 24.0                # the wall's inner face: this wide past its collision line
-const PANEL := 205.0
+const D := 20.0          # a top surface reaches this far in front of and behind the floor line
+const SIDE_K := 0.045    # a visible side face's half-depth per px between it and vx...
+const SIDE_MAX := 32.0   # ...up to this
+const PD := 11.0         # platforms: the top reaches this far in front and behind
+const PT := 14.0         # platforms: the slab's thickness under its front lip
+const PANEL := 205.0     # formwork panel width (joints on the faces and across the tops)
+const LIP := 9.0         # ink: the front lip and the silhouette edges the fighters meet
+const BACK := 3.6        # ink: lines going back
+
+const FRONT := Color8(167, 167, 161)
+const TOP := Color8(201, 200, 192)
+const SIDE := Color8(189, 188, 181)
 
 var map_id := "practice"
-var area := Rect2()             # what to cover (set by stage_view before this is drawn)
+var area := Rect2()        # what to cover (set by stage_view before this is added)
+var vx := 640.0            # the vanishing x
+var _drawn_vx := INF
+var _tex := {}             # "front" / "top" / "side": the painted concrete (viewport textures, kept alive by their viewports)
+var _ta := Rect2()         # the textures' world rect
+
+
+class Painter extends Node2D:
+	var paint: Callable
+	func _draw() -> void:
+		paint.call(self)
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_ta = area.grow(SIDE_MAX + 40.0)
+	_tex.front = _bake(_paint_front)
+	_tex.top = _bake(func(ci): _concrete(ci, _rect_poly(_ta), TOP, 213, Color8(80, 80, 84)))
+	_tex.side = _bake(func(ci): _concrete(ci, _rect_poly(_ta), SIDE, 212, Color8(70, 70, 74)))
+
+
+## the camera shows this part of the world: the vanishing x follows its middle
+func look(view: Rect2) -> void:
+	vx = view.get_center().x
+	if absf(vx - _drawn_vx) > 0.25:
+		queue_redraw()
+
+
+func _bake(fn: Callable) -> Texture2D:
+	var sv := SubViewport.new()
+	sv.size = Vector2i(ceili(_ta.size.x), ceili(_ta.size.y))
+	sv.transparent_bg = true
+	sv.disable_3d = true
+	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var p := Painter.new()
+	p.paint = fn
+	p.position = -_ta.position
+	sv.add_child(p)
+	add_child(sv)
+	return sv.get_texture()
+
+
+# ================================================================ the shapes in depth
+
+## a side face's half-depth at x
+func _d(x: float, k := 1.0) -> float:
+	return minf(SIDE_MAX, absf(vx - x) * SIDE_K) * k
+
+
+## the vertical edge at x of a face looking n (-1 left, +1 right): [front x, back x, shows]
+func _edge(x: float, n: int, k := 1.0) -> Array:
+	if (vx - x) * n > 0.0:
+		var d := _d(x, k)
+		return [x - n * d, x + n * d, true]
+	return [x, x, false]
+
+
+## whether something solid sits right under block i (it stands on another block's top)
+func _stands(map: Dictionary, i: int) -> bool:
+	var b: Array = map.blocks[i]
+	for j in map.blocks.size():
+		var o: Array = map.blocks[j]
+		if j != i and o[1] <= b[3] and o[3] > b[3] and o[0] < b[2] and o[2] > b[0]:
+			return true
+	return false
 
 
 func _draw() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	_ground(Stage.get_map(map_id), rng)
+	_drawn_vx = vx
+	if _tex.is_empty():
+		return
+	var map := Stage.get_map(map_id)
+	var clip := _rect_poly(area.grow(30.0))
+	var g := Stage.geo(map)
+	var tops := []      # per open top span: its corners, and how each end is bounded
+	var sides := []     # [face polygon, front edge top, front edge bottom, back edge top, back edge bottom]
+	var fronts := []    # [polygon, block]
+	for i in map.blocks.size():
+		var b: Array = map.blocks[i]
+		var L := _edge(b[0], -1)
+		var R := _edge(b[2], 1)
+		var tf: float = b[1] + D
+		var tb: float = b[1] - D
+		var st := _stands(map, i)
+		var fb: float = b[3] + D if st else b[3]
+		var bb: float = b[3] - D if st else b[3] - 2.0 * D
+		fronts.append([_poly([[L[0], tf], [R[0], tf], [R[0], fb], [L[0], fb]]), b, L, R, tf, fb])
+		for E in [[L, b[0]], [R, b[2]]]:
+			var e: Array = E[0]
+			if e[2] and _face_open(g, E[1], b):
+				sides.append([_poly([[e[0], tf], [e[1], tb], [e[1], bb], [e[0], fb]]), Vector2(e[0], tf), Vector2(e[0], fb), Vector2(e[1], tb), Vector2(e[1], bb)])
+		for t in g.tops:
+			if t[3] or t[2] != b[1] or t[0] < b[0] or t[1] > b[2]:
+				continue
+			var wall_l: bool = t[0] > b[0]   # an end where a block standing on this one meets it: that block's side face
+			var wall_r: bool = t[1] < b[2]
+			var l := _edge(t[0], 1) if wall_l else L
+			var r := _edge(t[1], -1) if wall_r else R
+			tops.append({ "fl": Vector2(l[0], tf), "fr": Vector2(r[0], tf), "br": Vector2(r[1], tb), "bl": Vector2(l[1], tb),
+				"wall_l": wall_l, "wall_r": wall_r, "open_l": not wall_l and not L[2], "open_r": not wall_r and not R[2] })
+	# fills: tops, then the side faces, then the fronts (a block standing on another covers that one's top behind it)
+	for t in tops:
+		_face(PackedVector2Array([t.fl, t.fr, t.br, t.bl]), "top", clip)
+	for s in sides:
+		_face(s[0], "side", clip)
+	for f in fronts:
+		_face(f[0], "front", clip)
+	# shade: along each front lip, down each visible front corner, along the inner corners of the side faces, where a wall
+	# meets the floor
+	for f in fronts:
+		var lx: float = f[2][0]
+		var rx: float = f[3][0]
+		for wa in [[30.0, 0.07], [14.0, 0.1], [5.0, 0.14]]:
+			var w: float = wa[0] * 0.5
+			_band(f[0], Rect2(lx, f[4], rx - lx, w), Color(Ink.INK, wa[1]), clip)
+			if f[2][2]:
+				_band(f[0], Rect2(lx, f[4] + w, w, f[5] - f[4] - w), Color(Ink.INK, wa[1]), clip)
+			if f[3][2]:
+				_band(f[0], Rect2(rx - w, f[4] + w, w, f[5] - f[4] - w), Color(Ink.INK, wa[1]), clip)
+	for s in sides:
+		for wa in [[30.0, 0.06], [12.0, 0.1]]:
+			_clipped_line(PackedVector2Array([s[3], s[4]]), wa[0], Color(Ink.INK, wa[1]), Geometry2D.intersect_polygons(s[0], clip))
+		_side_marks(s)
+	for t in tops:
+		_top_marks(t, map.blocks[0][0], clip)
+	_platforms(map, clip)
+	_ink(map, tops, sides, fronts, clip)
 
 
-func _poly(pts: Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in pts:
-		out.append(Vector2(p[0], p[1]))
-	return out
+## a side face that isn't up against another block
+func _face_open(g: Dictionary, x: float, b: Array) -> bool:
+	for fc in g.faces:
+		if is_equal_approx(fc[0], x) and fc[1] < b[3] and fc[2] > b[1]:
+			return true
+	return false
 
 
-func _to_back_y(p: Vector2, by: float) -> Vector2:
-	return Vector2(VP.x + (p.x - VP.x) * (by - VP.y) / (p.y - VP.y), by)
+## a face filled from its painted concrete (texture in world space)
+func _face(poly: PackedVector2Array, tex: String, clip: PackedVector2Array) -> void:
+	for piece in Geometry2D.intersect_polygons(poly, clip):
+		var uv := PackedVector2Array()
+		for p in piece:
+			uv.append((p - _ta.position) / _ta.size)
+		var idx := Geometry2D.triangulate_polygon(piece)
+		if idx.is_empty():
+			continue
+		var cols := PackedColorArray()
+		cols.resize(piece.size())
+		cols.fill(Color.WHITE)
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, piece, cols, uv, PackedInt32Array(), PackedFloat32Array(), _tex[tex].get_rid())
 
 
-func _to_back_x(p: Vector2, bx: float) -> Vector2:
-	return Vector2(bx, VP.y + (p.y - VP.y) * (bx - VP.x) / (p.x - VP.x))
+## a translucent band (a shade) inside a face
+func _band(face: PackedVector2Array, r: Rect2, col: Color, clip: PackedVector2Array) -> void:
+	for a in Geometry2D.intersect_polygons(_rect_poly(r), face):
+		for piece in Geometry2D.intersect_polygons(a, clip):
+			draw_colored_polygon(piece, col)
 
 
-func _brush(pts: Array, w: float, a := 0.1, b := 0.35, wob := 0.0, seed := 1) -> PackedVector2Array:
-	return Ink.brush_path(_poly(pts), w, a, b, wob, seed)
+## board marks on a side face, running back from its front edge to its back edge
+func _side_marks(s: Array) -> void:
+	var ft: Vector2 = s[1]
+	var fb: Vector2 = s[2]
+	var bt: Vector2 = s[3]
+	var bb: Vector2 = s[4]
+	var y := fb.y - 17.0
+	var top := maxf(ft.y, area.position.y - 30.0)
+	while y > top:
+		var u := (y - ft.y) / maxf(1.0, fb.y - ft.y)
+		var back := bt.lerp(bb, u)
+		draw_line(Vector2(ft.x, y), back, Color8(30, 30, 34, 36), 1.0, true)
+		y -= 17.0
+	# hatching in the shade toward the floor (on a tall face)
+	if fb.y - ft.y < 160.0:
+		return
+	y = fb.y - 4.0
+	while y > fb.y - 150.0 and y > top:
+		var u := (y - ft.y) / maxf(1.0, fb.y - ft.y)
+		var back := bt.lerp(bb, u)
+		draw_line(back + Vector2(0, -24), Vector2(ft.x, y - 6.0), Color(Ink.INK, 0.2 * (1.0 - (fb.y - y) / 150.0)), 1.0, true)
+		y -= 8.0
+
+
+## expansion joints across a top surface, running back toward vx (lined up with the panels below, from x0); a soft shadow
+## where a wall standing on it meets it
+func _top_marks(t: Dictionary, x0: float, clip: PackedVector2Array) -> void:
+	var fl: Vector2 = t.fl
+	var fr: Vector2 = t.fr
+	var face := PackedVector2Array([t.fl, t.fr, t.br, t.bl])
+	var x := x0 + ceilf((fl.x + 4.0 - x0) / PANEL) * PANEL
+	while x < fr.x - 4.0:
+		var u := (x - fl.x) / maxf(1.0, fr.x - fl.x)
+		var back: Vector2 = (t.bl as Vector2).lerp(t.br, u)
+		Ink.fill_clipped(self, Ink.brush_path(PackedVector2Array([Vector2(x, fl.y), back]), 1.3, 0.05, 0.05, 0.2, int(600 + x)), face, Color(Ink.INK, 0.35))
+		x += PANEL
+	Ink.fill_clipped(self, Ink.brush_path(PackedVector2Array([fl + Vector2(0, -4), fr + Vector2(0, -4)]), 3.0, 0.1, 0.1, 0.4, 610), face, Color(Ink.INK, 0.18))
+	var on := Geometry2D.intersect_polygons(face, clip)
+	for wa in [[22.0, 0.07], [9.0, 0.11]]:
+		if t.wall_r:
+			_clipped_line(PackedVector2Array([t.fr, t.br]), wa[0], Color(Ink.INK, wa[1]), on)
+		if t.wall_l:
+			_clipped_line(PackedVector2Array([t.fl, t.bl]), wa[0], Color(Ink.INK, wa[1]), on)
+
+
+## drop-through platforms: thin precast slabs, a top surface set back like the ground's, a slab edge under the lip
+func _platforms(map: Dictionary, clip: PackedVector2Array) -> void:
+	var k := PD / D
+	for p in map.platforms:
+		var y: float = p[2]
+		var L := _edge(p[0], -1, k)
+		var R := _edge(p[1], 1, k)
+		var tf := y + PD
+		var tb := y - PD
+		var top := PackedVector2Array([Vector2(L[0], tf), Vector2(R[0], tf), Vector2(R[1], tb), Vector2(L[1], tb)])
+		var front := _poly([[L[0], tf], [R[0], tf], [R[0], tf + PT], [L[0], tf + PT]])
+		# a soft shadow under the slab, on whatever is behind it
+		for wa in [[10.0, 0.05], [4.0, 0.07]]:
+			draw_colored_polygon(_poly([[L[0] + 6, tf + PT], [R[0] - 6, tf + PT], [R[0] - 14, tf + PT + wa[0]], [L[0] + 14, tf + PT + wa[0]]]), Color(Ink.INK, wa[1]))
+		_face(top, "top", clip)
+		for e in [L, R]:
+			if e[2]:
+				_face(_poly([[e[0], tf], [e[1], tb], [e[1], tb + PT], [e[0], tf + PT]]), "side", clip)
+		_face(front, "front", clip)
+		for wa in [[8.0, 0.1], [3.0, 0.14]]:
+			_band(front, Rect2(L[0], tf, R[0] - L[0], wa[0] * 0.5), Color(Ink.INK, wa[1]), clip)
+		var ink := Ink.INK
+		var sd := int(p[0] * 7.0 + y)
+		Ink.fill(self, _brush([[L[0], tf], [(L[0] + R[0]) / 2.0, tf + 0.6], [R[0], tf]], 6.0, 0.0, 0.0, 0.6, sd), ink)
+		Ink.fill(self, _brush([[L[0] + 2, tf + PT], [(L[0] + R[0]) / 2.0, tf + PT - 0.5], [R[0] - 2, tf + PT]], 3.2, 0.05, 0.05, 0.4, sd + 1), ink)
+		Ink.fill(self, _brush([[L[1], tb], [R[1], tb]], 2.4, 0.0, 0.0, 0.3, sd + 2), ink)
+		for e in [L, R]:
+			Ink.fill(self, _brush([[e[0], tf - 1.0], [e[0], tf + PT]], 3.6, 0.0, 0.0, 0.2, sd + 3), ink)
+			Ink.fill(self, _brush([[e[0], tf], [e[1], tb]], 2.6, 0.0, 0.0, 0.2, sd + 4), ink)
+			if e[2]:
+				Ink.fill(self, _brush([[e[1], tb], [e[1], tb + PT]], 2.0, 0.0, 0.0, 0.2, sd + 5), ink)
+			draw_circle(Vector2(e[0], tf), 2.6, ink)
+
+
+## the ink: heaviest on the edges the fighters meet (the front lips, the silhouette down an open edge, a wall's front corner),
+## lighter on the lines going back
+func _ink(map: Dictionary, tops: Array, sides: Array, fronts: Array, clip: PackedVector2Array) -> void:
+	var ink := Ink.INK
+	var top_y := area.position.y - 30.0
+	var bot_y := area.end.y + 30.0
+	for i in tops.size():
+		var t: Dictionary = tops[i]
+		var fl: Vector2 = t.fl
+		var fr: Vector2 = t.fr
+		var mid := (fl + fr) / 2.0
+		Ink.fill(self, _brush([[fl.x - (5.0 if t.wall_l else 0.0), fl.y], [lerpf(fl.x, fr.x, 0.22), fl.y - 1], [mid.x, mid.y + 1], [lerpf(fl.x, fr.x, 0.8), fr.y - 1], [fr.x + (5.0 if t.wall_r else 0.0), fr.y]], LIP, 0.0, 0.01, 0.8, 7 + i * 13), ink)
+		Ink.fill(self, _brush([[t.bl.x, t.bl.y], [(t.bl.x + t.br.x) / 2.0, t.bl.y + 0.5], [t.br.x, t.br.y]], BACK, 0.0, 0.0, 0.4, 10 + i * 13), ink)
+		for c in [[t.fl, t.bl], [t.fr, t.br]]:
+			if not (c[0] as Vector2).is_equal_approx(c[1]):
+				Ink.fill(self, _brush([[c[0].x, c[0].y], [c[1].x, c[1].y]], 4.0, 0.05, 0.05, 0.3, 12 + i * 13), ink)
+		if t.open_l:   # an open end: the corner joins the silhouette down the cliff
+			draw_circle(fl, 4.5, ink)
+		if t.open_r:
+			draw_circle(fr, 4.5, ink)
+	for s in sides:
+		var bt: Vector2 = s[3]
+		var bb: Vector2 = s[4]
+		if bb.y > top_y:
+			Ink.fill(self, _brush([[bt.x, maxf(top_y, bt.y)], [bb.x, bb.y]], BACK, 0.0, 0.05, 0.4, 11 + int(bt.x)), ink)
+		Ink.fill(self, _brush([[s[2].x, s[2].y], [bb.x, bb.y]], 4.0, 0.05, 0.05, 0.3, 13 + int(bt.x)), ink)
+	for f in fronts:
+		var tf: float = f[4]
+		var fb: float = minf(f[5], bot_y)
+		for E in [f[2], f[3]]:
+			var x: float = E[0]
+			if x < area.position.x - 30.0 or x > area.end.x + 30.0:
+				continue
+			var y0 := maxf(tf, top_y)
+			var pts := [[x, y0], [x - 1, lerpf(y0, fb, 0.3)], [x + 1, lerpf(y0, fb, 0.65)], [x, fb]]
+			Ink.fill(self, _brush(pts, LIP, 0.0, 0.0, 0.6, 8 + int(x)), ink)
+		var b: Array = f[1]
+		if f[5] < bot_y and is_equal_approx(f[5], b[3]):   # a floating block: its underside's front edge is a silhouette too
+			Ink.fill(self, _brush([[f[2][0], fb], [(f[2][0] + f[3][0]) / 2.0, fb + 0.6], [f[3][0], fb]], LIP * 0.8, 0.0, 0.0, 0.6, 9 + int(b[0])), ink)
+
+
+# ================================================================ painting the concrete (once, into the textures)
+
+## the front faces: the concrete wash, then board marks, formwork panel joints, tie holes, rain streaks, hatching in the shade
+## under each lip and a few cracks, all in world space
+func _paint_front(ci: CanvasItem) -> void:
+	var map := Stage.get_map(map_id)
+	var all := _rect_poly(_ta)
+	_concrete(ci, all, FRONT, 211, Color8(60, 60, 66))
+	var r := RandomNumberGenerator.new()
+	r.seed = 3
+	var L := _ta.position.x
+	var R := _ta.end.x
+	var T := _ta.position.y
+	var B := _ta.end.y
+	var ink := Ink.INK
+	var y := snappedf(T, 17.0)
+	while y < B:   # board marks
+		Ink.fill(ci, _brush([[L, y], [(L + R) * 0.5, y + (r.randf() - 0.5) * 1.6], [R, y + (r.randf() - 0.5) * 1.6]], 1.1, 0.02, 0.02, 0.4, int(230 + y)), Color8(30, 30, 34, int(255 * (0.1 + r.randf() * 0.07))))
+		y += 17.0
+	var x0: float = map.blocks[0][0]
+	var x := x0 - ceilf((x0 - L) / PANEL) * PANEL
+	while x < R:   # panel joints
+		Ink.fill(ci, _brush([[x, T], [x + 0.6, (T + B) / 2.0], [x, B]], 1.6, 0.02, 0.02, 0.3, int(400 + x)), Color(ink, 0.45))
+		x += PANEL
+	y = snappedf(T, 120.0) + 95.0
+	while y < B:
+		Ink.fill(ci, _brush([[L, y], [R, y]], 1.6, 0.02, 0.02, 0.3, int(450 + y)), Color(ink, 0.35))
+		y += 120.0
+	x = x0 - ceilf((x0 - L) / PANEL) * PANEL + PANEL / 4.0
+	while x < R:   # tie holes
+		y = snappedf(T, 60.0) + 46.0
+		while y < B:
+			_tie(ci, Vector2(x, y))
+			y += 82.0
+		x += PANEL / 2.0
+	for b in map.blocks:
+		var lip: float = b[1] + D
+		var x1: float = minf(b[2], R)
+		var xa: float = maxf(b[0], L)
+		if lip < T - 200.0 or xa >= x1:
+			continue
+		var from := maxf(lip, T)
+		for i in int((x1 - xa) / 26.0):   # rain streaks: thin darker washes run down from the lip and fade out
+			var sx := xa + 20.0 + r.randf() * (x1 - xa - 40.0)
+			var length := 50.0 + r.randf() * (260.0 if lip < T else 130.0)
+			var sy := from + 4.0 + (r.randf() * 300.0 if lip < T else 0.0)
+			var w := 1.5 + r.randf() * 3.5
+			var al := 0.05 + r.randf() * 0.07
+			for k in 2:
+				Ink.fill(ci, _brush([[sx, sy], [sx + (r.randf() - 0.5) * 2, sy + length * 0.5], [sx + (r.randf() - 0.5) * 3, sy + length]], w * (1.0 + k * 0.8), 0.3, 0.9, 0.4, 500 + i), Color8(40, 40, 46, int(255 * al * 0.6)))
+		if lip >= T:   # hatching in the shade under the lip
+			var d := xa - 80.0
+			while d < x1 + 10.0:
+				Ink.fill_clipped(ci, _brush([[d, lip + 4], [d + 70, lip + 74]], 1.1, 0.05, 0.85, 0.2, int(800 + d)), _rect_poly(Rect2(xa, lip, x1 - xa, 90)), Color(ink, 0.22))
+				d += 9.0
+		for j in 2:   # a few cracks
+			var q := RandomNumberGenerator.new()
+			q.seed = 560 + j + int(b[0])
+			var p := Vector2(xa + (0.3 + 0.4 * j) * (x1 - xa), from + 4.0 + 90.0 * j)
+			var pts := [[p.x, p.y]]
+			for k in 6:
+				p += Vector2((q.randf() - 0.4) * 14.0, 8.0 + q.randf() * 12.0)
+				pts.append([p.x, p.y])
+			Ink.fill(ci, _brush(pts, 1.2, 0.05, 0.6, 0.2, 560 + j), Color(ink, 0.55))
 
 
 ## a concrete wash: flat grey, soft mottling, aggregate speckle and air pockets
-func _concrete(face: PackedVector2Array, base: Color, seed: int, tint: Color) -> void:
-	draw_colored_polygon(face, base)
+func _concrete(ci: CanvasItem, face: PackedVector2Array, base: Color, seed: int, tint: Color) -> void:
+	ci.draw_colored_polygon(face, base)
 	var q := RandomNumberGenerator.new()
 	q.seed = seed
 	var box := _bounds(face)
-	for i in 120:
+	for i in int(120.0 * box.size.x * box.size.y / 450000.0):
 		var c := Vector2(box.position.x + q.randf() * box.size.x, box.position.y + q.randf() * box.size.y)
 		var rx := 14.0 + q.randf() * 60.0
 		var ry := 8.0 + q.randf() * 26.0
@@ -59,19 +394,34 @@ func _concrete(face: PackedVector2Array, base: Color, seed: int, tint: Color) ->
 			for j in 20:
 				var a := TAU * j / 20.0
 				e.append(c + Vector2(cos(a) * rx * k, sin(a) * ry * k).rotated(rot))
-			for piece in Geometry2D.intersect_polygons(e, face):
-				draw_colored_polygon(piece, Color(tint, al * 0.5))
+			ci.draw_colored_polygon(e, Color(tint, al * 0.5))
 	var n := int(box.size.x * box.size.y / 140.0)
 	for i in n:
 		var p := Vector2(box.position.x + q.randf() * box.size.x, box.position.y + q.randf() * box.size.y)
 		var dark := q.randf() < 0.7
 		var s := Vector2(0.6 + q.randf() * 1.1, 0.6 + q.randf() * 0.9)
-		if Geometry2D.is_point_in_polygon(p, face):
-			draw_rect(Rect2(p, s), Color8(40, 40, 44, 41) if dark else Color8(250, 248, 240, 89))
+		ci.draw_rect(Rect2(p, s), Color8(40, 40, 44, 41) if dark else Color8(250, 248, 240, 89))
 	for i in int(n / 20.0):
 		var p := Vector2(box.position.x + q.randf() * box.size.x, box.position.y + q.randf() * box.size.y)
-		if Geometry2D.is_point_in_polygon(p, face):
-			draw_circle(p, 0.7 + q.randf() * 1.3, Color8(30, 30, 34, 77))
+		ci.draw_circle(p, 0.7 + q.randf() * 1.3, Color8(30, 30, 34, 77))
+
+
+func _tie(ci: CanvasItem, p: Vector2) -> void:
+	ci.draw_circle(p, 2.6, Color(Ink.INK, 0.6))
+	ci.draw_circle(p + Vector2(-0.7, -0.8), 1.0, Color8(250, 248, 240, 102))
+
+
+# ================================================================ helpers
+
+func _poly(pts: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(Vector2(p[0], p[1]))
+	return out
+
+
+func _rect_poly(r: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 
 
 func _bounds(poly: PackedVector2Array) -> Rect2:
@@ -81,127 +431,12 @@ func _bounds(poly: PackedVector2Array) -> Rect2:
 	return r
 
 
-func _ground(map: Dictionary, r: RandomNumberGenerator) -> void:
-	var y: float = map.blocks[0][1]
-	var TOPY := area.position.y - 30.0    # the drawn area's edges (the faces run a little past them)
-	var RX := area.end.x + 30.0
-	var BOT := area.end.y + 30.0
-	var LX: float = map.blocks[0][0]
-	var WB: float = map.blocks[1][0]
-	var BY := y - D
-	var FY := y + D
-	var WF := WB + WD
-	var front := _poly([[LX, FY], [WF, FY], [WF, TOPY], [RX, TOPY], [RX, BOT], [LX, BOT]])
-	var top := _poly([[LX, FY], [WF, FY], [WB, BY], [LX, BY]])
-	var side := _poly([[WF, FY], [WF, TOPY], [WB, TOPY], [WB, BY]])
-	_concrete(front, Color8(167, 167, 161), 211, Color8(60, 60, 66))
-	_concrete(side, Color8(189, 188, 181), 212, Color8(70, 70, 74))
-	_concrete(top, Color8(201, 200, 192), 213, Color8(80, 80, 84))
-	var ink := Ink.INK
-	# ---- front faces: board marks, panel joints, tie holes, rain streaks, hatching in the shade under the lip
-	var yy := FY + 14.0
-	while yy < BOT - 10.0:
-		Ink.fill_clipped(self, _brush([[LX - 10, yy], [(LX + RX) * 0.5, yy + (r.randf() - 0.5) * 1.6], [RX - 10, yy + (r.randf() - 0.5) * 1.6]], 1.1, 0.02, 0.02, 0.4, int(230 + yy)), front, Color8(30, 30, 34, int(255 * (0.1 + r.randf() * 0.07))))
-		yy += 17.0
-	yy = FY - 30.0
-	while yy > TOPY:
-		Ink.fill_clipped(self, _brush([[WF, yy], [RX - 10, yy + (r.randf() - 0.5) * 1.6]], 1.1, 0.02, 0.02, 0.4, int(330 + yy)), front, Color8(30, 30, 34, int(255 * (0.1 + r.randf() * 0.07))))
-		yy -= 17.0
-	var xx := LX + PANEL
-	while xx < RX:
-		Ink.fill_clipped(self, _brush([[xx, FY + 4], [xx + 0.6, (FY + BOT) / 2.0], [xx, BOT - 10]], 1.6, 0.02, 0.1, 0.3, int(400 + xx)), front, Color(ink, 0.45))
-		xx += PANEL
-	yy = 95.0
-	while yy - 120.0 > TOPY:
-		yy -= 120.0
-	while yy < FY:
-		Ink.fill_clipped(self, _brush([[WF, yy], [RX - 10, yy]], 1.6, 0.02, 0.02, 0.3, int(450 + yy)), front, Color(ink, 0.45))
-		yy += 120.0
-	xx = LX + PANEL / 4.0
-	while xx < RX:
-		for ty in [FY + 46.0, FY + 128.0]:
-			_tie(Vector2(xx, ty))
-		xx += PANEL / 2.0
-	yy = 50.0
-	while yy - 60.0 > TOPY + 10.0:
-		yy -= 60.0
-	while yy < FY - 20.0:
-		for tx in [WF + 26.0, WF + 76.0]:
-			if tx < RX:
-				_tie(Vector2(tx, yy))
-		yy += 60.0
-	for i in 40:   # rain streaks: thin darker washes run down from the top edges and fade out
-		var on_wall := i < 10
-		var sx := WF + 6.0 + r.randf() * 70.0 if on_wall else LX + 20.0 + r.randf() * (WF - LX - 40.0)
-		var sy := TOPY + 20.0 + r.randf() * (290.0 - TOPY) if on_wall else FY + 4.0
-		var length := 50.0 + r.randf() * (260.0 if on_wall else 130.0)
-		var w := 1.5 + r.randf() * 3.5
-		var al := 0.05 + r.randf() * 0.07
-		for k in 2:
-			Ink.fill_clipped(self, _brush([[sx, sy], [sx + (r.randf() - 0.5) * 2, sy + length * 0.5], [sx + (r.randf() - 0.5) * 3, sy + length]], w * (1.0 + k * 0.8), 0.3, 0.9, 0.4, 500 + i), front, Color8(40, 40, 46, int(255 * al * 0.6)))
-	var d := -720.0
-	while d < RX + 200.0:
-		Ink.fill_clipped(self, _brush([[d, FY + 4], [d + 70, FY + 74]], 1.1, 0.05, 0.85, 0.2, int(800 + d)), front, Color(ink, 0.22))
-		d += 9.0
-	d = -60.0
-	while d - 9.0 > TOPY - 60.0:
-		d -= 9.0
-	while d < BOT:
-		Ink.fill_clipped(self, _brush([[WF + 4, d], [WF + 50, d + 46]], 1.0, 0.05, 0.85, 0.2, int(900 + d)), front, Color(ink, 0.18))
-		d += 9.0
-	for wa in [[34.0, 0.08], [16.0, 0.11], [6.0, 0.16]]:   # the shade along the lip and the wall's front corner
-		var band := PackedVector2Array([Vector2(LX - 20, FY), Vector2(WF, FY), Vector2(WF, TOPY - 10)])
-		_clipped_line(band, wa[0], Color(ink, wa[1]), front)
-	for cs in [[LX + 330, FY + 4, 560], [WF + 40, 260, 561], [LX + 760, FY + 90, 562]]:   # a few cracks
-		var q := RandomNumberGenerator.new()
-		q.seed = cs[2]
-		var p := Vector2(cs[0], cs[1])
-		var pts := [[p.x, p.y]]
-		for j in 6:
-			p += Vector2((q.randf() - 0.4) * 14.0, 8.0 + q.randf() * 12.0)
-			pts.append([p.x, p.y])
-		Ink.fill_clipped(self, _brush(pts, 1.2, 0.05, 0.6, 0.2, cs[2]), front, Color(ink, 0.55))
-	# ---- the top band: expansion joints running back toward the vanishing point, a shadow where it meets the wall
-	xx = LX + PANEL
-	while xx < WF:
-		var b := _to_back_y(Vector2(xx, FY), BY)
-		Ink.fill_clipped(self, _brush([[xx, FY], [b.x, b.y]], 1.3, 0.05, 0.05, 0.2, int(600 + xx)), top, Color(ink, 0.35))
-		xx += PANEL
-	Ink.fill_clipped(self, _brush([[LX, FY - 4], [WF, FY - 4]], 3.0, 0.1, 0.1, 0.4, 610), top, Color(ink, 0.18))
-	for wa in [[22.0, 0.07], [9.0, 0.11]]:
-		_clipped_line(PackedVector2Array([Vector2(WF, FY), Vector2(WB, BY)]), wa[0], Color(ink, wa[1]), top)
-	# ---- the wall's inner face: board marks running back, shade and hatching toward the floor
-	yy = FY - 17.0
-	while yy > TOPY:
-		var b := _to_back_x(Vector2(WF, yy), WB)
-		Ink.fill_clipped(self, _brush([[WF, yy], [b.x, b.y]], 1.0, 0.02, 0.02, 0.2, int(700 + yy)), side, Color8(30, 30, 34, 33))
-		yy -= 17.0
-	for wa in [[30.0, 0.06], [12.0, 0.1]]:
-		_clipped_line(PackedVector2Array([Vector2(WB, BY), Vector2(WB, TOPY)]), wa[0], Color(ink, wa[1]), side)
-	yy = FY - 4.0
-	while yy > FY - 150.0:
-		var a2 := 0.2 * (1.0 - (FY - yy) / 150.0)
-		Ink.fill_clipped(self, _brush([[WB, yy - 34], [WF, yy - 10]], 1.0, 0.05, 0.6, 0.2, int(950 + yy)), side, Color(ink, a2))
-		yy -= 8.0
-	# ---- ink edges: heaviest on the silhouette the fighters meet (the floor's front edge, the ledge down the cliff, the wall's
-	# front corner), lighter on the lines going back. The ledge's corner is one clean join.
-	Ink.fill(self, _brush([[LX, FY], [LX + 260, FY - 1], [(LX + WF) / 2.0, FY + 1], [WF - 200, FY - 1], [WF + 5, FY]], 9.0, 0.0, 0.01, 0.8, 7), ink)
-	Ink.fill(self, _brush([[WF, FY + 4], [WF - 1, FY - 200], [WF + 1, FY - 420], [WF, TOPY]], 9.0, 0.01, 0.02, 0.8, 8), ink)
-	Ink.fill(self, _brush([[LX, BY], [(LX + WB) / 2.0, BY + 0.5], [WB, BY]], 3.6, 0.0, 0.0, 0.4, 10), ink)
-	Ink.fill(self, _brush([[WB, BY], [WB, TOPY]], 3.6, 0.0, 0.05, 0.4, 11), ink)
-	Ink.fill(self, _brush([[WF, FY], [WB, BY]], 4.0, 0.05, 0.05, 0.3, 12), ink)
-	Ink.fill(self, _brush([[LX, BY], [LX, FY], [LX, FY + 60], [LX + 0.4, FY + 120], [LX, BOT - 22]], 9.0, 0.0, 0.7, 0.3, 9), ink)
-	draw_circle(Vector2(LX, FY), 4.5, ink)
-	draw_circle(Vector2(LX, BY), 2.4, ink)
-
-
-func _tie(p: Vector2) -> void:
-	draw_circle(p, 2.6, Color(Ink.INK, 0.6))
-	draw_circle(p + Vector2(-0.7, -0.8), 1.0, Color8(250, 248, 240, 102))
+func _brush(pts: Array, w: float, a := 0.1, b := 0.35, wob := 0.0, seed := 1) -> PackedVector2Array:
+	return Ink.brush_path(_poly(pts), w, a, b, wob, seed)
 
 
 ## a wide soft line (a shade band) clipped to a face: the segments are joined into one shape first, so the corner isn't darker
-func _clipped_line(pts: PackedVector2Array, w: float, col: Color, clip: PackedVector2Array) -> void:
+func _clipped_line(pts: PackedVector2Array, w: float, col: Color, clips: Array) -> void:
 	var shape := PackedVector2Array()
 	for i in pts.size() - 1:
 		var u := (pts[i + 1] - pts[i]).normalized()
@@ -210,5 +445,6 @@ func _clipped_line(pts: PackedVector2Array, w: float, col: Color, clip: PackedVe
 		var n := u.orthogonal() * w / 2.0
 		var quad := PackedVector2Array([a + n, b + n, b - n, a - n])
 		shape = quad if shape.is_empty() else Geometry2D.merge_polygons(shape, quad)[0]
-	for piece in Geometry2D.intersect_polygons(shape, clip):
-		draw_colored_polygon(piece, col)
+	for clip in clips:
+		for piece in Geometry2D.intersect_polygons(shape, clip):
+			draw_colored_polygon(piece, col)

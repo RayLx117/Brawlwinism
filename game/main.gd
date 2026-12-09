@@ -105,6 +105,7 @@ func _look(view: Rect2) -> void:
 	var z: float = 1280.0 / view.size.x
 	world.transform = Transform2D(0.0, Vector2(z, z), 0.0, -view.position * z)
 	stage_view.vignette.follow(view)
+	stage_view.ground.look(view)
 
 
 func _frame() -> void:
