@@ -15,6 +15,23 @@ const LAND_HARD := 1400.0     # ...and right down into a crouch from a fast fall
 const WALL_PAD := 2.0         # px kept between the outline and a wall
 static var F_DASH := T.F(T.DASH_TIME)
 static var F_AIR_DASH := T.F(T.AIR_DASH_TIME)
+static var F_AIR_DASH_CANCEL := T.F(T.AIR_DASH_CANCEL)
+static var F_AIR_DASH_FLOAT := T.F(T.AIR_DASH_FLOAT)
+static var AIR_DASH_UP_COMP := 1.0   # worked out below: see move.gd airdash_up
+
+
+static func _static_init() -> void:
+	# the vertical boost that makes an up / down dash as long as a sideways one: sum the frames both ways and compare
+	var side := 0.0
+	var fade := 0.0
+	for k in range(1, F_AIR_DASH):
+		var u := float(k) / F_AIR_DASH
+		var sp := T.AIR_DASH_EXIT + (T.AIR_DASH_SPEED - T.AIR_DASH_EXIT) * pow(1.0 - u, T.AIR_DASH_EASE)
+		side += sp
+		fade += sp * (1.0 - u * u * u)
+	# side = c * (fade-part + keep-part): c * (fade + keep/c * (side - fade)) = side  ->  c = (side - keep * (side - fade)) / fade
+	var keep := T.AIR_DASH_UP_KEEP
+	AIR_DASH_UP_COMP = (side - keep * (side - fade)) / fade
 static var F_SLIDE := T.F(T.SLIDE_TIME)
 static var SLIDE_DECEL := (T.SLIDE_SPEED - T.SLIDE_END_SPEED) / T.SLIDE_TIME
 

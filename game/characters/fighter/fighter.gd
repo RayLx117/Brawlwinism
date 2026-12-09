@@ -44,7 +44,7 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"walk_t": 0, "boost_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,
 		"dash_v": Vector2.ZERO, "dash_t": 0, "dash_cd": 0, "airdash_cd": 0, "airdash_ready": 0, "since_dash": 999, "carry": false,
 		"slide_t": 0, "slide_k": 0.0, "slide_hold": false, "slide_y": 0.0, "crouch_k": 0.0, "fastfall": false, "flip": 0,
-		"land_t": 0, "squash": 0, "arc": 0.0, "drift": 0.0, "leap": 99, "land_k": 0.0,
+		"land_t": 0, "squash": 0, "arc": 0.0, "drift": 0.0, "leap": 99, "land_k": 0.0, "float_t": 0, "parry_cd_was": 0,
 		"wall_touch": false, "wall_slide": false, "wall_t": 0.0, "wall_coyote": 0, "wall_x": 0.0, "wall_y": 0.0,
 		# defence and damage
 		"parry_t": 0, "parry_ok": false, "parry_cd": 0, "parry_ready": 0,
@@ -74,6 +74,15 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 		_finish(sim, f, map)
 		return
 
+	# Shift a moment before the direction: that was a dash, not a parry
+	if f.st == "parry" and f.st_t <= T.SHIFT_GRACE and not f.parry_ok and In.held(inp, In.SHIFT):
+		var a := In.aim(inp) if not f.ground else Vector2(In.dir_x(inp), 0)
+		if a.length() > 0.1 and (f.ground or f.airdashes > 0):
+			State.set_state(f, "free")
+			f.parry_t = 0
+			f.parry_cd = f.parry_cd_was
+			State.event(sim, "parry_cancel", f)
+			Dash.try_dash(sim, f, Dash.snap8(a) if not f.ground else a, true)
 	var locked: bool = f.st in ["hitstun", "parried", "parry", "parrylock", "land"]
 	var dir := 0 if locked else In.dir_x(inp)
 	var down := not locked and In.held(inp, In.DOWN)
@@ -100,7 +109,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 		else:
 			var a := In.aim(inp)
 			if a.length() > 0.1:
-				Dash.try_dash(sim, f, a.normalized())
+				Dash.try_dash(sim, f, Dash.snap8(a))
 			else:
 				Dash.try_parry(sim, f)
 	elif f.dbuf > 0 and f.st in ["free", "attack", "slide"]:
@@ -122,13 +131,9 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 		"airdash":
 			f.dash_t -= 1
 			if f.dash_t <= 0:
-				State.set_state(f, "free")
-				if absf(f.dash_v.x) > 0.1:
-					f.vx = f.dash_v.x * T.AIR_DASH_EXIT
-					f.carry = true
-				else:
-					f.vx *= 0.5
-				f.vy = f.dash_v.y * T.AIR_DASH_EXIT * 0.6
+				Dash.end_airdash(f)
+				f.vx = f.dash_v.x * T.AIR_DASH_EXIT
+				f.vy = f.dash_v.y * T.AIR_DASH_EXIT * T.AIR_DASH_UP_KEEP
 		"slide":
 			f.slide_t -= 1
 			if not f.ground or f.slide_t <= 0:
@@ -164,7 +169,10 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			Dash.start_slide(sim, f, int(signf(f.vx)))
 	var crouching: bool = f.st == "free" and f.ground and down and absf(f.vx) < 200.0
 	f.crouch_k += ((1.0 if crouching else 0.0) - f.crouch_k) * (1.0 - exp(-18.0 * T.DT))
-	if f.abuf > 0 and f.st in ["free", "dash", "slide"]:
+	var dash_cancel: bool = f.st == "airdash" and f.st_t >= State.F_AIR_DASH_CANCEL
+	if f.abuf > 0 and (f.st in ["free", "dash", "slide"] or dash_cancel):
+		if dash_cancel:   # attacking out of an air dash: the aerial comes out with the dash's speed behind it
+			Dash.end_airdash(f)
 		var ctx := {
 			"ground": f.ground, "slide": f.st == "slide", "dir": dir, "up": up, "down": down,
 			"dash": f.ground and (f.st == "dash" or f.since_dash <= T.F(T.DASH_GRACE)),
@@ -192,6 +200,7 @@ static func _timers(sim: Dictionary, f: Dictionary) -> void:
 	f.st_t += 1
 	f.since_dash += 1
 	f.leap = mini(99, f.leap + 1)
+	f.float_t = maxi(0, f.float_t - 1)
 	f.since_atk += 1
 	f.jbuf = maxi(0, f.jbuf - 1)
 	f.abuf = maxi(0, f.abuf - 1)

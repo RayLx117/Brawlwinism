@@ -22,9 +22,9 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 			f.vx = f.dash_v.x * lerpf(T.DASH_SPEED, T.DASH_END_SPEED, u)
 		"airdash":
 			var u := 1.0 - float(f.dash_t) / State.F_AIR_DASH
-			var sp := lerpf(T.AIR_DASH_SPEED, T.AIR_DASH_EXIT, u)
+			var sp := airdash_speed(u)
 			f.vx = f.dash_v.x * sp
-			f.vy = f.dash_v.y * sp
+			f.vy = f.dash_v.y * sp * airdash_up(u)
 		"slide":
 			f.vx = signf(f.vx) * maxf(T.SLIDE_END_SPEED, absf(f.vx) - State.SLIDE_DECEL * dt)
 		"parry", "parrylock":
@@ -77,6 +77,8 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 	# ---- vertical
 	if not f.ground and f.st != "airdash":
 		var g := T.GRAVITY
+		if f.float_t > 0:   # just out of an air dash: gravity eases back in
+			g *= 1.0 - float(f.float_t) / State.F_AIR_DASH_FLOAT
 		if f.st == "attack":
 			var mv: Dictionary = Moves.MOVES[f.move]
 			if mv.has("grav"):
@@ -139,13 +141,32 @@ static func air_control(f: Dictionary, dir: int, can_turn: bool) -> void:
 		if sp < 0.0:
 			f.carry = false   # pushing back against an air dash's carry breaks it
 		if sp > T.AIR_SPEED:
-			f.vx = dir * maxf(T.AIR_SPEED, sp - (T.CARRY_DRAG if f.carry else T.AIR_FRICTION) * dt)
+			f.vx = dir * maxf(T.AIR_SPEED, sp - carry_drag(f, sp) * dt)
 		else:
 			f.vx = dir * minf(T.AIR_SPEED, sp + T.AIR_ACCEL * dt)
 		if can_turn:
 			f.facing = dir
 	else:
-		f.vx = toward(f.vx, 0.0, (T.CARRY_DRAG if f.carry else T.AIR_FRICTION) * dt)
+		f.vx = toward(f.vx, 0.0, carry_drag(f, absf(f.vx)) * dt)
+
+
+## how fast speed over the top bleeds off in the air: an air dash's carry hardly slows (above its exit speed, from a cancel,
+## it brakes quickly down to it); anything else slows like normal drift
+static func carry_drag(f: Dictionary, sp: float) -> float:
+	if not f.carry:
+		return T.AIR_FRICTION
+	return T.AIR_DASH_BRAKE if sp > T.AIR_DASH_EXIT + 1.0 else T.CARRY_DRAG
+
+
+## the vertical part's share of that speed: a touch quicker through the dash, fading to AIR_DASH_UP_KEEP at its end, so an
+## up or down dash covers the same distance as a sideways one and still rolls smoothly into the fall
+static func airdash_up(u: float) -> float:
+	return State.AIR_DASH_UP_COMP * lerpf(1.0, T.AIR_DASH_UP_KEEP / State.AIR_DASH_UP_COMP, u * u * u)
+
+
+## the air dash's speed u of the way through (0..1): a burst that eases off to the exit speed
+static func airdash_speed(u: float) -> float:
+	return T.AIR_DASH_EXIT + (T.AIR_DASH_SPEED - T.AIR_DASH_EXIT) * pow(1.0 - u, T.AIR_DASH_EASE)
 
 
 static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
@@ -158,6 +179,7 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 	f.flip = 0
 	f.carry = false
 	f.fastfall = false
+	f.float_t = 0
 	match f.st:
 		"attack":
 			var mv: Dictionary = Moves.MOVES[f.move]

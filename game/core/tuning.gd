@@ -46,11 +46,16 @@ const DASH_GRACE := 0.12        # attacking / sliding this soon after a ground d
 const SPRINT_BOOST_SPEED := 430.0  # still holding the way you dashed as it ends: you burst out at this speed (the dash's last
 const SPRINT_BOOST_TIME := 0.6     # frame is about this fast), easing back to the run over this long (3-4 steps). Letting go,
                                    # turning, crouching or leaving the floor ends it
-const AIR_DASH_TIME := 0.18     # air dash: any of 8 ways, 11 frames, 1100 -> 420 px/s, about 140 px; no gravity during it
-const AIR_DASH_SPEED := 1100.0
-const AIR_DASH_EXIT := 420.0    # speed kept after it ("carry"): held until you land or push the other way...
+const AIR_DASH_TIME := 0.18     # air dash: any of 8 ways, 11 frames, about 140 px whichever way; no gravity during it.
+const AIR_DASH_SPEED := 1490.0  # a burst: it leaves at about this speed...
+const AIR_DASH_EASE := 2.0      # ...and eases off (higher = sharper burst, longer glide)...
+const AIR_DASH_EXIT := 420.0    # ...to this, the speed kept after it ("carry"): held until you land or push the other way...
 const CARRY_DRAG := 110.0       # ...bleeding off only this slowly
-const AIR_DASH_COOLDOWN := 1.5
+const AIR_DASH_UP_KEEP := 0.6   # share of the exit speed kept up / down (the vertical part fades into it through the dash)
+const AIR_DASH_FLOAT := 0.1     # gravity comes back over this long after it, so it rolls over into the fall
+const AIR_DASH_CANCEL := 0.08   # attack or double jump out of it from this far in (frame 5)
+const AIR_DASH_BRAKE := 3000.0  # cancelled early: the extra speed over the exit speed bleeds off this fast
+const AIR_DASH_COOLDOWN := 1.0
 const AIR_DASHES := 1           # per time in the air (landing or a wall gives it back)
 
 # ---- slide (down while running, or during / just after a ground dash)
@@ -80,3 +85,4 @@ const PARRY_WINDOW := 0.32
 const PARRY_STUN := 1.5         # a successful parry stuns the attacker this long
 const PARRY_MISS_LOCK := 0.3    # a missed parry leaves you stuck this long
 const PARRY_COOLDOWN := 3.0     # starts once the window ends; a success resets it
+const SHIFT_GRACE := 2          # frames: Shift pressed a moment before the direction still dashes (not a parry)

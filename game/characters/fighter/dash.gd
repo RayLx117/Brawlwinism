@@ -35,6 +35,7 @@ static func try_dash(sim: Dictionary, f: Dictionary, v: Vector2, buffered := fal
 		return
 	State.set_state(f, "airdash")
 	f.dash_t = State.F_AIR_DASH
+	f.float_t = 0
 	f.dash_v = v
 	f.airdashes -= 1
 	f.airdash_cd = T.F(T.AIR_DASH_COOLDOWN)
@@ -49,9 +50,24 @@ static func try_dash(sim: Dictionary, f: Dictionary, v: Vector2, buffered := fal
 	State.event(sim, "airdash", f, { "dir": v })
 
 
+## the air dash is over (at its end, or cancelled into an attack or a jump): you keep its speed, and gravity eases back in
+static func end_airdash(f: Dictionary) -> void:
+	State.set_state(f, "free")
+	f.dash_t = 0
+	if absf(f.dash_v.x) > 0.1:
+		f.carry = true
+	f.float_t = State.F_AIR_DASH_FLOAT
+
+
+## 8-way: a stick's aim snaps to the nearest of the eight ways, so every dash is the same clean line
+static func snap8(a: Vector2) -> Vector2:
+	return Vector2.from_angle(roundf(a.angle() / (PI / 4.0)) * (PI / 4.0)).snapped(Vector2(0.0001, 0.0001)).normalized()
+
+
 static func try_parry(sim: Dictionary, f: Dictionary) -> void:
 	if f.parry_cd > 0 or not (f.st in ["free", "attack", "dash", "slide"]):
 		return
+	f.parry_cd_was = f.parry_cd
 	State.set_state(f, "parry")
 	f.parry_t = T.F(T.PARRY_WINDOW)
 	f.parry_ok = false

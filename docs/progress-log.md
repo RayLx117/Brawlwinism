@@ -101,7 +101,16 @@ What's done and what's next, newest first. Details and file references for each 
       goes through the stance / gait crouch, so a running landing keeps its feet planted. On landing the legs plant at once
       (their blend offset is dropped) while the body eases in. Looks only: you can act on the first frame.
       Preview: previews/air-landings.png (rows: fast fall, full jump, short hop, running jump).
-- Next: Air 4, the air-dash feel.
+- [x] Air 4: the air-dash feel (core/tuning.gd, characters/fighter/move.gd `airdash_speed` / `airdash_up`, dash.gd
+      `end_airdash` / `snap8`). A burst: it leaves at about 1300 px/s and eases off (`AIR_DASH_EASE` 2) to the 420 exit speed,
+      the same ~140 px every way (the up / down part gets a small boost worked out once in state.gd, fading to
+      `AIR_DASH_UP_KEEP` at the end, so up, down and diagonal dashes match the sideways one and exit smoothly). Gravity eases
+      back in over `AIR_DASH_FLOAT` 0.1 s, so it rolls over into the fall instead of dropping. Attack or double jump out of
+      it from frame 5 (`AIR_DASH_CANCEL`; an attack pressed earlier is buffered): the aerial comes out with the dash's speed,
+      anything over the exit speed braking off at `AIR_DASH_BRAKE`. A stick's aim snaps to the 8 ways. Shift pressed up to
+      2 frames before the direction (`SHIFT_GRACE`) still dashes instead of parrying (the parry's cooldown is given back;
+      event `parry_cancel`). Cooldown 1.5 -> 1.0 s.
+- Next: Air 5, the air-dash look.
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
