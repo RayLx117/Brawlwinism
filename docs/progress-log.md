@@ -57,7 +57,7 @@ Ray's design, the cards and their designs), polish all of it, then new weapon ca
       and relaunches them (a parry blocks it); 10 s cooldown (off with "No card cooldowns"); a hit cancels the shot.
       tests/test_no_scope.gd.
 
-Next (waiting for Ray): card cooldown badges on the HUD, Divine General gameplay, new weapon cards.
+Next (waiting for Ray): card cooldown badges on the HUD, Divine General gameplay.
 
 ## 2026-12-09: third session (the overhaul begins)
 
