@@ -134,6 +134,9 @@ making them toss and turn; "legit good physics" for the skeleton against surface
 - [x] tests/test_ragdoll.gd rewritten: bone lengths, joint ranges, nothing in the floor or the wall, a glancing landing keeps
       most of its speed, rest lying flat with the torso on the floor, a hard wall hit pins (a soft one doesn't), debris off
       the wall's face with the skid, a knockdown stays down and gets up, save / restore replays exactly. 440 checks pass.
+- [x] Ray: the head stays back once a landing throws it back, until they get up. The neck's muscle tone (the forward
+      slouch) only works in the air; once the body has hit the floor (`rag.landed`) the neck goes slack within its range.
+      test_camera's random fight runs 60 s instead of 40 (its seeds stopped producing a KO in 40 s after the physics change).
 - Next: Ray's feedback (GIFs sent).
 
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)

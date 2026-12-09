@@ -49,7 +49,8 @@ const TORSO := [P, CB, CF, BB, BF, NK]
 const ELBOW := [-2.6, 0.0, -0.5]
 const KNEE := [0.0, 2.5, 0.6]
 const HIP := [-2.4, 1.0, -0.3]
-const NECK := [-0.6, 1.0, 0.45]   # (the head slouches forward when limp, so the back can lie flat)
+const NECK := [-0.6, 1.0, 0.45]   # (the head slouches forward when limp in the air; once the body has hit the floor the neck
+                                  # goes slack and the head stays wherever the landing threw it, until they get up)
 const ANKLE := [-0.5, 1.0, 0.3]   # foot angle against the shin's
 const SHOULDER := [-3.0, 0.9, 0.35]
 const SHOULDER_TONE := 0.02   # (a weak pull of the arms toward hanging by the body)
@@ -210,7 +211,7 @@ static func start(sim: Dictionary, f: Dictionary, vx: float, vy: float, av: floa
 		var r: Vector2 = p[i] - com
 		v.append(Vector2(vx, vy) + Vector2(-r.y, r.x) * w)
 	f.rag = { "t": 0, "left": T.F(secs), "down": down, "phase": "air", "gt": 0, "p": p, "v": v, "pin": 0,
-		"pn": Vector2.ZERO, "touch": 0, "floor_n": 0 }
+		"pn": Vector2.ZERO, "touch": 0, "floor_n": 0, "landed": false }
 	f.vx = vx
 	f.vy = vy
 	f.ground = false
@@ -328,7 +329,7 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 		hit.resize(N_PTS)
 		for it in ITER:
 			_bones(p, fc, c)
-			_joints(p, fc, c, it == ITER - 1)
+			_joints(p, fc, c, it == ITER - 1, not g.get("landed", false))
 			for i in N_PTS:
 				var n := _stage(map, p, x0, i)
 				if n != Vector2.ZERO:
@@ -392,6 +393,8 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 		Stage.debris(sim, best.at, best.n, best.v, "body", best.vt)
 	if floor_hit > 150.0 and g.phase == "air":
 		sim.events.append({ "type": "thud", "f": f.id, "x": p[P].x, "y": p[P].y })
+	if g.floor_n > 0:
+		g.landed = true
 	g.phase = "wall" if g.pin > 0 else ("ground" if g.floor_n > 0 else "air")
 	_to_pose(f)
 
@@ -446,7 +449,7 @@ static func _hang(p: Array, at: Vector2, b: int, L: float, torso: Array) -> void
 
 
 ## the joints keep to a body's range, with a little tone toward limp (the last pass only: the bones get the final say)
-static func _joints(p: Array, fc: int, c: Dictionary, tone: bool) -> void:
+static func _joints(p: Array, fc: int, c: Dictionary, tone: bool, neck_tone: bool) -> void:
 	var phi := _phi(p, fc)
 	var rot := phi * fc
 	var chest := rot + float(c.spine)
@@ -454,7 +457,7 @@ static func _joints(p: Array, fc: int, c: Dictionary, tone: bool) -> void:
 	var hf := _anchor(p, fc, phi, c.hf)
 	var hb := _anchor(p, fc, phi, c.hb)
 	var k := TONE if tone else 0.0
-	_hinge(p, fc, p[NK], [HD], TORSO, chest + float(c.head), NECK, k)
+	_hinge(p, fc, p[NK], [HD], TORSO, chest + float(c.head), NECK, k if neck_tone else 0.0)
 	# shoulders: loose (up over the head in front), but an arm never swings far behind the back; a weak pull to hang by the body
 	_hinge(p, fc, sh, [FE, FW], TORSO, chest + PI / 2.0, SHOULDER, SHOULDER_TONE if tone else 0.0)
 	_hinge(p, fc, sh, [BE, BW], TORSO, chest + PI / 2.0, [SHOULDER[0], SHOULDER[1], SHOULDER[2] + 0.3], SHOULDER_TONE if tone else 0.0)

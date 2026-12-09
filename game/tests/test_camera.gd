@@ -29,8 +29,8 @@ func _random_fight(t, hz: int) -> void:
 	var map := Stage.get_map(s.map_id)
 	var cam = CameraView.new(map)
 	var box: Rect2 = Stage.camera_box(map)
-	var a := Drive.mash(2400, 5)
-	var b := Drive.mash(2400, 6)
+	var a := Drive.mash(3600, 5)
+	var b := Drive.mash(3600, 6)
 	cam.on_frame(s)
 	var dt := 1.0 / hz
 	var clock := 0.0
