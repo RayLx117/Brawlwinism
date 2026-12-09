@@ -1,6 +1,7 @@
 extends RefCounted
 ## A fighter's animation: the pose each state wants, attack key tracks, and whole-body spins.
 
+const Feet = preload("res://animations/feet.gd")
 const T = preload("res://core/tuning.gd")
 const Rig = preload("res://characters/rig.gd")
 const Poses = preload("res://animations/poses.gd")
@@ -153,6 +154,8 @@ static func source(f: Dictionary) -> String:
 
 
 static func animate(f: Dictionary) -> void:
+	if not (f.st == "attack" and f.ground and Moves.MOVES[f.move].get("plant", false)):
+		Feet.clear(f)   # (planted feet only hold through a planted ground string)
 	var dt := T.DT
 	var secs: float = f.time * T.DT
 	air_step(f)
@@ -317,7 +320,7 @@ static func _attack_body(f: Dictionary, mv: Dictionary, base: Dictionary) -> voi
 		if tracks.has("st"):
 			f.stretch = Moves.track_value(tracks.st, t, f.mfrom.st)
 		if mv.get("plant", false) and f.ground:
-			Rig.plant_front(f.pose, f.stretch)
+			Feet.apply(f, mv, t, mv.startup + mv.active + mv.recovery)
 		return
 	var k := 1.0 - exp(-float(mv.rec) * T.DT)
 	for key in Rig.KEYS:
@@ -327,7 +330,7 @@ static func _attack_body(f: Dictionary, mv: Dictionary, base: Dictionary) -> voi
 		f.pose[key] += d * k
 	f.stretch += (1.0 - f.stretch) * (1.0 - exp(-14.0 * T.DT))
 	if mv.get("plant", false) and f.ground:
-		Rig.plant_front(f.pose, f.stretch)
+		Feet.apply(f, mv, t, mv.startup + mv.active + mv.recovery)
 
 
 ## whole-body turns: the somersaults on the double jump and the air dodge; otherwise settling upright

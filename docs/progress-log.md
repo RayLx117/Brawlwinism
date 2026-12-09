@@ -53,6 +53,13 @@ for future attacks. When its points look excessive, Ray gets a GIF and decides. 
       the 1-2 (`twist` 0.5: the other shoulder draws back as the punching one drives); the uppercut is now a boxer's rocket:
       a long glide in to 60 px, a deep knee-led bob under their chest, then the fist leaves the belly straight up as the
       body springs off both feet (hop 470, pop 820).
+- [x] Ray's notes 2: the string no longer skates. Planted feet (animations/feet.gd, move fields `plant` and `steps`): each
+      foot holds its spot on the floor while the body moves over it, and steps only in its window, matched to the arm
+      (jab: front foot in with the punch, rear foot drags up after; cross: pivot on the rear foot, front foot steps with the
+      drive, rear foot drags up after; uppercut: front then rear on the glide); both soles stay on one floor line (a wide
+      stance sinks the hips a little). The body sway (dx) is about +/-5 now (was up to 13). The whole combo moves forward:
+      each hit shoves them 14-16 px and the next punch steps in to its spacing (jab 82, cross 86; lock spot 92).
+      Rig.plant_front replaced by feet.gd.
 - Next: Ray's feedback on these.
 
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)

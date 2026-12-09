@@ -33,6 +33,9 @@ reviews (below): a note that holds up across moves becomes a rule here, dated.
    its window ends (`skid` only where a slide is the point). A carried speed is spread over the startup (`arrive`) so it
    lands on the contact frame. An aerial's drift obeys the same rule and doesn't speed back up after the hit. A step over
    about 10 px is keyed in the legs. Nothing moves the target before the hit lands.
+   Ground strings use planted feet (`plant`, `steps`): a foot never slides with the body; it holds its spot and steps
+   in its window, matched to the arm throwing (lead hand: front foot steps in, rear drags up; rear hand: pivot on the rear
+   foot, then it drags up). A string moves forward a little with every hit. (Ray, 2026-12-09)
 5. **Keys: drive, contact, through.** The contact key sits on the first active frame (linear easing in), the driving key
    (legs, hips) a frame or two before it, the follow-through about 2 frames after; the follow-through sits inside the hold,
    before the link. Light hits have about 9+ frames of startup (counted from the movement input for dash and slide moves)

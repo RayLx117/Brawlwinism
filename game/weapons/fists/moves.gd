@@ -19,7 +19,8 @@ extends RefCounted
 ##   gap       the spacing a move lands at (centre to centre, px; default its lock): its lunge stops dead there (an aerial:
 ##             its drift never closes inside it before the hit, and doesn't speed back up after it)
 ##   twist     the torso turns into the punch: the other shoulder draws back this share of the shoulder push (sp)
-##   plant     the front foot never leaves the floor (its leg reaches down whenever it would float: Rig.plant_front)
+##   plant     planted feet (animations/feet.gd): each foot holds its spot on the floor while the body moves over it, both
+##             soles on the floor; steps [[foot "f"/"b", from, to], ...] are when a foot glides to its keyed spot
 ##   skid      the lunge's speed slides on after its window (otherwise it ends dead: planted, no slide into them)
 ##   arrive    the carried speed is spread over the startup so it lands on the gap on the contact frame (the dash punch)
 ##   kill      a kill blow: the target ragdolls and the launch grows with their damage (spin: how fast they tumble)
@@ -61,17 +62,16 @@ static var MOVES := {
 	# dragging up after the step
 	"jab": {
 		"name": "jab", "air": false, "startup": 9, "active": 3, "recovery": 14, "link": 14, "next": 1,
-		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 2.5, "stun": 35, "kb": 110.0, "pop": 0.0, "lock": 95.0, "push": 12.0, "jc": true,
-		"lunge": [4, 6, 150.0], "rec": 11.0, "weight": 0, "hold": 5, "plant": true, "twist": 0.5,
+		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 2.5, "stun": 35, "kb": 110.0, "pop": 0.0, "lock": 92.0, "gap": 82.0, "push": 14.0, "jc": true,
+		"lunge": [4, 6, 170.0], "rec": 11.0, "weight": 0, "hold": 5, "plant": true, "twist": 0.5, "steps": [["f", 4, 9], ["b", 11, 16]],
 		"keys": [
-			{ "f": 5, "e": "io", "tl": 0.2, "hp": -0.08, "hd": -0.25, "dx": -6.5, "sp": -1.5, "fa": [14.0, -6.0], "fa3": -0.3,
-				"ba": [12.0, -8.0], "fl": [11.5, 21.5], "bl": [-15.5, 21.5], "bf": 0.0, "st": 1.0 },
-			{ "f": 7, "e": "io", "fl": [14.5, 19.5] },
-			{ "f": 8, "e": "io", "tl": 0.36, "hp": 0.0, "dx": 2.0, "sp": 2.0, "fa": [27.0, -4.0], "fa3": -0.1 },
-			{ "f": 9, "e": "lin", "tl": 0.52, "hd": -0.45, "dx": 10.0, "sp": 6.0, "fa": [37.0, -5.0], "fa3": 0.0, "ba": [11.0, -9.0],
-				"fl": [17.0, 23.0], "bl": [-19.0, 23.5], "bf": 0.45, "st": 1.06 },
-			{ "f": 12, "e": "out", "tl": 0.56, "dx": 12.0, "fa": [37.0, -4.0] },
-			{ "f": 16, "e": "io", "tl": 0.44, "dx": 7.0, "sp": 3.0, "fa": [31.0, 0.0], "fa3": -0.1, "bl": [-15.5, 23.0], "bf": 0.2, "st": 1.02 },
+			{ "f": 5, "e": "io", "tl": 0.2, "hp": -0.08, "hd": -0.25, "dx": -2.0, "sp": -1.5, "fa": [14.0, -6.0], "fa3": -0.3,
+				"ba": [12.0, -8.0], "fl": [12.0, 22.0], "bl": [-15.0, 22.0], "bf": 0.0, "st": 1.0 },
+			{ "f": 8, "e": "io", "tl": 0.36, "hp": 0.0, "dx": 1.5, "sp": 2.0, "fa": [27.0, -4.0], "fa3": -0.1 },
+			{ "f": 9, "e": "lin", "tl": 0.52, "hd": -0.45, "dx": 4.5, "sp": 6.0, "fa": [37.0, -5.0], "fa3": 0.0, "ba": [11.0, -9.0],
+				"fl": [16.0, 23.0], "bl": [-17.0, 23.5], "bf": 0.45, "st": 1.0 },
+			{ "f": 12, "e": "out", "tl": 0.56, "dx": 5.0, "fa": [37.0, -4.0] },
+			{ "f": 16, "e": "io", "tl": 0.44, "dx": 3.0, "sp": 3.0, "fa": [31.0, 0.0], "fa3": -0.1, "bl": [-14.5, 23.0], "bf": 0.2, "st": 1.0 },
 		],
 	},
 	# the cross: the rear fist cocks back by the ear as the hips turn away and the knees load; the front foot steps, the hips
@@ -80,17 +80,17 @@ static var MOVES := {
 	# fist at full reach before it all comes home
 	"cross": {
 		"name": "cross", "air": false, "startup": 11, "active": 3, "recovery": 16, "link": 15, "next": 2,
-		"hitbox": [["ba", 2]], "r": 7.0, "dmg": 3.5, "stun": 36, "kb": 150.0, "pop": 0.0, "lock": 100.0, "push": 14.0, "jc": true,
+		"hitbox": [["ba", 2]], "r": 7.0, "dmg": 3.5, "stun": 36, "kb": 150.0, "pop": 0.0, "lock": 92.0, "gap": 86.0, "push": 16.0, "jc": true,
 		"lunge": [6, 7, 170.0], "rec": 10.0, "weight": 1, "push_arm": "ba", "hold": 7, "plant": true, "twist": 0.5,
+		"steps": [["f", 8, 11], ["b", 14, 20]],
 		"keys": [
-			{ "f": 7, "e": "io", "tl": 0.2, "hp": -0.16, "hd": -0.22, "dx": -7.0, "sp": 0.0, "ba": [6.0, -6.0], "ba3": -0.3,
-				"fa": [23.0, -3.0], "fl": [12.0, 22.0], "bl": [-16.0, 21.5], "bf": 0.0, "st": 0.96 },
-			{ "f": 9, "e": "io", "fl": [15.0, 20.5] },
-			{ "f": 10, "e": "io", "tl": 0.46, "hp": 0.1, "dx": 4.0, "bf": 0.7, "st": 1.15, "ba": [19.0, -7.0] },
-			{ "f": 11, "e": "lin", "tl": 0.62, "hd": -0.7, "dx": 11.0, "sp": 7.0, "ba": [37.0, -5.0], "ba3": 0.0, "fa": [11.0, -9.0],
-				"fl": [18.0, 22.5], "bl": [-19.0, 24.5], "bf": 0.95, "st": 1.3 },
-			{ "f": 14, "e": "out", "tl": 0.7, "hp": 0.2, "dx": 13.5, "bf": 1.0, "st": 1.35, "ba": [37.0, -4.0] },
-			{ "f": 19, "e": "io", "tl": 0.55, "hp": 0.05, "dx": 10.0, "sp": 4.0, "ba": [32.0, 0.0], "ba3": -0.1, "bl": [-16.0, 23.0],
+			{ "f": 7, "e": "io", "tl": 0.2, "hp": -0.16, "hd": -0.22, "dx": -2.5, "sp": 0.0, "ba": [6.0, -6.0], "ba3": -0.3,
+				"fa": [23.0, -3.0], "fl": [13.0, 22.0], "bl": [-15.5, 22.0], "bf": 0.0, "st": 1.0 },
+			{ "f": 10, "e": "io", "tl": 0.46, "hp": 0.1, "dx": 2.0, "bf": 0.7, "st": 1.05, "ba": [19.0, -7.0] },
+			{ "f": 11, "e": "lin", "tl": 0.62, "hd": -0.7, "dx": 5.0, "sp": 7.0, "ba": [37.0, -5.0], "ba3": 0.0, "fa": [11.0, -9.0],
+				"fl": [16.0, 22.5], "bl": [-18.0, 23.5], "bf": 0.95, "st": 1.08 },
+			{ "f": 14, "e": "out", "tl": 0.7, "hp": 0.2, "dx": 6.0, "bf": 1.0, "st": 1.1, "ba": [37.0, -4.0] },
+			{ "f": 19, "e": "io", "tl": 0.55, "hp": 0.05, "dx": 4.0, "sp": 4.0, "ba": [32.0, 0.0], "ba3": -0.1, "bl": [-15.0, 23.0],
 				"bf": 0.5, "st": 1.12 },
 		],
 	},
@@ -102,6 +102,7 @@ static var MOVES := {
 		"name": "uppercut", "air": false, "startup": 18, "active": 4, "recovery": 28, "next": 0,
 		"hitbox": [["fa", 2]], "r": 8.0, "dmg": 6.0, "stun": 33, "kb": 300.0, "pop": 820.0, "kill": true, "spin": -7.5,
 		"gap": 60.0, "lunge": [3, 10, 370.0], "hop": 470.0, "rec": 12.0, "tele": true, "weight": 2, "hold": 8, "plant": true,
+		"steps": [["f", 2, 8], ["b", 7, 13]],
 		"keys": [
 			{ "f": 4, "e": "io", "tl": 0.45, "hd": -0.15, "dx": 0.0, "sp": 0.0, "fa": [8.0, 9.0], "ba": [10.0, -6.0],
 				"fl": [16.0, 19.5], "bl": [-17.0, 20.5], "ff": 0.0, "bf": 0.2 },
@@ -124,16 +125,17 @@ static var MOVES := {
 		"name": "sucker punch", "air": false, "startup": 18, "active": 4, "recovery": 30, "next": 0,
 		"hitbox": [["fa", 2]], "r": 8.0, "dmg": 5.5, "stun": 30, "kb": 560.0, "pop": 230.0, "kill": true, "spin": -9.0,
 		"gap": 92.0, "lunge": [10, 8, 330.0], "rec": 11.0, "tele": true, "weight": 2, "hold": 8, "turn": true, "plant": true,
+		"steps": [["f", 10, 15], ["b", 19, 26]],
 		"keys": [
-			{ "f": 10, "e": "io", "tl": -0.38, "hd": 0.08, "dx": -7.0, "sp": 0.0, "fa1": 2.75 + 0.38, "fa2": -0.55, "ba": [24.0, -3.0],
+			{ "f": 10, "e": "io", "tl": -0.38, "hd": 0.08, "dx": -3.0, "sp": 0.0, "fa1": 2.75 + 0.38, "fa2": -0.55, "ba": [24.0, -3.0],
 				"fl": [8.5, 22.0], "bl": [-12.5, 22.0], "ff": 0.0, "bf": 0.0 },
 			{ "f": 13, "e": "io", "fl": [20.0, 22.5] },
-			{ "f": 16, "e": "lin", "tl": -0.44, "dx": -8.5, "fa1": 2.88 + 0.44, "fl": [20.0, 22.5], "bl": [-20.0, 24.0], "bf": 0.8 },
-			{ "f": 17, "e": "io", "tl": 0.2, "dx": 2.0, "fa1": 3.0, "bl1": 0.8, "bl2": 0.25, "bf": 0.6, "bl": null },
-			{ "f": 18, "e": "lin", "tl": 0.5, "hd": -0.3, "dx": 10.0, "sp": 6.0, "fa1": 4.05, "fa2": -0.1, "ba1": 0.95, "ba2": -0.55,
+			{ "f": 16, "e": "lin", "tl": -0.44, "dx": -4.0, "fa1": 2.88 + 0.44, "fl": [20.0, 22.5], "bl": [-20.0, 24.0], "bf": 0.8 },
+			{ "f": 17, "e": "io", "tl": 0.2, "dx": 1.0, "fa1": 3.0, "bl1": 0.8, "bl2": 0.25, "bf": 0.6, "bl": null },
+			{ "f": 18, "e": "lin", "tl": 0.5, "hd": -0.3, "dx": 5.0, "sp": 6.0, "fa1": 4.05, "fa2": -0.1, "ba1": 0.95, "ba2": -0.55,
 				"fl1": -0.75, "fl2": 0.95, "ff": 0.0, "bf": 0.5, "fl": null },
-			{ "f": 20, "e": "out", "tl": 0.62, "hd": -0.32, "dx": 12.0, "fa1": TAU - 1.5 - 0.62 },
-			{ "f": 24, "e": "lin", "fa1": TAU - 1.3 - 0.62, "tl": 0.68, "dx": 13.0 },
+			{ "f": 20, "e": "out", "tl": 0.62, "hd": -0.32, "dx": 6.0, "fa1": TAU - 1.5 - 0.62 },
+			{ "f": 24, "e": "lin", "fa1": TAU - 1.3 - 0.62, "tl": 0.68, "dx": 6.5 },
 			{ "f": 27, "e": "io", "fa1": TAU - 0.75 - 0.7, "fa2": -0.45, "tl": 0.7, "hd": -0.25, "sp": 3.0 },
 		],
 	},

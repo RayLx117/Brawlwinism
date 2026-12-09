@@ -63,7 +63,10 @@ func _snap(f: Dictionary) -> Dictionary:
 			for p in preload("res://characters/rig.gd").SOLE:
 				low = maxf(low, ((f.R[side + "_ft"] as Transform2D) * p).y)
 		lift[side] = snappedf(f.y - low, 0.1) if low > -1e8 else 0.0
-	return { "lift_f": lift.fl, "lift_b": lift.bl, "x": f.x, "y": f.y, "sx": scr.x, "sy": scr.y, "vx": f.vx, "vy": f.vy, "facing": f.facing, "ground": f.ground,
+	var ank := [0.0, 0.0]   # each ankle's world x (planted feet hold still)
+	if f.R.has("fl_ft"):
+		ank = [snappedf((f.R.fl_ft as Transform2D).origin.x, 0.1), snappedf((f.R.bl_ft as Transform2D).origin.x, 0.1)]
+	return { "ank": ank, "lift_f": lift.fl, "lift_b": lift.bl, "x": f.x, "y": f.y, "sx": scr.x, "sy": scr.y, "vx": f.vx, "vy": f.vy, "facing": f.facing, "ground": f.ground,
 		"st": f.st, "move": f.move, "mt": f.mt, "phase": phase, "stun": f.stun, "damage": f.damage, "combo": f.combo,
 		"hurt_kind": f.hurt_kind }
 

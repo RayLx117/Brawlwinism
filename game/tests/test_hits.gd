@@ -38,7 +38,7 @@ func run(t) -> void:
 		if hit_at[0] < 0 and ss.fighters[1].st == "hitstun":
 			hit_at[0] = i)
 	t.check(hit_at[0] >= 0, "the jab hits a dummy 70 px away")
-	var want: float = Moves.MOVES.jab.lock
+	var want: float = Moves.gap(Moves.MOVES.jab, Moves.MOVES.jab.lock)   # (the running move's spacing)
 	var gap: float = b.x - s.fighters[0].x
 	t.check(absf(gap - want) < 4.0, "...and the lock eases them out to the jab's spot, %.0f px (%.1f)" % [want, gap])
 	t.check(b.facing == -1, "...turned round to face the hit")

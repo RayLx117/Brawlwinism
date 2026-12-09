@@ -124,40 +124,6 @@ const BONE_PARTS := { "hips": "hips", "abdomen": "abdomen", "chest": "chest", "h
 
 
 # ---------------------------------------------------------------- IK
-## keep the front foot on the floor: if its sole floats above the lowest point of the body (a rear heel up onto the toe, a
-## keyed step), the front leg reaches down until it's planted (q's fl1 / fl2, changed in place; the foot keeps its angle)
-static func plant_front(q: Dictionary, stretch_b := 1.0) -> void:
-	var base := Transform2D(Vector2(S, 0), Vector2(0, S), Vector2.ZERO)
-	var legs := _legs(base, q, stretch_b)
-	var low := { "f": -1e9, "b": -1e9 }
-	for side in low:
-		for p in SOLE:
-			low[side] = maxf(low[side], ((legs[side + "_ft"] as Transform2D) * p).y)
-	var d: float = (low.b - low.f) / S   # rig units the front sole floats
-	if d <= 0.05:
-		return
-	var lean: float = q.tl * SPINE[0] + q.hp
-	var inv := base.affine_inverse()
-	var ankle: Vector2 = inv * (legs.f_ft as Transform2D).origin - HIP.rotated(lean)
-	var a := leg_ik(ankle.x, ankle.y + d)
-	q.fl1 = a.x
-	q.fl2 = a.y
-	# out of reach: the rear leg, held at its length, swings further back for the rest (the body sinks onto the planted
-	# front foot; a driving rear leg stays straight, heel up)
-	legs = _legs(base, q, stretch_b)
-	var lf := -1e9
-	for p in SOLE:
-		lf = maxf(lf, ((legs.f_ft as Transform2D) * p).y)
-	var rest: float = (low.b - lf) / S
-	if rest <= 0.05:
-		return
-	var back: Vector2 = (inv * (legs.b_ft as Transform2D).origin - Vector2(-HIP.x, HIP.y).rotated(lean)) / stretch_b
-	var ny: float = back.y - rest / stretch_b
-	a = leg_ik(-sqrt(maxf(0.0, back.length_squared() - ny * ny)), ny)
-	q.bl1 = a.x
-	q.bl2 = a.y
-
-
 ## two-bone leg IK: hip -> ankle target (rig units, body frame), knee bends forward. Returns [hip angle, knee angle]
 static func leg_ik(tx: float, ty: float) -> Vector2:
 	var l1 := LEN_UPPER_LEG
