@@ -21,6 +21,7 @@ const ROLL_TUCK := 0.09                     # the air dodge's ink roll, as share
 const ROLL_SQUEEZE := [0.15, 0.7]           # ...squeezed tightest through the fastest part of the turn...
 const ROLL_TURN := 0.82                     # ...comes all the way round by here (pacing the distance covered)...
 const ROLL_OPEN := [0.62, 1.0]              # ...and flings open as it comes round
+const SLIDE_RISE := 8                       # frames: the end of a slide eases up into the run
 const CHASE_TILT := 0.8                     # the chase dash: the lunge turns this share of the way to its line
 const ARC_V := 700.0                        # px/s up / down that counts as fully rising / falling
 const ARC_EASE := 16.0                      # how quickly the arc's pose follows a sudden change of speed (per second)
@@ -115,6 +116,14 @@ static func boost(f: Dictionary) -> float:
 	return Move.boost_k(f) if f.boost_t > 0 else 0.0
 
 
+## how far down in the slide the body is: 1 riding it, easing back up to 0 over its last SLIDE_RISE frames (so it rises
+## into the run instead of popping up)
+static func slide_down(f: Dictionary) -> float:
+	if f.st != "slide":
+		return 0.0
+	return smoothstep(0.0, float(SLIDE_RISE), float(f.slide_t))
+
+
 ## sliding to a stop with no direction held, or pushing against the slide (turning round): the skid, not the gait
 static func braking(f: Dictionary) -> bool:
 	if not f.ground or f.crouch_k > 0.5:
@@ -175,9 +184,12 @@ static func animate(f: Dictionary) -> void:
 		"chase":   # the chase dash: a lunge after them, thrown along its line (no roll: it's no dodge)
 			target = Poses.DASH
 			rate = 45.0
-		"slide":
-			target = Poses.SLIDE
-			rate = 30.0
+		"slide":   # drops in at once, rides (lower and flatter the faster it goes), and eases up into the run at its end
+			var low := clampf((absf(f.vx) - T.SLIDE_SPEED) / (T.DASH_SLIDE_SPEED - T.SLIDE_SPEED), 0.0, 1.0)
+			target = Poses.mix(target, Poses.mix(Poses.SLIDE, Poses.SLIDE_LOW, low), slide_down(f))
+			if f.rot != 0.0:   # out of the dodge's roll: still balled up while it turns upright, then it opens into the slide
+				target = Poses.mix(target, Poses.TUCK, minf(1.0, absf(wrapf(f.rot, -PI, PI)) / 1.2))
+			rate = 45.0
 		"land":
 			target = Poses.mix(target, Poses.idle(secs, 0.8), minf(1.0, f.land_t / 4.0))
 			rate = 30.0
@@ -259,6 +271,10 @@ static func spin(f: Dictionary) -> void:
 		f.rot += wrapf(aim - f.rot, -PI, PI) * (1.0 - exp(-40.0 * dt))
 	elif f.st == "airdash":   # one forward somersault (rot is in the body's frame, so forward is the way it faces)
 		f.rot = TAU * roll_turn(roll_u(f))
+	elif f.st == "slide" and f.rot != 0.0:   # the dodge's roll landed into a dash-slide: the ball turns upright quickly (the
+		f.rot = wrapf(f.rot, -PI, PI) * exp(-32.0 * dt)   # short way round), staying balled up till it has (see animate)
+		if absf(f.rot) < 0.01:
+			f.rot = 0.0
 	else:
 		f.rot = wrapf(f.rot, -PI, PI) * exp(-14.0 * dt)
 		if absf(f.rot) < 0.002:

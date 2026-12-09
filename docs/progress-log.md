@@ -202,6 +202,12 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Slide 2, the dash-slide: an air dash diagonally down into the floor becomes a faster slide (DASH_SLIDE_SPEED 950, 0.5 s,
       about 300 px). A straight-down air dash into the floor is now a hard landing on the spot (it used to turn into a sideways
       ground dash). tests/test_slide.gd covers all of it.
+- [x] Slide 3, the look (poses.gd `SLIDE` / `SLIDE_LOW`, fighter_anim.gd `slide_down`): drops in at once (rate 45), rides laid
+      back on the hip with the lead heel skimming the floor (toe up), the back leg folded under, the back hand trailing on the
+      floor behind and the lead fist in guard; the faster it goes the lower and flatter (SLIDE_LOW at the dash-slide's speed).
+      Over its last 8 frames (`SLIDE_RISE`) it eases up into the run, the body rising with it (`slide_k` follows), so nothing
+      pops. Out of the dodge's roll into a dash-slide, the ball stays tucked while it turns upright the short way, then
+      opens into the slide. Preview: previews/slide.png (top: out of a run; bottom: the dash-slide).
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 

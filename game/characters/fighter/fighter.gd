@@ -257,7 +257,7 @@ static func _timers(sim: Dictionary, f: Dictionary) -> void:
 static func _finish(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	if f.st != "ragdoll":
 		Anim.animate(f)
-	f.slide_k += ((1.0 if f.st == "slide" or f.slide_hold else 0.0) - f.slide_k) * (1.0 - exp(-22.0 * T.DT))
+	f.slide_k += ((1.0 if f.slide_hold else Anim.slide_down(f)) - f.slide_k) * (1.0 - exp(-(30.0 if f.st == "slide" else 22.0) * T.DT))
 	f.R = Body.build_rig(f)
 	if f.st == "ragdoll":
 		Ragdoll.collide(sim, f, map)
