@@ -47,7 +47,7 @@ func run(t) -> void:
 	# the full string on a dummy from close, mid and far: every hit lands, the light hits leave no free frame, the finisher
 	# pressed in rhythm leaves none either, and no lunge carries the attacker into them
 	for start in [55.0, 90.0, 102.0]:   # (from much further the jab is out of reach, more so at a turned back)
-		for fin in [["uppercut", 0], ["sucker", In.RIGHT], ["spin_kick", In.DOWN]]:
+		for fin in [["uppercut", 0], ["sucker", In.RIGHT], ["headbutt", In.DOWN]]:
 			s = _setup(start)
 			var a: Dictionary = s.fighters[0]
 			b = s.fighters[1]
@@ -56,7 +56,8 @@ func run(t) -> void:
 			var hits := []
 			var free_mid := [0]
 			var lift := [0.0]
-			_play(s, 100, { 2: In.ATTACK, 10: In.ATTACK, 22: In.ATTACK }, fin[1], 20, func(ss, i):
+			var p3: int = 2 + int(Moves.MOVES.jab.link) + 6   # (the third press: early in the cross)
+			_play(s, 140, { 2: In.ATTACK, 10: In.ATTACK, p3: In.ATTACK }, fin[1], p3 - 2, func(ss, i):
 				var aa: Dictionary = ss.fighters[0]
 				if aa.st == "attack" and aa.ground and Moves.MOVES[aa.move].get("plant", false):
 					var low := -1e9
@@ -75,8 +76,7 @@ func run(t) -> void:
 			var tag := "%s from %.0f px" % [fin[0], start]
 			t.check(moves == ["jab", "cross", fin[0]], "jab > cross > %s comes out (%s)" % [tag, ", ".join(moves)])
 			t.check(hits == ["jab", "cross", fin[0]], "...all three land, %s (%s)" % [tag, ", ".join(hits)])
-			if fin[0] != "spin_kick":
-				t.check(lift[0] < 0.5, "...the front foot never leaves the floor (%.1f px up at most)" % lift[0])
+			t.check(lift[0] < 0.5, "...the front foot never leaves the floor (%.1f px up at most)" % lift[0])
 			t.check(free_mid[0] == 0, "...a true combo: never free between the hits (%d frames)" % free_mid[0])
 			t.check(closest[0] >= T.LUNGE_STOP - 2.0, "...never closer than %.0f px centre to centre (%.1f)" % [T.LUNGE_STOP, closest[0]])
 
@@ -102,16 +102,16 @@ func run(t) -> void:
 
 	# the lock lets go: stop attacking after the jab and they slide to a stop and recover, nowhere near being dragged along
 	s = _setup(90.0)
-	_play(s, 60, { 0: In.ATTACK })
+	_play(s, 90, { 0: In.ATTACK })
 	t.check(s.fighters[1].lock_by == -1 and s.fighters[1].st == "free", "after a lone jab the lock lets go and they recover")
 	var x1: float = s.fighters[1].x
 	_play(s, 30, {}, In.LEFT, 0)
 	t.check(absf(s.fighters[1].x - x1) < 0.5, "...and walking away doesn't drag them (moved %.1f)" % (s.fighters[1].x - x1))
 
-	# a finisher in rhythm (up to 7 frames past the cross's link) still lands for sure; a late one (well past it) leaves a
+	# a finisher in rhythm (up to 12 frames past the cross's link) still lands for sure; a late one (well past it) leaves a
 	# gap to parry: kill blows aren't guaranteed out of rhythm
 	var link_at: int = 2 + int(jab.link) + int(Moves.MOVES.cross.link)   # (the frame the cross's link opens)
-	for late in [[7, false], [14, true]]:
+	for late in [[12, false], [20, true]]:
 		s = _setup(90.0)
 		var free_before := [0]
 		var fin_hit := [false]
@@ -139,7 +139,8 @@ func run(t) -> void:
 	var fin_end := [-1]
 	var in_fin := [false]
 	var press: int = link_at + Moves.total(fin) - 3   # (3 frames before the finisher ends)
-	_play(s, press + 30, { 2: In.ATTACK, 10: In.ATTACK, 30: In.ATTACK, press: In.ATTACK }, In.RIGHT, 20, func(ss, i):
+	var p3: int = 2 + int(jab.link) + 6
+	_play(s, press + 30, { 2: In.ATTACK, 10: In.ATTACK, p3: In.ATTACK, press: In.ATTACK }, In.RIGHT, p3 - 2, func(ss, i):
 		var aa: Dictionary = ss.fighters[0]
 		if aa.st == "attack" and aa.mt == 0:
 			starts.append([aa.move, i])

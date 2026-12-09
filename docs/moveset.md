@@ -22,7 +22,7 @@ Damage was halved for every unarmed hit in v48 (Ray's plan: weapons and enhancem
 | cross | J again | .12 | .08 | .48 | 3.5 | 150 / 0 | True combo off the jab. Lunge 280, stun .3, jc |
 | uppercut | 3rd J, neutral | .27 | .12 | .72 | 6 | 340 / 780 | Kill, launches up. Sinks into a coil, then explodes up; the attacker hops (370) |
 | sucker punch | 3rd J + ←/→ | .26 | .10 | .74 | 5.5 | 560 / 230 | Kill, horizontal. Overhand haymaker cocked behind the head, lunge 330 |
-| spin kick | 3rd J + ↓ | .27 | .12 | .80 | 6 | 170 / 230 | Knockdown, not a launcher; details below |
+| headbutt | 3rd J + ↓ | .50 | .07 | 1.27 | 6 | 280 / 230 | Knockdown, not a launcher; details below (replaced the spin kick, Ray 2026-12-09) |
 | dash punch | J during/just after a ground dash | .07 | .09 | .44 | 3 | 210 / 60 | Keeps the dash speed (lunge 430), then cross and finisher. jc |
 | low kick | J while crouching | .06 | .07 | .34 | 2 | 100 / 0 | Then cross and finisher. jc |
 | slide kick | J while sliding | .05 | .22 | .46 | 3 | 120 / 760 | Launcher: pops them up and the slide carries on (keep .9). jc |
@@ -31,18 +31,14 @@ Damage was halved for every unarmed hit in v48 (Ray's plan: weapons and enhancem
 | flip kick | J + ↑ in the air | .08 | .12 | .36 | 3.5 | 60 / 720 | Juggle pop; floats you up. Stun 0.4 s (was 0.55): shorter than the fastest flip kick follow-up (0.44 s), so it can't loop into itself forever |
 | stomp | J + ↓ in the air | .20 | .14 | .50 | 5.5 | 90 / −760 | Kill spike that bounces grounded targets. Hangs a beat, then drops; fast fall is off during it |
 
-## Spin kick (down finisher), as Ray specified it
+## Headbutt (down finisher)
 
-- There is **no** 2D paper-flip spin.
-- The rear leg comes round tucked and foreshortened (stretch 0.8), then whips out to full extension at head height (stretch 1.4, `stretchAt`).
-- At the same moment the body seesaws back on the standing leg: head down near the floor, hands reaching down behind.
-- Only the foot and shin can hit (`tip: 3`, r 10), so it connects around head height. It reaches from point-blank out to about 120 px.
-- **On hit it's a knockdown (`down: true`):**
-  - The target is swept a quarter turn onto its back and slams flat without bouncing. Ground friction is high, so they slide only about 50 px.
-  - Ragdoll time equals the normal kill-hit ragdoll time at that damage (Ray asked for this).
-  - Then they get up.
-  - Launch barely grows with damage (`lsK` 0.25), and it never kills.
-- The attacker is free about 0.5 s after the hit, so you can be waiting when they get up.
+Ray (2026-12-09): the spin kick was replaced by a headbutt with the same short knockdown.
+- Both hands grab the collar on a short glide in (feet planted), then the body rears back, chin up, as the ink gathers on
+  the head; the rear leg drives and the forehead snaps down into their face, the hands yanking them onto it, then letting
+  go with a shove. The hitbox is the forehead to the middle of the head (`hd`, r 9). Lands at 56 px, centre to centre.
+- **On hit it's a knockdown (`down: true`):** swept flat onto their back without bouncing, ragdoll time equal to the normal
+  kill-hit time at that damage, launch barely growing with damage (`lsk` 0.25), then they get up.
 
 ## Verified combo routes
 

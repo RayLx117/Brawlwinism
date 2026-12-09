@@ -17,7 +17,7 @@ reviews (below): a note that holds up across moves becomes a rule here, dated.
 
 1. **Light string hits are true combos; finishers only in rhythm.** A light hit's hitstun (after combo decay) covers the next
    light hit pressed at *any* frame that still chains, plus 3 spare. A finisher (a kill blow) lands for sure only when it's
-   pressed in rhythm (buffered, or up to about 7 frames past the link frame): a late one leaves a gap they can parry (Ray's
+   pressed in rhythm (buffered, or up to about 12 frames past the link frame): a late one leaves a gap they can parry (Ray's
    v44 rule: kill blows are telegraphed and parryable). Checked on the review trace: the purple hitstun bar reaches the
    next HIT. (2026-12-09)
 2. **The combo lock holds the target; it never pulls them in or carries them** (move fields `lock`, `push`, `gap`;
@@ -44,18 +44,19 @@ reviews (below): a note that holds up across moves becomes a rule here, dated.
 6. **Reactions read the hit.** The flinch is picked by where it lands (head, body, legs); a launcher is reviewed with its
    follow-up. Flinches never point a limb at the attacker at strike height: a fighter that can't act never shows an
    actionable pose.
-7. **Knockdowns land flat and get up like a body.** A floor-level kill (spin kick, a stomp on someone standing) never
+7. **Knockdowns land flat and get up like a body.** A floor-level kill (the headbutt, a stomp on someone standing) never
    bounces or rotates past flat; it lies a beat, then sits up (knees tucked, a hand planted) before standing into the
    stance as control returns.
 8. **Chain windows come from the stun** (`Moves.chain_after`): a light hit's window after it ends is its hitstun (after one
    step of combo decay) minus the rest of its frames and the next hit's startup, minus 3 spare.
 
-9. **Paced, not spammy** (Ray, 2026-12-09). The ground string runs about 1.2 s from the first press to the end of the
-   finisher's follow-through (jab 11 frames of startup, a light punch's swing about 14 frames, the next hit at the link);
-   kill blows wind up slowest (24 frames on the ground). Every move has a `reuse` delay before the same move again,
-   scaled by its value (light 4, medium 6, kill blows 10; the ground string shares one, so after a finisher the next
-   jab waits 10). It must never read as a cooldown: a press during it is held and comes out the frame it ends, and a
-   chained string hit never waits.
+9. **Paced, with time to think** (Ray, 2026-12-09: "time to think about their inputs and possible combos while doing the
+   combo"). The ground string runs about 1.5 s from the first press to the end of the finisher's follow-through (jab 14
+   frames of startup, the next hit at the link); kill blows wind up slowest (30 frames on the ground). Light hits stun
+   long enough that the next press has about 10 frames after the move ends and still combos; a finisher up to 12 frames
+   past the link. Every move has a `reuse` delay before the same move again, scaled by its value (light 5, medium 8, kill
+   blows 12; the ground string shares one, so after a finisher the next jab waits 12). It must never read as a cooldown:
+   a press during it is held and comes out the frame it ends, and a chained string hit never waits.
 
 Rules 3-8: from the fist overhaul (2026-12-09).
 

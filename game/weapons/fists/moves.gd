@@ -65,17 +65,17 @@ static var MOVES := {
 	# chin; the body rolls on through behind the fist at full reach, then it comes back along the same line, the rear foot
 	# dragging up after the step
 	"jab": {
-		"name": "jab", "air": false, "startup": 11, "active": 3, "recovery": 17, "link": 17, "next": 1,
-		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 2.5, "stun": 43, "kb": 110.0, "pop": 0.0, "lock": 92.0, "gap": 82.0, "push": 14.0, "jc": true,
-		"lunge": [5, 7, 146.0], "rec": 11.0, "weight": 0, "reuse": 4, "group": "string", "hold": 6, "plant": true, "twist": 0.5, "steps": [["f", 5, 11], ["b", 13, 19]],
+		"name": "jab", "air": false, "startup": 14, "active": 3, "recovery": 21, "link": 21, "next": 1,
+		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 2.5, "stun": 59, "kb": 110.0, "pop": 0.0, "lock": 92.0, "gap": 82.0, "push": 14.0, "jc": true,
+		"lunge": [6, 9, 114.0], "rec": 11.0, "weight": 0, "reuse": 5, "group": "string", "hold": 8, "plant": true, "twist": 0.5, "steps": [["f", 6, 14], ["b", 16, 24]],
 		"keys": [
-			{ "f": 6, "e": "io", "tl": 0.2, "hp": -0.08, "hd": -0.25, "dx": -2.0, "sp": -1.5, "fa": [14.0, -6.0], "fa3": -0.3,
+			{ "f": 8, "e": "io", "tl": 0.2, "hp": -0.08, "hd": -0.25, "dx": -2.0, "sp": -1.5, "fa": [14.0, -6.0], "fa3": -0.3,
 				"ba": [12.0, -8.0], "fl": [12.0, 22.0], "bl": [-15.0, 22.0], "bf": 0.0, "st": 1.0 },
-			{ "f": 10, "e": "io", "tl": 0.36, "hp": 0.0, "dx": 1.5, "sp": 2.0, "fa": [27.0, -4.0], "fa3": -0.1 },
-			{ "f": 11, "e": "lin", "tl": 0.52, "hd": -0.45, "dx": 4.5, "sp": 6.0, "fa": [37.0, -5.0], "fa3": 0.0, "ba": [11.0, -9.0],
+			{ "f": 13, "e": "io", "tl": 0.36, "hp": 0.0, "dx": 1.5, "sp": 2.0, "fa": [27.0, -4.0], "fa3": -0.1 },
+			{ "f": 14, "e": "lin", "tl": 0.52, "hd": -0.45, "dx": 4.5, "sp": 6.0, "fa": [37.0, -5.0], "fa3": 0.0, "ba": [11.0, -9.0],
 				"fl": [16.0, 23.0], "bl": [-17.0, 23.5], "bf": 0.45, "st": 1.0 },
-			{ "f": 14, "e": "out", "tl": 0.56, "dx": 5.0, "fa": [37.0, -4.0] },
-			{ "f": 19, "e": "io", "tl": 0.44, "dx": 3.0, "sp": 3.0, "fa": [31.0, 0.0], "fa3": -0.1, "bl": [-14.5, 23.0], "bf": 0.2, "st": 1.0 },
+			{ "f": 18, "e": "out", "tl": 0.56, "dx": 5.0, "fa": [37.0, -4.0] },
+			{ "f": 24, "e": "io", "tl": 0.44, "dx": 3.0, "sp": 3.0, "fa": [31.0, 0.0], "fa3": -0.1, "bl": [-14.5, 23.0], "bf": 0.2, "st": 1.0 },
 		],
 	},
 	# the cross: the rear fist cocks back by the ear as the hips turn away and the knees load; the front foot steps, the hips
@@ -83,18 +83,18 @@ static var MOVES := {
 	# straight through at head height and the lead fist snaps back to the chin; the body keeps rolling through behind the
 	# fist at full reach before it all comes home
 	"cross": {
-		"name": "cross", "air": false, "startup": 13, "active": 3, "recovery": 20, "link": 18, "next": 2,
-		"hitbox": [["ba", 2]], "r": 7.0, "dmg": 3.5, "stun": 43, "kb": 150.0, "pop": 0.0, "lock": 92.0, "gap": 86.0, "push": 16.0, "jc": true,
-		"lunge": [7, 8, 149.0], "rec": 10.0, "weight": 1, "reuse": 6, "group": "string", "push_arm": "ba", "hold": 8, "plant": true, "twist": 0.5,
-		"steps": [["f", 9, 13], ["b", 16, 23]],
+		"name": "cross", "air": false, "startup": 16, "active": 3, "recovery": 25, "link": 22, "next": 2,
+		"hitbox": [["ba", 2]], "r": 7.0, "dmg": 3.5, "stun": 57, "kb": 150.0, "pop": 0.0, "lock": 92.0, "gap": 86.0, "push": 16.0, "jc": true,
+		"lunge": [9, 9, 132.0], "rec": 10.0, "weight": 1, "reuse": 8, "group": "string", "push_arm": "ba", "hold": 10, "plant": true, "twist": 0.5,
+		"steps": [["f", 11, 16], ["b", 20, 28]],
 		"keys": [
-			{ "f": 8, "e": "io", "tl": 0.2, "hp": -0.16, "hd": -0.22, "dx": -2.5, "sp": 0.0, "ba": [6.0, -6.0], "ba3": -0.3,
+			{ "f": 10, "e": "io", "tl": 0.2, "hp": -0.16, "hd": -0.22, "dx": -2.5, "sp": 0.0, "ba": [6.0, -6.0], "ba3": -0.3,
 				"fa": [23.0, -3.0], "fl": [13.0, 22.0], "bl": [-15.5, 22.0], "bf": 0.0, "st": 1.0 },
-			{ "f": 12, "e": "io", "tl": 0.46, "hp": 0.1, "dx": 2.0, "bf": 0.7, "st": 1.05, "ba": [19.0, -7.0] },
-			{ "f": 13, "e": "lin", "tl": 0.62, "hd": -0.7, "dx": 5.0, "sp": 7.0, "ba": [37.0, -5.0], "ba3": 0.0, "fa": [11.0, -9.0],
+			{ "f": 15, "e": "io", "tl": 0.46, "hp": 0.1, "dx": 2.0, "bf": 0.7, "st": 1.05, "ba": [19.0, -7.0] },
+			{ "f": 16, "e": "lin", "tl": 0.62, "hd": -0.7, "dx": 5.0, "sp": 7.0, "ba": [37.0, -5.0], "ba3": 0.0, "fa": [11.0, -9.0],
 				"fl": [16.0, 22.5], "bl": [-18.0, 23.5], "bf": 0.95, "st": 1.08 },
-			{ "f": 16, "e": "out", "tl": 0.7, "hp": 0.2, "dx": 6.0, "bf": 1.0, "st": 1.1, "ba": [37.0, -4.0] },
-			{ "f": 22, "e": "io", "tl": 0.55, "hp": 0.05, "dx": 4.0, "sp": 4.0, "ba": [32.0, 0.0], "ba3": -0.1, "bl": [-15.0, 23.0],
+			{ "f": 20, "e": "out", "tl": 0.7, "hp": 0.2, "dx": 6.0, "bf": 1.0, "st": 1.1, "ba": [37.0, -4.0] },
+			{ "f": 27, "e": "io", "tl": 0.55, "hp": 0.05, "dx": 4.0, "sp": 4.0, "ba": [32.0, 0.0], "ba3": -0.1, "bl": [-15.0, 23.0],
 				"bf": 0.5, "st": 1.12 },
 		],
 	},
@@ -103,22 +103,22 @@ static var MOVES := {
 	# ink gathers. Then the legs fire all at once off both feet: the fist leaves from the centre of the body and goes
 	# straight up past their chin like a rocket, the whole body springing up behind it and on into the air
 	"uppercut": {
-		"name": "uppercut", "air": false, "startup": 24, "active": 4, "recovery": 34, "next": 0,
+		"name": "uppercut", "air": false, "startup": 30, "active": 4, "recovery": 42, "next": 0,
 		"hitbox": [["fa", 2]], "r": 8.0, "dmg": 6.0, "stun": 33, "kb": 300.0, "pop": 820.0, "kill": true, "spin": -7.5,
-		"gap": 60.0, "lunge": [4, 13, 285.0], "hop": 470.0, "rec": 12.0, "tele": true, "weight": 2, "reuse": 10, "group": "string", "hold": 9, "plant": true,
-		"steps": [["f", 3, 11], ["b", 9, 17]],
+		"gap": 60.0, "lunge": [5, 16, 232.0], "hop": 470.0, "rec": 12.0, "tele": true, "weight": 2, "reuse": 12, "group": "string", "hold": 11, "plant": true,
+		"steps": [["f", 4, 14], ["b", 11, 21]],
 		"keys": [
-			{ "f": 5, "e": "io", "tl": 0.45, "hd": -0.15, "dx": 0.0, "sp": 0.0, "fa": [8.0, 9.0], "ba": [10.0, -6.0],
+			{ "f": 6, "e": "io", "tl": 0.45, "hd": -0.15, "dx": 0.0, "sp": 0.0, "fa": [8.0, 9.0], "ba": [10.0, -6.0],
 				"fl": [16.0, 19.5], "bl": [-17.0, 20.5], "ff": 0.0, "bf": 0.2 },
-			{ "f": 12, "e": "io", "tl": 0.5, "hd": 0.25, "dx": 0.0, "fa": [3.0, 15.0], "fa3": -0.2, "ba": [9.0, -3.0],
+			{ "f": 15, "e": "io", "tl": 0.5, "hd": 0.25, "dx": 0.0, "fa": [3.0, 15.0], "fa3": -0.2, "ba": [9.0, -3.0],
 				"fl": [16.0, 13.0], "bl": [-17.0, 13.5], "bf": 0.1 },
-			{ "f": 20, "e": "lin", "tl": 0.54, "hd": 0.3, "dx": -1.0, "fa": [1.0, 16.5], "fl": [15.5, 12.0], "bl": [-16.5, 12.5] },
-			{ "f": 23, "e": "in", "tl": 0.32, "hd": -0.05, "dx": 4.0, "fa": [6.0, 6.0], "ba": [6.0, 2.0],
+			{ "f": 25, "e": "lin", "tl": 0.54, "hd": 0.3, "dx": -1.0, "fa": [1.0, 16.5], "fl": [15.5, 12.0], "bl": [-16.5, 12.5] },
+			{ "f": 29, "e": "in", "tl": 0.32, "hd": -0.05, "dx": 4.0, "fa": [6.0, 6.0], "ba": [6.0, 2.0],
 				"fl": [12.0, 20.0], "bl": [-13.0, 20.5], "ff": 0.3, "bf": 0.7 },
-			{ "f": 24, "e": "lin", "tl": -0.02, "hd": -0.35, "dx": 7.0, "sp": 3.0, "fa": [14.0, -18.0], "fa3": 0.0, "ba": [-2.0, 12.0],
+			{ "f": 30, "e": "lin", "tl": -0.02, "hd": -0.35, "dx": 7.0, "sp": 3.0, "fa": [14.0, -18.0], "fa3": 0.0, "ba": [-2.0, 12.0],
 				"fl": [9.0, 23.5], "bl": [-11.0, 23.5], "ff": 0.9, "bf": 1.0 },
-			{ "f": 26, "e": "out", "tl": -0.22, "hd": -0.45, "dx": 7.0, "fa": [6.0, -35.0] },
-			{ "f": 32, "e": "io", "tl": -0.3, "hd": -0.3, "fa": [3.0, -33.0], "fa3": 0.2, "ba": [6.0, 4.0],
+			{ "f": 32, "e": "out", "tl": -0.22, "hd": -0.45, "dx": 7.0, "fa": [6.0, -35.0] },
+			{ "f": 39, "e": "io", "tl": -0.3, "hd": -0.3, "fa": [3.0, -33.0], "fa3": 0.2, "ba": [6.0, 4.0],
 				"fl": [10.0, 21.0], "bl": [-12.0, 19.0], "ff": 0.5, "bf": 0.7 },
 		],
 	},
@@ -126,41 +126,46 @@ static var MOVES := {
 	# held as the front foot reaches out on a long step; the hips and rear leg drive, then it comes over the top to the face
 	# with the body thrown in behind it, down through the target and on across the body
 	"sucker": {
-		"name": "sucker punch", "air": false, "startup": 24, "active": 4, "recovery": 36, "next": 0,
+		"name": "sucker punch", "air": false, "startup": 30, "active": 4, "recovery": 45, "next": 0,
 		"hitbox": [["fa", 2]], "r": 8.0, "dmg": 5.5, "stun": 30, "kb": 560.0, "pop": 230.0, "kill": true, "spin": -9.0,
-		"gap": 92.0, "lunge": [13, 11, 240.0], "rec": 11.0, "tele": true, "weight": 2, "reuse": 10, "group": "string", "hold": 9, "turn": true, "plant": true,
-		"steps": [["f", 13, 20], ["b", 25, 33]],
+		"gap": 92.0, "lunge": [16, 14, 189.0], "rec": 11.0, "tele": true, "weight": 2, "reuse": 12, "group": "string", "hold": 11, "turn": true, "plant": true,
+		"steps": [["f", 16, 25], ["b", 31, 40]],
 		"keys": [
-			{ "f": 13, "e": "io", "tl": -0.38, "hd": 0.08, "dx": -3.0, "sp": 0.0, "fa1": 2.75 + 0.38, "fa2": -0.55, "ba": [24.0, -3.0],
+			{ "f": 16, "e": "io", "tl": -0.38, "hd": 0.08, "dx": -3.0, "sp": 0.0, "fa1": 2.75 + 0.38, "fa2": -0.55, "ba": [24.0, -3.0],
 				"fl": [8.5, 22.0], "bl": [-12.5, 22.0], "ff": 0.0, "bf": 0.0 },
-			{ "f": 17, "e": "io", "fl": [20.0, 22.5] },
-			{ "f": 21, "e": "lin", "tl": -0.44, "dx": -4.0, "fa1": 2.88 + 0.44, "fl": [20.0, 22.5], "bl": [-20.0, 24.0], "bf": 0.8 },
-			{ "f": 23, "e": "io", "tl": 0.2, "dx": 1.0, "fa1": 3.0, "bl1": 0.8, "bl2": 0.25, "bf": 0.6, "bl": null },
-			{ "f": 24, "e": "lin", "tl": 0.5, "hd": -0.3, "dx": 5.0, "sp": 6.0, "fa1": 4.05, "fa2": -0.1, "ba1": 0.95, "ba2": -0.55,
+			{ "f": 21, "e": "io", "fl": [20.0, 22.5] },
+			{ "f": 26, "e": "lin", "tl": -0.44, "dx": -4.0, "fa1": 2.88 + 0.44, "fl": [20.0, 22.5], "bl": [-20.0, 24.0], "bf": 0.8 },
+			{ "f": 29, "e": "io", "tl": 0.2, "dx": 1.0, "fa1": 3.0, "bl1": 0.8, "bl2": 0.25, "bf": 0.6, "bl": null },
+			{ "f": 30, "e": "lin", "tl": 0.5, "hd": -0.3, "dx": 5.0, "sp": 6.0, "fa1": 4.05, "fa2": -0.1, "ba1": 0.95, "ba2": -0.55,
 				"fl1": -0.75, "fl2": 0.95, "ff": 0.0, "bf": 0.5, "fl": null },
-			{ "f": 26, "e": "out", "tl": 0.62, "hd": -0.32, "dx": 6.0, "fa1": TAU - 1.5 - 0.62 },
-			{ "f": 30, "e": "lin", "fa1": TAU - 1.3 - 0.62, "tl": 0.68, "dx": 6.5 },
-			{ "f": 34, "e": "io", "fa1": TAU - 0.75 - 0.7, "fa2": -0.45, "tl": 0.7, "hd": -0.25, "sp": 3.0 },
+			{ "f": 32, "e": "out", "tl": 0.62, "hd": -0.32, "dx": 6.0, "fa1": TAU - 1.5 - 0.62 },
+			{ "f": 37, "e": "lin", "fa1": TAU - 1.3 - 0.62, "tl": 0.68, "dx": 6.5 },
+			{ "f": 42, "e": "io", "fa1": TAU - 0.75 - 0.7, "fa2": -0.45, "tl": 0.7, "hd": -0.25, "sp": 3.0 },
 		],
 	},
-	# down finisher: the rear leg swings round tucked and foreshortened, then whips out straight at head height while the body
-	# seesaws back on the standing leg, head down near the floor. Only the foot and shin hit. A knockdown, never a launch.
-	"spin_kick": {
-		"name": "spin kick", "air": false, "startup": 24, "active": 5, "recovery": 34, "next": 0,
-		"hitbox": [["bl", 3]], "r": 10.0, "dmg": 6.0, "stun": 30, "kb": 170.0, "pop": 230.0, "kill": true, "down": true, "lsk": 0.25,
-		"spin": -4.5, "gap": 88.0, "lunge": [1, 8, 188.0], "rec": 11.0, "tele": true, "weight": 2, "reuse": 10, "group": "string", "hold": 8, "rear_front": true,
+	# down finisher: the headbutt, a knockdown. Both hands reach out and grab them by the collar on a short glide in (feet
+	# planted); held a beat while the ink gathers on the head, the body rears back, chin up, pulling them in. Then the rear
+	# leg drives, the hands yank them onto it and the forehead snaps down and through their face, the whole body pitching in
+	# behind it; the hands let go with a shove as it comes back. Swept flat onto the floor, never a launch.
+	"headbutt": {
+		"name": "headbutt", "air": false, "startup": 30, "active": 4, "recovery": 42, "next": 0,
+		"hitbox": [["hd", 2]], "r": 9.0, "dmg": 6.0, "stun": 30, "kb": 280.0, "pop": 230.0, "kill": true, "down": true, "lsk": 0.25,
+		"spin": -4.5, "gap": 56.0, "lunge": [3, 12, 260.0], "rec": 11.0, "tele": true, "weight": 2, "reuse": 12, "group": "string",
+		"hold": 11, "plant": true, "steps": [["f", 3, 12], ["b", 10, 18]],
 		"keys": [
-			{ "f": 3, "e": "io", "fl": [12.0, 22.0], "ff": 0.3 },
-			{ "f": 5, "e": "io", "fl": [10.0, 26.5], "ff": 0.0 },
-			{ "f": 9, "e": "lin", "tl": 0.45, "hd": -0.2, "dx": -2.0, "fl1": -0.25, "fl2": 0.6, "ff": 0.0, "bl1": 1.0, "bl2": 1.2, "bf": 0.7,
-				"fa1": -1.3, "fa2": -0.6, "ba1": -0.9, "ba2": -0.8, "st": 1.0, "sp": 0.0 },
-			{ "f": 21, "e": "io", "tl": -0.9, "hd": 0.15, "dx": 0.0, "fl1": 0.05, "fl2": 0.15, "bl1": -1.7, "bl2": 2.3, "bf": 0.9,
-				"fa1": 1.6, "fa2": 0.3, "ba1": 1.4, "ba2": 0.4, "st": 0.8 },
-			{ "f": 24, "e": "lin", "tl": -2.1, "hd": 0.1, "dx": 4.0, "fl1": 0.12, "fl2": 0.1, "bl1": -2.45, "bl2": 0.02, "bf": -0.5,
-				"fa1": 2.5, "fa2": 0.1, "ba1": 2.25, "ba2": 0.2, "st": 1.4 },
-			{ "f": 26, "e": "out", "tl": -2.25, "bl1": -2.7, "bf": -0.6 },
-			{ "f": 30, "e": "io", "tl": -1.9, "bl1": -2.2, "bl2": 0.35 },
-			{ "f": 36, "e": "io", "st": 1.0, "tl": -1.6, "fa1": 0.5, "ba1": 0.3 },
+			{ "f": 8, "e": "io", "tl": 0.15, "hd": -0.05, "dx": 0.0, "sp": 2.0, "fa": [33.0, -11.0], "fa3": 0.3, "ba": [31.0, -9.0],
+				"ba3": 0.3, "fl": [15.0, 22.0], "bl": [-16.0, 22.0], "ff": 0.0, "bf": 0.2, "st": 1.0 },
+			{ "f": 18, "e": "io", "tl": -0.38, "hd": -0.3, "dx": -4.5, "sp": 0.0, "fa": [29.0, -14.0], "ba": [27.0, -12.0],
+				"fl": [14.0, 20.5], "bl": [-16.0, 20.5], "bf": 0.1 },
+			{ "f": 26, "e": "lin", "tl": -0.5, "hd": -0.38, "dx": -6.0, "fa": [28.0, -15.0], "ba": [26.0, -13.0],
+				"fl": [14.0, 20.0], "bl": [-16.0, 20.0] },
+			{ "f": 29, "e": "in", "tl": -0.05, "hd": 0.05, "dx": 0.0, "fa": [24.0, -11.0], "ba": [22.0, -9.0],
+				"fl": [15.0, 21.5], "bl": [-17.5, 22.5], "bf": 0.6, "st": 1.05 },
+			{ "f": 30, "e": "lin", "tl": 0.45, "hd": 0.45, "dx": 6.0, "sp": 3.0, "fa": [19.0, -6.0], "ba": [17.0, -4.0],
+				"fl": [16.0, 22.5], "bl": [-19.0, 23.5], "bf": 0.9, "st": 1.1 },
+			{ "f": 33, "e": "out", "tl": 0.58, "hd": 0.52, "dx": 7.5, "fa": [16.0, -3.0], "ba": [14.0, -1.0] },
+			{ "f": 41, "e": "io", "tl": 0.35, "hd": 0.2, "dx": 4.5, "sp": 4.0, "fa": [31.0, -2.0], "fa3": 0.0, "ba": [28.0, 0.0],
+				"ba3": 0.0, "bl": [-16.0, 23.0], "bf": 0.4, "st": 1.05 },
 		],
 	},
 	# ---------------------------------------------------------------- out of movement
@@ -168,118 +173,118 @@ static var MOVES := {
 	# cheek as the front foot reaches out; the rear leg drives straight, the fist goes through at head height with the body
 	# stretched out behind it and the rear fist guarding, then the rear foot drags up as it comes back
 	"dash_punch": {
-		"name": "dash punch", "air": false, "startup": 9, "active": 4, "recovery": 20, "link": 17, "next": 1,
-		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 3.0, "stun": 47, "kb": 210.0, "pop": 0.0, "lock": 100.0, "push": 12.0, "jc": true,
-		"lunge": [0, 12, 358.0], "skid": true, "arrive": true, "rec": 11.0, "weight": 1, "reuse": 6, "hold": 8,
+		"name": "dash punch", "air": false, "startup": 11, "active": 4, "recovery": 25, "link": 21, "next": 1,
+		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 3.0, "stun": 64, "kb": 210.0, "pop": 0.0, "lock": 100.0, "push": 12.0, "jc": true,
+		"lunge": [0, 15, 286.0], "skid": true, "arrive": true, "rec": 11.0, "weight": 1, "reuse": 8, "hold": 10,
 		"keys": [
-			{ "f": 4, "e": "io", "tl": 0.5, "hd": -0.3, "dx": 0.0, "sp": 0.0, "fa": [14.0, -4.0], "fa3": -0.3, "ba": [12.0, -7.0],
+			{ "f": 5, "e": "io", "tl": 0.5, "hd": -0.3, "dx": 0.0, "sp": 0.0, "fa": [14.0, -4.0], "fa3": -0.3, "ba": [12.0, -7.0],
 				"fl": [18.0, 20.0], "bl": [-20.0, 22.0], "ff": 0.2, "bf": 0.8, "st": 1.05 },
-			{ "f": 8, "e": "io", "tl": 0.55, "dx": 6.0, "sp": 3.0, "fa": [26.0, -4.0], "fa3": -0.1 },
-			{ "f": 9, "e": "lin", "tl": 0.62, "hd": -0.45, "dx": 12.0, "sp": 7.0, "fa": [37.0, -4.0], "fa3": 0.0, "ba": [11.0, -9.0],
+			{ "f": 10, "e": "io", "tl": 0.55, "dx": 6.0, "sp": 3.0, "fa": [26.0, -4.0], "fa3": -0.1 },
+			{ "f": 11, "e": "lin", "tl": 0.62, "hd": -0.45, "dx": 12.0, "sp": 7.0, "fa": [37.0, -4.0], "fa3": 0.0, "ba": [11.0, -9.0],
 				"fl": [20.0, 22.5], "bl": [-22.0, 24.0], "ff": 0.0, "bf": 0.9, "st": 1.3 },
-			{ "f": 12, "e": "out", "tl": 0.66, "dx": 14.0, "fa": [37.0, -3.0], "st": 1.34 },
-			{ "f": 18, "e": "io", "tl": 0.48, "dx": 9.0, "sp": 3.0, "fa": [31.0, 0.0], "fa3": -0.1, "bl": [-17.0, 23.0], "bf": 0.4, "st": 1.1 },
+			{ "f": 15, "e": "out", "tl": 0.66, "dx": 14.0, "fa": [37.0, -3.0], "st": 1.34 },
+			{ "f": 21, "e": "io", "tl": 0.48, "dx": 9.0, "sp": 3.0, "fa": [31.0, 0.0], "fa3": -0.1, "bl": [-17.0, 23.0], "bf": 0.4, "st": 1.1 },
 		],
 	},
 	# crouching: a short snap kick to the shin, staying low. The lead knee starts up and chambers under the body as the
 	# weight sinks onto the planted rear leg (kept at crouch depth), then the foot snaps out along the floor with the body
 	# easing back against it, holds, and folds back into the crouch
 	"low_kick": {
-		"name": "low kick", "air": false, "startup": 11, "active": 3, "recovery": 18, "link": 17, "next": 1,
-		"hitbox": [["fl", 3]], "r": 7.0, "dmg": 2.0, "stun": 44, "kb": 100.0, "pop": 0.0, "lock": 92.0, "push": 8.0, "jc": true,
-		"lunge": [4, 6, 100.0], "rec": 12.0, "weight": 0, "reuse": 4, "crouch": true, "hold": 5,
+		"name": "low kick", "air": false, "startup": 14, "active": 3, "recovery": 22, "link": 21, "next": 1,
+		"hitbox": [["fl", 3]], "r": 7.0, "dmg": 2.0, "stun": 60, "kb": 100.0, "pop": 0.0, "lock": 92.0, "push": 8.0, "jc": true,
+		"lunge": [5, 8, 75.0], "rec": 12.0, "weight": 0, "reuse": 5, "crouch": true, "hold": 6,
 		"keys": [
-			{ "f": 2, "e": "io", "tl": 0.72, "fl": [8.0, 9.0], "ff": 0.3, "bl": [-14.0, 10.5] },
-			{ "f": 6, "e": "io", "tl": 0.6, "hd": -0.45, "dx": -3.0, "sp": 0.0, "fa": [20.0, -3.0], "ba": [12.0, -8.0],
+			{ "f": 3, "e": "io", "tl": 0.72, "fl": [8.0, 9.0], "ff": 0.3, "bl": [-14.0, 10.5] },
+			{ "f": 8, "e": "io", "tl": 0.6, "hd": -0.45, "dx": -3.0, "sp": 0.0, "fa": [20.0, -3.0], "ba": [12.0, -8.0],
 				"fl": [6.0, 6.0], "ff": 0.5, "bl": [-14.0, 11.0], "bf": 0.2 },
-			{ "f": 10, "e": "io", "tl": 0.52, "dx": 0.0, "fl": [14.0, 8.0], "ff": 0.3 },
-			{ "f": 11, "e": "lin", "tl": 0.45, "hd": -0.35, "dx": 4.0, "fl": [27.0, 10.5], "ff": -0.15, "fa": [18.0, -4.0], "bl": [-15.0, 11.5] },
-			{ "f": 14, "e": "out", "tl": 0.42, "dx": 5.0, "fl": [28.5, 11.0] },
-			{ "f": 18, "e": "io", "tl": 0.6, "dx": 2.0, "fl": [11.0, 10.5], "ff": 0.1 },
+			{ "f": 13, "e": "io", "tl": 0.52, "dx": 0.0, "fl": [14.0, 8.0], "ff": 0.3 },
+			{ "f": 14, "e": "lin", "tl": 0.45, "hd": -0.35, "dx": 4.0, "fl": [27.0, 10.5], "ff": -0.15, "fa": [18.0, -4.0], "bl": [-15.0, 11.5] },
+			{ "f": 17, "e": "out", "tl": 0.42, "dx": 5.0, "fl": [28.5, 11.0] },
+			{ "f": 22, "e": "io", "tl": 0.6, "dx": 2.0, "fl": [11.0, 10.5], "ff": 0.1 },
 		],
 	},
 	# out of a slide: the lead knee folds in, then the foot flicks up off the floor and lifts them, the body laid right back,
 	# and keeps rising after the contact. The slide carries on
 	"slide_kick": {
-		"name": "slide kick", "air": false, "startup": 6, "active": 7, "recovery": 19, "next": 0,
-		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 3.0, "stun": 49, "kb": 200.0, "pop": 760.0, "jc": true,
-		"rec": 12.0, "weight": 1, "reuse": 6, "slide": true, "keep": 0.6, "hold": 7,
+		"name": "slide kick", "air": false, "startup": 8, "active": 7, "recovery": 24, "next": 0,
+		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 3.0, "stun": 61, "kb": 200.0, "pop": 760.0, "jc": true,
+		"rec": 12.0, "weight": 1, "reuse": 8, "slide": true, "keep": 0.6, "hold": 9,
 		"keys": [
-			{ "f": 4, "e": "io", "fl2": 1.4, "ff": 0.25, "tl": -0.25, "hd": 0.15 },
-			{ "f": 5, "e": "io", "fl1": -1.4, "fl2": 0.7, "tl": -0.6, "hd": 0.4, "fa1": 0.8, "fa2": -0.7, "ba1": 1.8, "ba2": -0.4 },
-			{ "f": 6, "e": "lin", "fl1": -2.03, "fl2": 0.0, "ff": -0.75, "bl1": -0.95, "bl2": 2.45, "tl": -1.0, "hd": 0.6,
+			{ "f": 5, "e": "io", "fl2": 1.4, "ff": 0.25, "tl": -0.25, "hd": 0.15 },
+			{ "f": 7, "e": "io", "fl1": -1.4, "fl2": 0.7, "tl": -0.6, "hd": 0.4, "fa1": 0.8, "fa2": -0.7, "ba1": 1.8, "ba2": -0.4 },
+			{ "f": 8, "e": "lin", "fl1": -2.03, "fl2": 0.0, "ff": -0.75, "bl1": -0.95, "bl2": 2.45, "tl": -1.0, "hd": 0.6,
 				"fa1": 1.2, "fa2": -0.6, "ba1": 2.2, "ba2": -0.1 },
-			{ "f": 10, "e": "out", "fl1": -2.5, "ff": -0.95, "tl": -1.25, "hd": 0.7 },
-			{ "f": 14, "e": "lin", "fl1": -2.52, "tl": -1.25 },
-			{ "f": 19, "e": "io", "fl1": -1.7, "fl2": 0.3, "tl": -0.9, "hd": 0.45 },
+			{ "f": 13, "e": "out", "fl1": -2.5, "ff": -0.95, "tl": -1.25, "hd": 0.7 },
+			{ "f": 17, "e": "lin", "fl1": -2.52, "tl": -1.25 },
+			{ "f": 23, "e": "io", "fl1": -1.7, "fl2": 0.3, "tl": -0.9, "hd": 0.45 },
 		],
 	},
 	# ---------------------------------------------------------------- aerials (picked by the direction held)
 	# neutral: both knees tuck up tight, then both legs shoot out at once, arms thrown up and back: hits whoever is on
 	# either side; the split opens a touch further past the contact before the legs gather again
 	"nair": {
-		"name": "split kick", "air": true, "startup": 8, "active": 7, "recovery": 14,
-		"hitbox": [["fl", 3], ["bl", 3]], "r": 8.0, "dmg": 2.5, "stun": 32, "kb": 150.0, "pop": 300.0, "two_sided": true, "jc": true,
-		"grav": [0.5, 0.5], "land": 6, "rec": 14.0, "weight": 0, "reuse": 4, "hold": 6,
+		"name": "split kick", "air": true, "startup": 10, "active": 7, "recovery": 18,
+		"hitbox": [["fl", 3], ["bl", 3]], "r": 8.0, "dmg": 2.5, "stun": 40, "kb": 150.0, "pop": 300.0, "two_sided": true, "jc": true,
+		"grav": [0.5, 0.5], "land": 6, "rec": 14.0, "weight": 0, "reuse": 5, "hold": 8,
 		"keys": [
-			{ "f": 5, "e": "io", "fl1": -1.3, "fl2": 2.3, "bl1": -1.0, "bl2": 2.2, "ff": 0.4, "bf": 0.4, "tl": -0.15, "hd": 0.05,
+			{ "f": 6, "e": "io", "fl1": -1.3, "fl2": 2.3, "bl1": -1.0, "bl2": 2.2, "ff": 0.4, "bf": 0.4, "tl": -0.15, "hd": 0.05,
 				"fa1": -1.6, "fa2": -1.4, "ba1": -1.6, "ba2": -1.4, "dx": 0.0, "sp": 0.0 },
-			{ "f": 7, "e": "io", "fl1": -1.4, "fl2": 1.2, "bl1": 0.3, "bl2": 1.1, "tl": 0.1, "fa1": -1.6, "ba1": -1.4 },
-			{ "f": 8, "e": "lin", "fl1": -1.5, "fl2": 0.04, "ff": -0.05, "bl1": 1.45, "bl2": 0.06, "bf": 1.4, "tl": 0.02, "hd": 0.0,
+			{ "f": 9, "e": "io", "fl1": -1.4, "fl2": 1.2, "bl1": 0.3, "bl2": 1.1, "tl": 0.1, "fa1": -1.6, "ba1": -1.4 },
+			{ "f": 10, "e": "lin", "fl1": -1.5, "fl2": 0.04, "ff": -0.05, "bl1": 1.45, "bl2": 0.06, "bf": 1.4, "tl": 0.02, "hd": 0.0,
 				"fa1": -2.5, "fa2": -0.6, "ba1": -2.2, "ba2": -0.7 },
-			{ "f": 11, "e": "out", "fl1": -1.62, "bl1": 1.58, "fa1": -2.65, "ba1": -2.35 },
-			{ "f": 20, "e": "io", "fl1": -1.2, "fl2": 0.9, "bl1": 0.9, "bl2": 0.9, "tl": 0.1 },
+			{ "f": 13, "e": "out", "fl1": -1.62, "bl1": 1.58, "fa1": -2.65, "ba1": -2.35 },
+			{ "f": 24, "e": "io", "fl1": -1.2, "fl2": 0.9, "bl1": 0.9, "bl2": 0.9, "tl": 0.1 },
 		],
 	},
 	# side: the flying kick, a slightly weaker kill blow. Chambered tight (knee to the chest, held while the ink gathers),
 	# then the lead leg drives out with the body laid back behind it, and the body keeps laying back past the contact
 	"fair": {
-		"name": "flying kick", "air": true, "startup": 17, "active": 5, "recovery": 23,
+		"name": "flying kick", "air": true, "startup": 21, "active": 5, "recovery": 29,
 		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 5.0, "stun": 30, "kb": 520.0, "pop": 300.0, "kill": true, "spin": -8.0, "gap": 88.0,
-		"grav": [0.55, 0.55], "land": 12, "rec": 12.0, "tele": true, "weight": 2, "reuse": 10, "hold": 7, "turn": true,
+		"grav": [0.55, 0.55], "land": 12, "rec": 12.0, "tele": true, "weight": 2, "reuse": 12, "hold": 9, "turn": true,
 		"float": [200.0, 520.0, 0.4],
 		"keys": [
-			{ "f": 9, "e": "io", "fl1": -1.45, "fl2": 2.3, "ff": 0.3, "bl1": -0.7, "bl2": 1.9, "bf": 0.4, "tl": -0.15, "hd": 0.05,
+			{ "f": 11, "e": "io", "fl1": -1.45, "fl2": 2.3, "ff": 0.3, "bl1": -0.7, "bl2": 1.9, "bf": 0.4, "tl": -0.15, "hd": 0.05,
 				"fa1": -0.9, "fa2": -1.9, "ba1": -0.5, "ba2": -2.0, "dx": 0.0, "sp": 0.0 },
-			{ "f": 14, "e": "lin", "fl1": -1.55, "fl2": 2.4, "tl": -0.2 },
-			{ "f": 16, "e": "io", "fl1": -1.6, "fl2": 1.3, "tl": -0.5, "hd": 0.3, "fa1": 0.2, "ba1": 0.4 },
-			{ "f": 17, "e": "lin", "fl1": -1.62, "fl2": 0.02, "ff": -0.05, "bl1": -0.35, "bl2": 1.5, "bf": 0.3, "tl": -0.85, "hd": 0.6,
+			{ "f": 17, "e": "lin", "fl1": -1.55, "fl2": 2.4, "tl": -0.2 },
+			{ "f": 20, "e": "io", "fl1": -1.6, "fl2": 1.3, "tl": -0.5, "hd": 0.3, "fa1": 0.2, "ba1": 0.4 },
+			{ "f": 21, "e": "lin", "fl1": -1.62, "fl2": 0.02, "ff": -0.05, "bl1": -0.35, "bl2": 1.5, "bf": 0.3, "tl": -0.85, "hd": 0.6,
 				"dx": 6.0, "fa1": 1.0, "fa2": -0.4, "ba1": 1.25, "ba2": -0.5 },
-			{ "f": 20, "e": "out", "tl": -0.98, "hd": 0.68, "dx": 7.0, "fl1": -1.68 },
-			{ "f": 27, "e": "io", "tl": -0.6, "fl1": -1.4, "fl2": 0.6, "bl1": -0.5 },
+			{ "f": 25, "e": "out", "tl": -0.98, "hd": 0.68, "dx": 7.0, "fl1": -1.68 },
+			{ "f": 33, "e": "io", "tl": -0.6, "fl1": -1.4, "fl2": 0.6, "bl1": -0.5 },
 		],
 	},
 	# up: the flip kick, a juggle. The knee comes up as the body leans in, then the lead leg swings up in front of the face
 	# and on over the head
 	"uair": {
-		"name": "flip kick", "air": true, "startup": 8, "active": 6, "recovery": 15,
-		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 3.5, "stun": 27, "kb": 60.0, "pop": 720.0, "jc": true, "rise_cap": 250.0,
-		"grav": [0.6, 0.6], "land": 7, "rec": 14.0, "weight": 1, "reuse": 6, "float_up": -250.0, "hold": 6,
+		"name": "flip kick", "air": true, "startup": 10, "active": 6, "recovery": 19,
+		"hitbox": [["fl", 3]], "r": 8.0, "dmg": 3.5, "stun": 34, "kb": 60.0, "pop": 720.0, "jc": true, "rise_cap": 250.0,
+		"grav": [0.6, 0.6], "land": 7, "rec": 14.0, "weight": 1, "reuse": 8, "float_up": -250.0, "hold": 8,
 		"keys": [
-			{ "f": 5, "e": "io", "fl1": -1.2, "fl2": 2.1, "ff": 0.4, "bl1": -0.5, "bl2": 1.6, "bf": 0.5, "tl": 0.22,
+			{ "f": 6, "e": "io", "fl1": -1.2, "fl2": 2.1, "ff": 0.4, "bl1": -0.5, "bl2": 1.6, "bf": 0.5, "tl": 0.22,
 				"fa1": 0.2, "fa2": -1.6, "ba1": 0.4, "ba2": -1.6, "dx": 0.0, "sp": 0.0 },
-			{ "f": 7, "e": "io", "fl1": -1.95, "fl2": 0.6, "tl": 0.0, "hd": -0.15 },
-			{ "f": 8, "e": "lin", "fl1": -2.6, "fl2": 0.05, "ff": -1.1, "bl1": 0.3, "bl2": 0.5, "bf": 0.6, "tl": -0.3, "hd": -0.3,
+			{ "f": 9, "e": "io", "fl1": -1.95, "fl2": 0.6, "tl": 0.0, "hd": -0.15 },
+			{ "f": 10, "e": "lin", "fl1": -2.6, "fl2": 0.05, "ff": -1.1, "bl1": 0.3, "bl2": 0.5, "bf": 0.6, "tl": -0.3, "hd": -0.3,
 				"fa1": 0.6, "fa2": -0.3, "ba1": 0.8, "ba2": -0.3 },
-			{ "f": 10, "e": "out", "fl1": -2.95, "ff": -1.35, "tl": -0.45, "hd": -0.35, "fa1": 0.7, "ba1": 0.9, "bl1": 0.35 },
-			{ "f": 19, "e": "io", "fl1": -2.3, "fl2": 0.5, "tl": -0.2 },
+			{ "f": 12, "e": "out", "fl1": -2.95, "ff": -1.35, "tl": -0.45, "hd": -0.35, "fa1": 0.7, "ba1": 0.9, "bl1": 0.35 },
+			{ "f": 23, "e": "io", "fl1": -2.3, "fl2": 0.5, "tl": -0.2 },
 		],
 	},
 	# down: the stomp, a kill spike. Both knees hauled up to the chest with the arms high, a clear hang, then both feet
 	# drive straight down together and stay driven through the floor line
 	"dair": {
-		"name": "stomp", "air": true, "startup": 19, "active": 8, "recovery": 17,
+		"name": "stomp", "air": true, "startup": 24, "active": 8, "recovery": 21,
 		"hitbox": [["fl", 3], ["bl", 3]], "r": 9.0, "dmg": 5.5, "stun": 30, "kb": 90.0, "pop": -760.0, "kill": true, "spin": 6.0,
-		"floor_kb": 250.0, "rebound": 350.0, "grav": [0.25, 1.0], "land": 13, "rec": 14.0, "tele": true, "weight": 2, "reuse": 10, "hold": 4,
+		"floor_kb": 250.0, "rebound": 350.0, "grav": [0.25, 1.0], "land": 13, "rec": 14.0, "tele": true, "weight": 2, "reuse": 12, "hold": 5,
 		"float_down": 520.0, "hang": 80.0,
 		"keys": [
-			{ "f": 13, "e": "io", "fl1": -1.45, "fl2": 2.3, "ff": 0.3, "bl1": -1.25, "bl2": 2.2, "bf": 0.3, "tl": 0.05, "hd": 0.1,
+			{ "f": 16, "e": "io", "fl1": -1.45, "fl2": 2.3, "ff": 0.3, "bl1": -1.25, "bl2": 2.2, "bf": 0.3, "tl": 0.05, "hd": 0.1,
 				"fa1": -2.5, "fa2": -0.9, "ba1": -2.3, "ba2": -0.8, "dx": 0.0, "sp": 0.0 },
-			{ "f": 16, "e": "lin", "fl1": -1.52, "bl1": -1.32, "fa1": -2.6 },
-			{ "f": 18, "e": "io", "fl1": -0.8, "fl2": 1.1, "bl1": -0.7, "bl2": 1.1, "tl": 0.12, "fa1": -2.65 },
-			{ "f": 19, "e": "lin", "fl1": 0.06, "fl2": 0.02, "ff": 0.05, "bl1": -0.12, "bl2": 0.06, "bf": 0.1, "tl": 0.18, "hd": 0.2,
+			{ "f": 20, "e": "lin", "fl1": -1.52, "bl1": -1.32, "fa1": -2.6 },
+			{ "f": 23, "e": "io", "fl1": -0.8, "fl2": 1.1, "bl1": -0.7, "bl2": 1.1, "tl": 0.12, "fa1": -2.65 },
+			{ "f": 24, "e": "lin", "fl1": 0.06, "fl2": 0.02, "ff": 0.05, "bl1": -0.12, "bl2": 0.06, "bf": 0.1, "tl": 0.18, "hd": 0.2,
 				"fa1": -2.7, "fa2": -0.3, "ba1": -2.4, "ba2": -0.4 },
-			{ "f": 23, "e": "out", "tl": 0.24, "fa1": -2.8, "ba1": -2.55 },
+			{ "f": 28, "e": "out", "tl": 0.24, "fa1": -2.8, "ba1": -2.55 },
 		],
 	},
 }
@@ -413,7 +418,7 @@ static func pick(ctx: Dictionary) -> String:
 			return "cross"
 		2:
 			if ctx.down:
-				return "spin_kick"
+				return "headbutt"
 			if ctx.dir != 0:
 				return "sucker"
 			return "uppercut"

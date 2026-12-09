@@ -73,7 +73,17 @@ for future attacks. When its points look excessive, Ray gets a GIF and decides. 
       delay is held and comes out when it ends; chained hits never wait (combat-standard rule 9). test_hits: a finisher 7
       frames past the link lands, 14 late leaves a gap; the jab mashed through a finisher waits its delay; a nair pressed
       again early comes out after its delay. 420 checks pass. GIFs of the string and every other fist move sent to Ray.
-- Next: Ray's feedback on these (the pace, and whether the reuse delay is felt).
+- [x] Ray's notes 3: **another 25% slower, longer stun** ("time to think about their inputs and possible combos while doing
+      the combo"), and **the headbutt replaces the spin kick** (same short knockdown). Every fist move re-timed again: jab
+      14/3/21 (link 21), cross 16/3/25 (link 22), uppercut 30/4/42, sucker 30/4/45, headbutt 30/4/42; dash punch 11/4/25,
+      low kick 14/3/22, slide kick 8/7/24, nair 10/7/18, uair 10/6/19, flying kick 21/5/29, stomp 24/8/21. The combo: 88
+      frames, 1.47 s (was 72). Stun: jab 59, cross 57, dash punch 64, low kick 60 (the cross can be pressed up to 10 frames
+      after the jab ends and still combos; a finisher up to 12 past the link), slide kick 61, nair 40, uair 34. Reuse: light
+      5, medium 8, kill blows 12. The headbutt (moves.gd `headbutt`, hitbox limb `hd`: forehead to mid head, Rig.BROW_TIP /
+      HEAD_MID): grabs the collar on a short glide in, rears back chin up while the ink gathers on the head, then the rear
+      leg drives and the forehead snaps into their face; lands at 56 px, kb 280 so they're swept clear of the clinch.
+      test_hits: the string with the headbutt from 55 / 90 / 102 px (feet planted), finisher 12 late lands / 20 late gaps.
+- Next: Ray's feedback on the pace and the headbutt.
 
 ## 2026-12-09: overnight session (Ray asleep; pre-approved, no questions)
 

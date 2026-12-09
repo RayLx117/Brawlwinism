@@ -329,7 +329,6 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 	var mv: Dictionary = Moves.MOVES.get(f.move, {}) if f.st == "attack" else {}
 	var parry: bool = (f.st == "parry" or f.st == "parrylock") and f.wpn == ""   # (with a sword the off arm stays behind)
 	var cross_front: bool = parry or (not mv.is_empty() and mv.hitbox[0][0] == "ba" and f.mt >= 2 and f.mt < Moves.total(mv) - 3)
-	var kick_front: bool = not mv.is_empty() and mv.get("rear_front", false) and f.mt >= 5 and f.mt < Moves.total(mv) - 7
 	var fx := _fx_of(f.id)
 	var ink := Ink.INK
 	var wash := 0.0   # white wash over the body (the parry), or the hit flash
@@ -340,13 +339,10 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 	var order := []   # [bone, part, back]
 	if not cross_front:
 		order.append_array([["ba_up", "upper_arm", true], ["ba_lo", "forearm", true], ["ba_hd", "hand", true]])
-	if not kick_front:
-		order.append_array([["bl_up", "upper_leg", true], ["bl_ft", "foot", true], ["bl_lo", "lower_leg", true]])
+	order.append_array([["bl_up", "upper_leg", true], ["bl_ft", "foot", true], ["bl_lo", "lower_leg", true]])
 	order.append_array([["hips", "hips", false], ["abdomen", "abdomen", false], ["chest", "chest", false]])
 	# the front leg sits in front of the hips: its thigh overlaps the abdomen's lower edge
 	order.append_array([["fl_up", "upper_leg", false], ["fl_ft", "foot", false], ["fl_lo", "lower_leg", false]])
-	if kick_front:
-		order.append_array([["bl_up", "upper_leg", false], ["bl_ft", "foot", false], ["bl_lo", "lower_leg", false]])
 	order.append(["head", "head", false])
 	if cross_front:
 		order.append_array([["ba_up", "upper_arm", false], ["ba_lo", "forearm", false], ["ba_hd", "hand", false]])

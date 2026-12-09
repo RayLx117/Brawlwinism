@@ -134,10 +134,12 @@ static func hitbox(f: Dictionary) -> void:
 	f.hit = caps
 
 
-## points along a limb, striking end first: fist > elbow > shoulder, or toe > ankle > knee > hip (n = how many)
+## points along a limb, striking end first: fist > elbow > shoulder, toe > ankle > knee > hip, or brow > head (n = how many)
 static func limb_chain(R: Dictionary, limb: String, n: int) -> Array:
 	var pts := []
-	if limb[1] == "a":
+	if limb == "hd":   # the forehead, then the middle of the head (a headbutt)
+		pts = [R.head * Rig.BROW_TIP, R.head * Rig.HEAD_MID]
+	elif limb[1] == "a":
 		pts = [R[limb + "_hd"] * Rig.FIST_TIP, R[limb + "_lo"].origin, R[limb + "_up"].origin]
 	else:
 		var s := limb[0]
