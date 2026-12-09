@@ -82,7 +82,7 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 	# ---- vertical
 	if not f.ground and not (f.st in ["airdash", "chase"]):
 		var g := T.GRAVITY
-		if f.float_t > 0:   # just out of an air dash, or an aerial that hit: gravity eases back in
+		if f.float_t > 0 and not f.fastfall:   # just out of an air dash, or an aerial that hit: gravity eases back in
 			g *= 1.0 - float(f.float_t) / maxf(1.0, f.float_n)
 		if f.st == "attack":
 			var mv: Dictionary = Moves.MOVES[f.move]

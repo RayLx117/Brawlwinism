@@ -197,7 +197,8 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 		f.vy = maxf(f.vy, 0.0)
 	if f.st == "free" and not f.ground and down and not f.fastfall and f.vy > T.FAST_FALL_FROM:
 		f.fastfall = true
-		f.vy = maxf(f.vy, T.FAST_FALL_KICK)
+		if f.float_t <= 0:   # (straight out of a dodge or a hit float it builds up from the speed you have: no snap)
+			f.vy = maxf(f.vy, T.FAST_FALL_KICK)
 		f.flip = 0
 		State.event(sim, "fastfall", f)
 

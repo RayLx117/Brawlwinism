@@ -148,7 +148,13 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Air 7, fair juggles (hitboxes/combat.gd `stun_for`, tuning "being knocked about"): each hit of a combo after the first
   stuns 10% less, down to 45% of the move's hitstun, so a chase-dash loop runs out (test); being hit gives back the double
   jump and the air dash (its cooldown still runs); knocked through the air you can bend your flight (`steer`, 650 px/s²).
-- Next: Air 8, the full air tests (jump heights, dodge distance every way, no speed snaps, cancel windows) and a clip for Ray.
+- [x] Air 8 (tests/test_air_moves.gd): full jump 188, short hop (let go at once) 34 px (tuning says "about a third": that's a
+  short tap, not an instant release; Ray may want SHORT_HOP_V up), double jump 156, the dodge 131-141 px every way, no speed
+  snap out of it, attack / double jump out of it at frame 5. Fixed on the way: holding down out of a down dodge snapped
+  straight into the fast fall's 900 px/s kick; a fast fall started while gravity eases back in now builds up instead.
+  Preview: previews/air-combo.png (slide kick > chase dash up > up-air).
+- Air overhaul done; WAITING for Ray's feedback on the dodge and the combo tools. Next after that: overhaul step 3, dashes
+  (the ground dash), then hit feel (jab and cross first).
 
 ## 2026-12-08: second session (overhaul steps 11-13)
 
