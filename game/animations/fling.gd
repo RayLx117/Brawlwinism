@@ -3,8 +3,8 @@ extends RefCounted
 ## line out that bends late (light gravity at launch, building back), bouncing off floors, walls and ceilings and keeping
 ## its speed. The skeleton (ragdoll.gd) hangs off the ball: its limbs flop round it, but the ball decides where the body goes.
 ## How hard it flies and bounces grows with damage up to `full` (max damage - 50); at full damage and past it no stage can
-## stop it: every bounce leaves the surface at least min_out fast (and min_run sideways off a floor) and it lasts until the
-## knock-out. Below that it bounces less each time and, once it's rolling slowly on a floor, hands back to the skeleton,
+## stop it: every bounce leaves the surface at least min_out fast (and min_run sideways off a floor). How long it lasts is
+## the ragdoll's (by damage only). Below that it bounces less each time and, once it's rolling slowly on a floor, hands back to the skeleton,
 ## which lands and gets up. Sim state (g.fl in f.rag): saved, restored, hashed.
 
 const T = preload("res://core/tuning.gd")

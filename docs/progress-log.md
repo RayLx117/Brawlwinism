@@ -69,6 +69,12 @@ What's done and what's next, newest first. Details and file references for each 
       (x1.2 at 175%, x2.6 at 200%). The red goo now fills at the cap. Camera lead capped at 280 px (camera_view.gd LEAD_MAX)
       so the hardest launches don't jerk the view. test_ragdoll_fly: 27 launches at 150% all KO, the sucker string into the
       wall at 100 / 150 / 200% goes across and out, 0% and 60% land and get up, launch scale over the last 50%, rollback.
+- [x] Ray: "1-150% doesn't change much" and "wall bounces shouldn't extend the ragdoll": kill blows get their own wider
+      curve (Ragdoll.kill_scale, KILL_MIN / KILL_POW: x0.5 at 0%, x0.93 at 50%, x1.73 at 100%, x2.75 at 150% as before, x7.2
+      at 200%); other hits keep launch_scale. The ragdoll lasts rag_time(damage) exactly (0.2 s at 0%, 1.5 s at 150%, 2 s at
+      200%): then up off the floor, or righted mid-air; bounces, pins and sliding no longer hold it, only a knockdown (the
+      headbutt's kind) waits to land. Sucker string into the wall: drops near it to 50%, back across to x 688 at 75%, x 225 at
+      100%, KO from 125%. test_ragdoll_fly checks the exact length over 15 launches.
 - Next: the port and overhaul are done. From now on only add and fix what Ray asks for (Ray, 2026-12-10: no new weapon cards or
       other work on our own; that was only filler for the overnight brief).
 

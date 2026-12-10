@@ -461,7 +461,8 @@ static func _hit_fighter(sim: Dictionary, g: Dictionary, f: Dictionary, key: Str
 		f.jumps = T.AIR_JUMPS
 		f.airdashes = T.AIR_DASHES
 	else:
-		Ragdoll.start(sim, f, dir * at.kb * ls, -at.pop * ls, -8.0 * dir, Ragdoll.rag_time(f.damage, Ragdoll.cap(f)), false)
+		var kls := Ragdoll.kill_scale(f.damage, Ragdoll.cap(f))
+		Ragdoll.start(sim, f, dir * at.kb * kls, -at.pop * kls, -8.0 * dir, Ragdoll.rag_time(f.damage, Ragdoll.cap(f)), false)
 	_event(sim, "dg_hit", { "to": f.id, "x": pt.x, "y": pt.y, "dir": dir, "dmg": dmg, "kill": not at.has("stun"), "move": key,
 		"damage": f.damage })
 	return true
@@ -735,7 +736,8 @@ static func _unpin(sim: Dictionary, g: Dictionary, slam: bool) -> void:
 	var ls := Ragdoll.launch_scale(f.damage, Ragdoll.cap(f))
 	f.hurt = 0
 	if slam:
-		Ragdoll.start(sim, f, g.facing * at.kb * ls, at.down * ls, g.facing * 14.0, Ragdoll.rag_time(f.damage, Ragdoll.cap(f)), false)
+		var kls := Ragdoll.kill_scale(f.damage, Ragdoll.cap(f))
+		Ragdoll.start(sim, f, g.facing * at.kb * kls, at.down * kls, g.facing * 14.0, Ragdoll.rag_time(f.damage, Ragdoll.cap(f)), false)
 		g.slam = { "id": f.id, "t": 0 }
 	else:
 		f.stun = 20

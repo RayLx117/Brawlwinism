@@ -154,7 +154,7 @@ static func _shoot(sim: Dictionary, f: Dictionary, o: Dictionary) -> void:
 		Effects.proc(sim, o, "parried", hit)
 		return
 	Effects.add_damage(sim, o, DMG, f.id, hit)
-	var ls := Ragdoll.launch_scale(o.damage, Ragdoll.cap(o))
+	var ls := Ragdoll.kill_scale(o.damage, Ragdoll.cap(o))
 	var rag: bool = o.st == "ragdoll"
 	Ragdoll.start(sim, o, (o.vx if rag else 0.0) + dir * KB * ls, minf(o.vy if rag else 0.0, 0.0) - POP * ls, dir * SPIN, Ragdoll.rag_time(o.damage, Ragdoll.cap(o)), false)
 	o.combo = 0

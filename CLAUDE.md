@@ -51,8 +51,9 @@ work Ray already asked for
   range (limp, never folding into itself), hits keep most momentum with friction making them tumble, land flat, a hard hit
   into a wall pins flat on it a beat, then slides down. Kill blows **fling** (2026-12-10, `animations/fling.gd`): the
   body's centre flies as one ball (straight, bending late) bouncing off every surface, the skeleton flopping round it. Damage
-  caps at 200% (`f.max_dmg`, cards may raise it); at full (cap - 50 = 150%) and past it no stage saves them, and over the last
-  50% launches grow exponentially (`Ragdoll.launch_scale`).
+  caps at 200% (`f.max_dmg`, cards may raise it); kill blows spread
+  widely from 0% to 150% and grow exponentially over the last 50% (`Ragdoll.kill_scale`). A ragdoll lasts by damage alone
+  (`Ragdoll.rag_time`), never longer for bounces or walls; only a knockdown (the headbutt) waits to land.
 - Ink splash effects can wait; feel first. Online mode later, so everything is built rollback-ready now. Netcode is hybrid
   (Ray, 2026-12-09): what decides fights (positions, hitboxes, damage, KOs) is rolled back and must match exactly; looks
   (effects, dust, debris, sounds) are view-only and may differ between players. If cross-machine float math proves a problem,

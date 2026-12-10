@@ -25,6 +25,8 @@ const OVER := 50.0           # the last 50% of the cap: `full` (cap - OVER, 150%
 const OVER_GAIN := 1.6       # ...and past it they grow exponentially: at the cap 1 + this times as strong again...
 const OVER_K := 3.0          # ...along exp(K * share of the way) (higher: more of it saved for the very end)
 const LAUNCH_GROW := 1.755   # how much damage adds to knockback: at full damage, launches are 1 + this times as strong
+const KILL_MIN := 0.5        # kill blows only: at 0% they launch this share of their table numbers, growing to the same
+const KILL_POW := 1.5        # 1 + LAUNCH_GROW at full damage along (damage / full) ^ this (a wide spread: 50% ~0.9, 100% ~1.7)
 const GETUP := 0.45          # seconds from the end of the ragdoll to control: flat the first half, rolling upright the second
 const MAX_FALL := 1600.0
 
@@ -100,15 +102,28 @@ static func full(f: Dictionary) -> float:
 	return cap(f) - OVER
 
 
+## how long a ragdoll lasts: from damage alone (0.2 s at 0%, 1.5 s at full, on to about 2 s at the cap); nothing in the
+## flight (bounces, walls, sliding) makes it longer
 static func rag_time(damage: float, cp := MAX_DAMAGE) -> float:
-	return 0.2 + 1.3 * pow(minf(1.0, damage / (cp - OVER)), 1.2)
+	return 0.2 + 1.3 * pow(clampf(damage / (cp - OVER), 0.0, cp / (cp - OVER)), 1.2)
+
+
+## how much harder a kill blow launches with damage: a wide spread up to full, then the last 50% on top (Ray, 2026-12-10)
+static func kill_scale(damage: float, cp := MAX_DAMAGE) -> float:
+	var fu := cp - OVER
+	var base := KILL_MIN + (1.0 + LAUNCH_GROW - KILL_MIN) * pow(clampf(damage / fu, 0.0, 1.0), KILL_POW)
+	return base * _over(damage, cp)
+
+
+static func _over(damage: float, cp: float) -> float:
+	var o := clampf((damage - (cp - OVER)) / OVER, 0.0, 1.0)
+	return 1.0 + OVER_GAIN * (exp(OVER_K * o) - 1.0) / (exp(OVER_K) - 1.0)
 
 
 static func launch_scale(damage: float, cp := MAX_DAMAGE) -> float:
 	var fu := cp - OVER
 	var base := 1.0 + LAUNCH_GROW * pow(minf(1.0, damage / fu), 1.1)
-	var o := clampf((damage - fu) / OVER, 0.0, 1.0)
-	return base * (1.0 + OVER_GAIN * (exp(OVER_K * o) - 1.0) / (exp(OVER_K) - 1.0))
+	return base * _over(damage, cp)
 
 
 ## sim rng: a 32-bit xorshift, part of the game state (so rollback replays it exactly). Returns 0..1
@@ -269,8 +284,6 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	var g: Dictionary = f.rag
 	g.t += 1
 	g.left -= 1
-	if g.fl.on and g.fl.endless and g.t < T.F(10.0):
-		g.left = maxi(g.left, 1)   # (full damage: flung until it's out)
 	if g.phase == "air" or g.phase == "ground" or g.phase == "wall":
 		if g.get("still", 0) < SLEEP_AFTER:   # (asleep: lying still on the floor, nothing to work out)
 			_physics(sim, f, map)
@@ -279,15 +292,13 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 				top = maxf(top, (q as Vector2).length_squared())
 			g.still = g.get("still", 0) + 1 if g.floor_n > 0 and top < SLEEP_V * SLEEP_V else 0
 		var still: bool = (g.v[P] as Vector2).length() < 60.0 and (g.v[NK] as Vector2).length() < 80.0
-		if g.left <= 0 and g.pin <= 0:
-			if g.floor_n >= 2 and (still or g.left < -90):
+		if g.left <= 0:   # time's up (by damage alone): on a floor, up off it; anywhere else, righted mid-air. A knockdown
+			# (the headbutt's kind) waits to be on the floor first
+			if g.floor_n >= 1:
 				g.phase = "getup"
 				g.gt = 0
-			elif g.floor_n == 0 and g.touch == 0 and not g.down:
+			elif not g.down or g.left < -240:
 				g.phase = "recover"
-			elif g.left < -240:   # (wedged somewhere odd: up anyway)
-				g.phase = "getup" if g.floor_n > 0 else "recover"
-				g.gt = 0
 		return
 	if g.phase == "recover":   # snap upright mid-air and fall normally from there
 		f.vy = minf(T.MAX_FALL, f.vy + T.GRAVITY * dt)

@@ -137,11 +137,12 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 	var launch := Vector2.ZERO
 	b.lock_by = -1
 	if kill:
-		launch = Vector2(kd * mv.kb * ls, -mv.pop * ls) * kbk
+		var kls := 1.0 + (Ragdoll.kill_scale(b.damage, Ragdoll.cap(b)) - 1.0) * float(mv.get("lsk", 1.0))   # (kill blows: wider)
+		launch = Vector2(kd * mv.kb * kls, -mv.pop * kls) * kbk
 		var down: bool = mv.get("down", false)
 		if mv.has("floor_kb") and b.ground:   # a spike on someone standing: floored and swept out from under you, not bounced
 			var side: int = int(signf(b.x - a.x)) if absf(b.x - a.x) > 0.5 else a.facing
-			launch = Vector2(side * float(mv.floor_kb) * ls * kbk, 0.0)
+			launch = Vector2(side * float(mv.floor_kb) * kls * kbk, 0.0)
 			down = true
 		Ragdoll.start(sim, b, launch.x, launch.y, float(mv.get("spin", -7.5)), Ragdoll.rag_time(b.damage, Ragdoll.cap(b)), down)
 		if mv.has("rebound") and not a.ground:   # a stomp bounces you off them, never through them
