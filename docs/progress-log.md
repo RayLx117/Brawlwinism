@@ -2,6 +2,18 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## 2026-12-10: Ray's painted skins
+
+- [x] Fighters are drawn with Ray's painted parts (characters/skins/: one PNG per part, front and back limbs apart, 8 colours:
+      slate blue, terracotta rose, moss green, ochre gold, dusty violet, seafoam teal, crimson rust, warm ash). skins.gd pins
+      each image to its bone by two pixels (PIN table: tune there); the goo border hugs the paint's outline; the HUD bust uses
+      it too (reddening with damage). View only: the sim's shapes and hurtboxes are unchanged. The old vector part drawing
+      (stain fill, bristles) is gone from the fighter. Rebuild the PNGs from Ray's files: tests/skins_import.py (6 colours
+      from Ray's PNGs; crimson rust, warm ash and seafoam's hips cut from the labelled sheets). Preview: tests/parts_sheet.gd
+      (ref= puts the stance beside Ray's put-together).
+- [x] Pause menu: "Your colour" and "Bot's colour" rows (left / right, ok or a click steps; kept in settings.json).
+- Next: Ray's look at the fit (joints, sizes) in the test build.
+
 ## 2026-12-09: the rest of the overhaul (Ray: fists, then the sword at the fists' pace, then everything else)
 
 - [x] Fists: the slowdown left the flying kick (21 frames) hitting off a short hop only if pressed on one exact frame. Now

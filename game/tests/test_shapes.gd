@@ -3,6 +3,7 @@ extends RefCounted
 
 const Shapes = preload("res://characters/shapes.gd")
 const Rig = preload("res://characters/rig.gd")
+const Skins = preload("res://characters/skins/skins.gd")
 
 
 func run(t) -> void:
@@ -15,3 +16,17 @@ func run(t) -> void:
 	for k in counts:
 		t.check(Rig.PARTS[k].fill.size() == counts[k], "%s fill has %d points (got %d)" % [k, counts[k], Rig.PARTS[k].fill.size()])
 		t.check(not Geometry2D.triangulate_polygon(Rig.PARTS[k].fill).is_empty(), "%s fill is a simple polygon" % k)
+
+	# the skins: every colour has every painted part, each part's outline is found, and the limbs' pins put the image's joints
+	# on the rig's (a limb's pin lands its far joint on the next bone)
+	var missing := 0
+	for c in Skins.COLOURS:
+		for img in Skins.PIN:
+			if not ResourceLoader.exists("res://characters/skins/%s/%s.png" % [c[0], img]):
+				missing += 1
+	t.check(missing == 0, "every skin colour has all %d painted parts" % Skins.PIN.size())
+	t.check(Skins.outline("head").size() >= 8 and Skins.outline("front_hand").size() >= 5, "the paint's outlines are found (the goo border hugs them)")
+	var ua := Skins.local("front_upper_arm")
+	t.near((ua * Skins.PIN.front_upper_arm[2]).y, Rig.LEN_UPPER_ARM, 1e-4, "the upper arm's elbow pixel lands on the rig's elbow")
+	t.check(Skins.image("ba_hd", "hand") == "back_hand" and Skins.image("fa_hd", "hand") == "front_hand" and Skins.image("chest", "chest") == "chest",
+		"back limbs use the back paint, front limbs the front")

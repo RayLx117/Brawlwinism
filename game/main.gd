@@ -10,6 +10,7 @@ const Bot = preload("res://characters/bot.gd")
 const Controls = preload("res://ui/controls.gd")
 const StageView = preload("res://stages/stage_view.gd")
 const FighterView = preload("res://characters/fighter/fighter_view.gd")
+const Skins = preload("res://characters/skins/skins.gd")
 const HudView = preload("res://ui/hud_view.gd")
 const CameraView = preload("res://stages/camera_view.gd")
 const OffscreenView = preload("res://ui/offscreen_view.gd")
@@ -31,6 +32,7 @@ const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch t
 
 var build := {}
 var volume := 0.8   # the master volume (0..1), kept in user://settings.json (each build has its own user folder)
+var colours := [0, 1]   # the player's and the bot's skin colour (Skins.COLOURS index; view only), kept with the volume
 var sim := {}
 var bot := Bot.new()
 var controls: Node
@@ -83,6 +85,8 @@ func _ready() -> void:
 	world.add_child(general_view)
 	fighter_view = FighterView.new()
 	fighter_view.sim = sim
+	for i in colours.size():
+		fighter_view.colour[i] = colours[i]
 	world.add_child(fighter_view)
 	fx_view = FxView.new()
 	fx_view.sim = sim
@@ -313,6 +317,23 @@ func toggle(id: String) -> bool:
 	return false
 
 
+## a choice row: its value's name, and stepping it (d = -1 / +1, wrapping)
+func choice(id: String) -> String:
+	var i := 0 if id == "colour" else 1
+	return Skins.COLOURS[colours[i]][1]
+
+
+func choice_tint(id: String) -> Color:
+	return Skins.COLOURS[colours[0 if id == "colour" else 1]][2]
+
+
+func step_choice(id: String, d: int) -> void:
+	var i := 0 if id == "colour" else 1
+	colours[i] = posmod(colours[i] + d, Skins.COLOURS.size())
+	fighter_view.colour[i] = colours[i]
+	_save_settings()
+
+
 func level(id: String) -> float:
 	return volume if id == "volume" else 0.0
 
@@ -334,13 +355,16 @@ func _load_settings() -> void:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
 		if typeof(d) == TYPE_DICTIONARY:
 			volume = clampf(float(d.get("volume", volume)), 0.0, 1.0)
+			var c = d.get("colours", colours)
+			if typeof(c) == TYPE_ARRAY and c.size() == 2:
+				colours = [posmod(int(c[0]), Skins.COLOURS.size()), posmod(int(c[1]), Skins.COLOURS.size())]
 	_apply_volume()
 
 
 func _save_settings() -> void:
 	var f := FileAccess.open("user://settings.json", FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({ "volume": volume }))
+		f.store_string(JSON.stringify({ "volume": volume, "colours": colours }))
 
 
 func set_toggle(id: String, on: bool) -> void:

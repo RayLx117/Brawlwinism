@@ -48,6 +48,8 @@ var items := [
 	["No card cooldowns", "nocd", "toggle"],
 	["Damage numbers", "dmgnums", "toggle"],
 	["Volume", "volume", "level"],
+	["Your colour", "colour", "choice"],
+	["Bot’s colour", "botcolour", "choice"],
 	["Controls", "controls", "act"],
 	["Main Menu", "home", "act"],
 ]
@@ -112,6 +114,11 @@ func step(ui: Dictionary, delta: float) -> void:
 				_activate(sel, 0)
 			if ui.has("right"):
 				_activate(sel, 1)
+		elif items[sel][2] == "choice":
+			if ui.has("left"):
+				host.step_choice(items[sel][1], -1)
+			if ui.has("right"):
+				host.step_choice(items[sel][1], 1)
 		elif items[sel][2] == "level":
 			if ui.has("left"):
 				host.set_level(items[sel][1], host.level(items[sel][1]) - 0.1)
@@ -132,6 +139,8 @@ func _activate(i: int, v := -1) -> void:
 	if it[2] == "toggle":
 		var on: bool = not host.toggle(it[1]) if v < 0 else v == 1
 		host.set_toggle(it[1], on)
+	elif it[2] == "choice":
+		host.step_choice(it[1], 1)
 	elif it[2] == "level":
 		var lv: float = host.level(it[1]) + 0.1
 		host.set_level(it[1], 0.0 if lv > 1.05 else lv)
@@ -169,7 +178,9 @@ func _input(e: InputEvent) -> void:
 		var i := _row_at(mp)
 		if i >= 0:
 			_pick(i)
-			if items[i][2] == "level" and mp.x >= LEVEL_X - 8.0:   # on the bar: set it there
+			if items[i][2] == "choice" and mp.x >= LEVEL_X - 24.0 and mp.x < LEVEL_X - 2.0:   # the left arrow steps back
+				host.step_choice(items[i][1], -1)
+			elif items[i][2] == "level" and mp.x >= LEVEL_X - 8.0:   # on the bar: set it there
 				host.set_level(items[i][1], clampf((mp.x - LEVEL_X + 6.0) / (LEVEL_STEP * 10.0), 0.0, 1.0))
 			else:
 				_activate(i)
@@ -190,7 +201,7 @@ func _draw() -> void:
 		var it: Array = items[i]
 		var y := ROW0 + i * ROW
 		var on := i == sel and not _controls
-		var sw: bool = it[2] == "toggle" or it[2] == "level"
+		var sw: bool = it[2] == "toggle" or it[2] == "level" or it[2] == "choice"
 		var lx := X0 + 56.0 if sw else (X0 + X1) * 0.5
 		var col := Ink.INK if on else MI.DIM
 		var w := MI.text(self, Type.italic(700 if on else 600), it[0], Vector2(lx, y + 8), 25, Color(col, col.a * e), -1 if sw else 0)
@@ -202,9 +213,27 @@ func _draw() -> void:
 			MI.switch(self, X1 - 116.0, y, _k[i], 440 + i * 3, wash, e)
 		elif it[2] == "level":
 			_level_bar(y, host.level(it[1]), e)
+		elif it[2] == "choice":
+			_choice(y, host.choice(it[1]), host.choice_tint(it[1]), on, e, 450 + i)
 	draw_set_transform(Vector2.ZERO)
 	if _controls:
 		_draw_controls()
+
+
+## a choice: ‹ a dab of the colour, its name › (the skin colour rows)
+func _choice(y: float, name: String, tint: Color, on: bool, e: float, seed: int) -> void:
+	var col := Ink.INK if on else MI.DIM
+	var font := Type.italic(600)
+	MI.text(self, font, "‹", Vector2(LEVEL_X - 16.0, y + 8), 25, Color(col, col.a * e))
+	MI.text(self, font, "›", Vector2(X1 - 18.0, y + 8), 25, Color(col, col.a * e), 1)
+	MI.text(self, font, name, Vector2((LEVEL_X + 12.0 + X1 - 30.0) * 0.5, y + 7), 18, Color(col, col.a * e), 0)
+	var r := RandomNumberGenerator.new()   # the dab: a wobbly wash of the colour, beside the name
+	r.seed = seed
+	var dab := PackedVector2Array()
+	for j in 14:
+		var a := TAU * j / 14.0
+		dab.append(Vector2(LEVEL_X + 5.0, y) + Vector2(cos(a), sin(a)) * (6.5 + r.randf() * 1.6))
+	draw_colored_polygon(dab, Color(tint, 0.85 * e))
 
 
 ## a level: ten slanted ink dashes, solid up to the level and faint past it, growing taller to the right

@@ -87,6 +87,8 @@ core/
 characters/
   rig.gd / shapes.gd         the skeleton (bones from a pose) and the body-part shapes
   bot.gd                     the training bot (dummy / parry)
+  skins/                     Ray's painted parts per colour (<colour>/<part>.png); skins.gd the colours and the PIN table
+                             (where each image sits on its bone), outlines for the goo
   fighter/
     fighter.gd               a fighter's state (create) and its frame (step): reads the input, runs the parts below
     state.gd                 shared constants, set_state, events for the view
@@ -96,7 +98,7 @@ characters/
     attack.gd                starting and running attacks, the live hitbox
     body.gd                  building the rig, keeping the body out of walls
     ko.gd                    knock-out and respawn
-    fighter_view.gd          drawing a fighter: stain fill, brush outline, shading
+    fighter_view.gd          drawing a fighter: each bone's painted skin part, the hit flash / parry wash
     goo.gd                   the liquid-ink goo border
 animations/
   poses.gd                   idle, walk, sprint and every movement pose
@@ -135,7 +137,7 @@ ui/
   hud_view.gd                everything fixed on the screen (the stage name, portraits)
   portrait_view.gd           a fighter's HUD portrait and damage %
   offscreen_view.gd          the off-screen bubbles (a small live copy of a fighter out of view)
-  pause_view.gd              the pause menu; practice_view.gd the practice labels and damage numbers
+  pause_view.gd              the pause menu (incl. the skin colour rows); practice_view.gd the practice labels and damage numbers
   cards_view.gd / forge_view.gd   Select Cards screen and the forge; card_ink.gd draws cards
   menu_ink.gd / type.gd      shared menu drawing and text; home/ the home screen
 art/

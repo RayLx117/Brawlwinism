@@ -17,6 +17,13 @@ class Host:
 		return on.get(id, false)
 	func set_toggle(id: String, v: bool) -> void:
 		on[id] = v
+	var picks := {}
+	func choice(id: String) -> String:
+		return str(picks.get(id, 0))
+	func choice_tint(_id: String) -> Color:
+		return Color.WHITE
+	func step_choice(id: String, d: int) -> void:
+		picks[id] = posmod(picks.get(id, 0) + d, 8)
 
 
 ## the controller stick reaches the menus with the fight stopped: one push down is one "down" for the menu
@@ -80,6 +87,19 @@ func run(t) -> void:
 	pause.step({ "right": true }, 0.016)
 	pause.step({ "left": true }, 0.016)
 	t.check(not host.on.get("botparry", true), "pause: left turns a switch off")
+	var row := -1
+	for i in pause.items.size():
+		if pause.items[i][1] == "colour":
+			row = i
+	pause._pick(row)
+	pause.step({ "right": true }, 0.016)
+	pause.step({ "ok": true }, 0.016)
+	t.check(host.picks.get("colour", 0) == 2, "pause: right and ok each step Your colour on")
+	pause.step({ "left": true }, 0.016)
+	pause.step({ "left": true }, 0.016)
+	pause.step({ "left": true }, 0.016)
+	t.check(host.picks.get("colour", 0) == 7, "pause: left steps it back, wrapping round the colours")
+	pause.queue_redraw()
 	host.acted.clear()
 	pause.step({ "pause": true }, 0.016)
 	t.check(host.acted == ["resume"], "pause: Esc resumes")
