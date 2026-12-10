@@ -74,7 +74,7 @@ const MOVES := {
 	"sword_nair": {
 		"name": "sword spin", "air": true, "startup": 8, "active": 12, "recovery": 14, "cd": 30,
 		"hitbox": [["blade", 4]], "r": 6.0, "stun": 25, "kb": 430.0, "pop": 0.0, "radial": true,
-		"grav": [0.55, 0.55], "land": 4, "rec": 14.0, "weight": 1, "grip": true, "free_arm": true,
+		"grav": [0.55, 0.55], "rec": 14.0, "weight": 1, "grip": true, "free_arm": true,
 		"keys": [
 			{ "f": 8.4, "tl": 0.12, "hd": 0.02, "dx": 0.0, "fl1": -1.1, "fl2": 1.9, "bl1": -0.5, "bl2": 1.7, "ff": 0.4, "bf": 0.5,
 				"arm": [-1.1, 0.45], "spin": -0.5, "stop": true },
@@ -92,7 +92,7 @@ const MOVES := {
 	"sword_dair": {
 		"name": "plunge stab", "air": true, "startup": 11, "active": 6, "recovery": 16, "share": 0.5,
 		"hitbox": [["blade", 4]], "r": 7.0, "stun": 30, "kb": 0.0, "pop": 0.0, "impale": true, "plunge": 1150.0,
-		"grav": [0.4, 1.0], "land": 6, "rec": 14.0, "weight": 1, "blade_abs": 0.0, "two_hand_pose": true,
+		"grav": [0.4, 1.0], "rec": 14.0, "weight": 1, "blade_abs": 0.0, "two_hand_pose": true,
 		"keys": [
 			{ "f": 8, "e": "out", "tl": 0.05, "hd": 0.15, "fa1": -1.65, "fa2": -1.4, "fl1": -1.4, "fl2": 2.1, "bl1": -0.8, "bl2": 2.0,
 				"ff": 0.5, "bf": 0.5, "dx": 0.0, "sp": 0.0 },

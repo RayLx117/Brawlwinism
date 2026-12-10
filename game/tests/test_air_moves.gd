@@ -34,6 +34,8 @@ func run(t) -> void:
 		t.check(_hop_hit(In.RIGHT, k), "the flying kick pressed %d frames into a short hop hits someone standing in front" % k)
 	for k in [3, 6, 8]:
 		t.check(_hop_hit(0, k), "...and so does the split kick (%d frames in)" % k)
+	var lk := _land_mid()
+	t.check(lk[0] and lk[1], "an aerial that lands mid-move plays out on the ground (landed while attacking: %s, ran to its end: %s)" % lk)
 
 
 func _sim() -> Dictionary:
@@ -112,6 +114,26 @@ func _cancel(button: int) -> int:
 		if p.st != "airdash":
 			return i
 	return -1
+
+
+## the flying kick pressed late in a short hop, nobody there: [it landed while still attacking, the attack ran to its last
+## frame] (Ray: only a dash, a parry or a hit cuts an attack short, never landing)
+func _land_mid() -> Array:
+	var sim := _sim()
+	var a: Dictionary = sim.fighters[0]
+	var mv: Dictionary = preload("res://weapons/fists/moves.gd").MOVES.fair
+	var total: int = mv.startup + mv.active + mv.recovery
+	var landed := false
+	var last := 0
+	for i in 80:
+		var held := In.JUMP if i == 0 else (In.RIGHT | In.ATTACK if i == 10 else 0)
+		var pr := In.JUMP if i == 0 else (In.ATTACK if i == 10 else 0)
+		Sim.step(sim, [In.make(held, pr), In.empty()])
+		if a.st == "attack" and a.move == "fair":
+			last = a.mt
+			if a.ground:
+				landed = true
+	return [landed, last >= total - 1]
 
 
 ## a short hop (jump let go at once), an aerial pressed k frames in, at someone standing 80 px in front: does it hit?

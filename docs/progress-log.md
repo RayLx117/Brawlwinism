@@ -83,6 +83,9 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Ray: "still bouncing off the ground really hard": floors and ceilings now keep the momentum along them (95%) and
       send back only 30% of what ran into them (fling.gd floor_keep / floor_up), so a body skims and slides along the ground
       (rebound about 20 px); walls keep the mirror-and-lose-15% rule.
+- [x] Ray: only a dash, a parry (the player's input) or being hit cuts an attack short: landing no longer cancels an
+      aerial, it plays out on the ground (move.gd `land`; the move tables' unused `land` lag removed). test_air_moves checks
+      it. The flying kick is quicker: 13/5/22 (was 16/5/27), keys scaled to match; it still hits off a short hop.
 - Next: the port and overhaul are done. From now on only add and fix what Ray asks for (Ray, 2026-12-10: no new weapon cards or
       other work on our own; that was only filler for the overnight brief).
 

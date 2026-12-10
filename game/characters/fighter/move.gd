@@ -293,9 +293,7 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 			if mv.has("plunge") and f.mt >= mv.startup and f.mt < mv.startup + mv.active \
 					and preload("res://weapons/sword/plunge.gd").land(sim, f, floor_y):
 				pass   # the plunge stab: stuck in the floor
-			elif mv.air:   # landing cuts an aerial short, with a little landing lag
-				State.set_state(f, "land")
-				f.land_t = int(mv.get("land", 4))
+			# (any other aerial plays out on the ground: only a dash, a parry or a hit cuts an attack short, Ray 2026-12-10)
 		"airdash":
 			if f.dash_v.y > 0.3 and absf(f.dash_v.x) > 0.3:   # diagonally down into the floor: the dash-slide, even faster
 				Dash.start_slide(sim, f, int(signf(f.dash_v.x)), true)
