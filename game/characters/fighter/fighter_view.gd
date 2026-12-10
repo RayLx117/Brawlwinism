@@ -17,6 +17,9 @@ const Effects = preload("res://cards/effects.gd")
 const Plunge = preload("res://weapons/sword/plunge.gd")
 const SWORD_TEX := preload("res://weapons/sword/sword.png")
 const NoScopeView = preload("res://cards/no_scope_view.gd")
+const Tuning = preload("res://core/tuning.gd")
+const T_F_PARRY := float(Tuning.PARRY_COOLDOWN * 60.0)
+const T_F_AIR := float(Tuning.AIR_DASH_COOLDOWN * 60.0)
 
 const S := Rig.S
 const STROKE := 3.0          # the outline's width (rig units)
@@ -133,11 +136,49 @@ func _draw() -> void:
 		for f in sim.fighters:
 			if _drawn.has(f.id) and (f.st == "pinned") == pass_pinned:
 				draw_fighter(self, f)
+	for f in sim.fighters:
+		if _drawn.has(f.id):
+			_cooldowns(f)
 	if show_boxes:
 		for f in sim.fighters:
 			if f.st != "dead":
 				_draw_boxes(f)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+# ---------------------------------------------------------------- cooldowns over the head (prototype drawCooldown)
+## The parry's cooldown: a small ink ring over the head that closes clockwise from the top as it recharges, and a pop (the
+## ring swelling out and fading) when it's ready. The air dash's: a thin ring round it the same way.
+const CD_UP := 30.0          # rig units over the head's centre (straight up on the screen, whatever the head is doing)
+const CD_PARRY_R := 7.0      # px
+const DAZE_UP := 16.0        # rig units over the head's centre: the dazed dots
+const CD_AIR_R := 11.5       # px
+
+func _cooldowns(f: Dictionary) -> void:
+	var B: Dictionary = _drawn[f.id][0]
+	var c: Vector2 = (B.head as Transform2D) * Vector2(2, -20) + Vector2(0, -CD_UP * S)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if f.st in ["parried", "hitstun"] and f.stun > 0:   # dazed: three ink dots circling the head (prototype)
+		var hc: Vector2 = (B.head as Transform2D) * Vector2(2, -20) + Vector2(0, -DAZE_UP * S)
+		var k := minf(1.0, float(f.stun) / 6.0)
+		var t := float(sim.frame) / 60.0
+		for i in 3:
+			var a := t * 9.0 + i * TAU / 3.0
+			draw_circle(hc + Vector2(cos(a) * 17.0, sin(a) * 5.0), 3.2 * (0.7 + 0.3 * sin(a)), Color(Ink.INK, 0.85 * k), true, -1.0, true)
+	if f.airdash_cd > 0:
+		var p := 1.0 - float(f.airdash_cd) / T_F_AIR
+		draw_arc(c, CD_AIR_R, 0.0, TAU, 32, Color(Ink.INK, 0.14), 1.6, true)
+		draw_arc(c, CD_AIR_R, -PI / 2, -PI / 2 + p * TAU, maxi(4, int(32 * p)), Color(Ink.INK, 0.7), 1.6, true)
+	elif f.airdash_ready > 0:
+		var q := float(f.airdash_ready) / State.PARRY_READY
+		draw_arc(c, CD_AIR_R + 7.0 * (1.0 - q), 0.0, TAU, 32, Color(Ink.INK, 0.8 * q), 1.6 * q + 0.4, true)
+	if f.parry_cd > 0 and f.st != "parry":
+		var p := 1.0 - float(f.parry_cd) / T_F_PARRY
+		draw_arc(c, CD_PARRY_R, 0.0, TAU, 24, Color(Ink.INK, 0.18), 3.0, true)
+		draw_arc(c, CD_PARRY_R, -PI / 2, -PI / 2 + p * TAU, maxi(4, int(24 * p)), Color(Ink.INK, 0.8), 3.0, true)
+	elif f.parry_ready > 0:
+		var q := float(f.parry_ready) / State.PARRY_READY
+		draw_arc(c, CD_PARRY_R + 6.0 * (1.0 - q), 0.0, TAU, 24, Color(Ink.INK, q), 3.0 * q + 0.5, true)
 
 
 # ---------------------------------------------------------------- the air dodge's ink wheel

@@ -9,6 +9,8 @@ const Ink = preload("res://art/ink.gd")
 const Rig = preload("res://characters/rig.gd")
 const Ragdoll = preload("res://animations/ragdoll.gd")
 const SKULL := preload("res://ui/skull.png")
+const Cards = preload("res://cards/cards.gd")
+const CardInk = preload("res://ui/card_ink.gd")
 
 const GW := 1280.0
 const R := 38.0            # the disc's radius
@@ -21,6 +23,9 @@ const POP := 0.35          # s: a hit's jolt and swell die out over this long
 const REDINK := [Color8(21, 18, 15), Color8(150, 28, 22)]   # the number's ink, undamaged to max damage
 const DEATH := { "slam": 0.15, "from": 1.8, "hold": 1.1, "fade": 0.35, "drops": 30, "w": 100.0 }   # the skull, w px across
 const SKULL_RED := Color8(170, 26, 20)
+## card cooldown badges (prototype drawCdBadges): a small round card portrait per card on cooldown, orbiting the portrait from the
+## top round to the outside; a brush ring round it unwinds back to the top as the time runs out, then it pops and the rest slide up
+const CDB := { "r": 16.0, "orbit": R + 29.0, "a0": 0.5, "gap": 5.0, "ring": 4.2, "pop_in": 0.14, "pop_out": 0.24 }
 
 var sim: Dictionary
 var fighter_view: Node2D
@@ -86,6 +91,7 @@ func _process(delta: float) -> void:
 				_drops.append([node.position + Vector2(0, -7) + dir * r0, dir * v + Vector2(0, -120), randf_range(1.0, 3.4), randf_range(0.5, 1.0), 0.0])
 		for k in ["mask", "bust", "top"]:
 			(p[k] as CanvasItem).queue_redraw()
+		_badges(p, f, delta, true)
 	for j in range(_drops.size() - 1, -1, -1):
 		var dr: Array = _drops[j]
 		dr[4] += delta
@@ -100,7 +106,7 @@ func _process(delta: float) -> void:
 func _portrait(id: int) -> Dictionary:
 	if _p.has(id):
 		return _p[id]
-	var p := { "last": 0.0, "pop": 0.0, "dead": false, "death": -1.0, "fade": 0.0, "burst": false, "face": 1.0, "seed": 41 + 16 * id }
+	var p := { "last": 0.0, "pop": 0.0, "dead": false, "death": -1.0, "fade": 0.0, "burst": false, "face": 1.0, "seed": 41 + 16 * id, "badges": {} }
 	var node := Node2D.new()
 	var mask := Node2D.new()
 	mask.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW   # the bust is cut to the disc
@@ -118,6 +124,82 @@ func _portrait(id: int) -> Dictionary:
 	top.draw.connect(func(): _draw_top(top, id, p))
 	_p[id] = p
 	return p
+
+
+## the card cooldown badges round a portrait: kept in step with f.card_cd (id -> [frames left, full length])
+func _badges(p: Dictionary, f: Dictionary, dt: float, show: bool) -> void:
+	var B: Dictionary = p.badges
+	var ids: Array = (f.card_cd as Dictionary).keys() if show else []
+	var step: float = (2.0 * CDB.r + CDB.gap) / CDB.orbit
+	var side: float = -1.0 if p.face > 0 else 1.0   # round the outside, away from the other portrait
+	for i in ids.size():
+		var id: String = ids[i]
+		if not B.has(id):
+			var c := Cards.by_id(id)
+			if c.is_empty():
+				continue
+			var mask := Node2D.new()
+			mask.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+			var art := Node2D.new()
+			var ring := Node2D.new()
+			mask.add_child(art)
+			p.node.add_child(mask)
+			p.node.add_child(ring)
+			var b := { "pos": float(i), "k": 0.0, "out": 0.0, "frac": 1.0, "mask": mask, "art": art, "ring": ring, "card": c }
+			mask.draw.connect(func(): mask.draw_colored_polygon(_circle(CDB.r, 32), Ink.PAPER))
+			art.draw.connect(_draw_badge_art.bind(art, c))
+			ring.draw.connect(_draw_badge_ring.bind(ring, b, id))
+			B[id] = b
+		var b: Dictionary = B[id]
+		b.out = 0.0
+		b.pos += (i - b.pos) * minf(1.0, dt * 14.0)
+		b.k = minf(1.0, b.k + dt / CDB.pop_in)
+		b.frac = float(f.card_cd[id][0]) / maxf(1.0, float(f.card_cd[id][1]))
+	for id in B.keys():
+		var b: Dictionary = B[id]
+		var live := ids.has(id)
+		if not live:
+			b.out += dt / CDB.pop_out
+			if b.out >= 1.0:
+				(b.mask as Node).queue_free()
+				(b.ring as Node).queue_free()
+				B.erase(id)
+				continue
+		var a: float = -PI / 2 + side * (CDB.a0 + b.pos * step)
+		var e: float = b.k
+		var sc: float = (1.0 + 2.7 * pow(e - 1.0, 3) + 1.7 * pow(e - 1.0, 2)) if live else 1.0 + 0.35 * b.out
+		var al: float = minf(1.0, e * 1.5) if live else 1.0 - b.out * b.out
+		b.live = live
+		for k in ["mask", "ring"]:
+			var n: Node2D = b[k]
+			n.position = Vector2(cos(a), sin(a)) * CDB.orbit
+			n.scale = Vector2.ONE * maxf(0.01, sc)
+			n.modulate.a = al
+			n.queue_redraw()
+		(b.art as Node2D).queue_redraw()
+
+
+## a badge's face: the card's rarity wash and its art, cut to the disc by the mask over it
+func _draw_badge_art(ci: CanvasItem, c: Dictionary) -> void:
+	var r: float = CDB.r
+	CardInk.wash(ci, Rect2(-r, -r, 2 * r, 2 * r), String(c.get("rarity", "common")), 0.42)
+	CardInk.art(ci, c, 0.0, -r * 1.05, r * 2.1, r * 2.9)
+
+
+## a badge's edge, its faint track, and what's left of the cooldown as a loaded brush stroke from the top, clockwise
+func _draw_badge_ring(ci: CanvasItem, b: Dictionary, id: String) -> void:
+	var r: float = CDB.r
+	ci.draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, Color(Ink.INK, 0.85), 1.5, true)
+	var r2: float = r + CDB.ring * 0.5 + 1.2
+	ci.draw_arc(Vector2.ZERO, r2, 0.0, TAU, 40, Color(Ink.INK, 0.14), 2.0, true)
+	var fr: float = b.frac if b.get("live", true) else 0.0
+	if fr > 0.004:
+		var n := maxi(3, ceili(28 * fr) + 1)
+		var pts := PackedVector2Array()
+		for j in n:
+			var aa := -PI / 2 + TAU * fr * j / (n - 1)
+			pts.append(Vector2(cos(aa), sin(aa)) * r2)
+		Ink.fill_stroke(ci, Ink.brush_path(pts, CDB.ring, 0.03, minf(0.3, 0.06 / fr), 0.25, 1601 + id.length()), Ink.INK)
 
 
 ## the Divine General, if he's fighting for fighter id (else {})

@@ -1,8 +1,8 @@
 extends SceneTree
 ## Screenshot tool (tests and previews, never shipped): loads a scene, lets it run some frames, saves the window as a PNG.
 ##   xvfb-run godot --path game --rendering-driver opengl3 --audio-driver Dummy --script res://tests/capture.gd -- \
-##     scene=res://boot/launcher.tscn frames=30 out=/tmp/shot.png [every=N count=K] [pause=N] [dg=1] (every/count: save K frames, N apart;
-##     pause: the pause menu open, row N picked)
+##     scene=res://boot/launcher.tscn frames=30 out=/tmp/shot.png [every=N count=K] [pause=N] [dg=1] [cd=1] (every/count: save K frames, N apart;
+##     pause: the pause menu open, row N picked; cd: card, parry and air dash cooldowns running on the player, the bot dazed)
 
 var args := {}
 var frame := 0
@@ -22,6 +22,14 @@ func _initialize() -> void:
 		await process_frame
 		node.loadouts[0].companion = "divineGeneral"
 		node.restart_round()
+	if args.has("cd"):   # main.tscn: cooldowns running on the player (the HUD badges and the arcs over the head)
+		await process_frame
+		var f: Dictionary = node.sim.fighters[0]
+		f.card_cd = { "noScope": [400, 600], "divineGeneral": [200, 900] }
+		f.parry_cd = 90
+		f.airdash_cd = 30
+		node.sim.fighters[1].st = "parried"   # and the bot dazed (the circling ink dots)
+		node.sim.fighters[1].stun = 90
 	if args.has("pause"):   # main.tscn: open the pause menu (pause=N picks row N)
 		await process_frame
 		await process_frame

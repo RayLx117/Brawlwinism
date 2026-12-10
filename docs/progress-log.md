@@ -53,7 +53,13 @@ What's done and what's next, newest first. Details and file references for each 
       packet, never while paused; controls.gd now reads the pads every drawn frame (menus included). Still dead for Ray: the
       stick was read only through polling Godot's connected-pads list; now the stick's own motion events are kept and read
       (either source), and a held stick repeats in the menus (after 0.4 s, every 0.11 s). test_menus checks it paused.
-- Next: more polish and porting (Ray: "continue polishing everything and bringing it over").
+- [x] HUD final touches (Ray, 2026-12-10: "get the hud transferred over, don't worry too much about polishing it"), from the
+      prototype: **card cooldown badges** round each portrait (ui/portrait_view.gd `_badges`: a small round card face per card
+      on cooldown, orbiting from the top round the outside, a brush ring unwinding as it runs out, popping in and out); the
+      **parry and air-dash cooldown rings** over the head, with a pop when ready, and the **dazed dots** circling the head
+      while stunned (fighter_view.gd `_cooldowns`). tests/capture.gd `cd=1` shows all three. Checked against the stage notes
+      in godot-plan.md: the grid lines and ink edges already show; left as is.
+- Next: Ray's call (the overhaul list is through; new weapon cards were the next idea in the brief).
 
 ## 2026-12-09: fist attack overhaul (Ray's brief)
 
