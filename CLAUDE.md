@@ -67,6 +67,7 @@ continue with <step description>?"
   GIFs or screenshots unless asked (2026-12-09).
 - Iterate on corrections literally. When Ray says "remove", remove it fully.
 - Keep replies short, lead with the result, mention the tests you ran. Only push what builds and passes the tests.
+- Recaps: one short line per thing done (a few words each), no explanations (2026-12-10).
 
 ## Folder map (`game/`)
 
