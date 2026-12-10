@@ -18,7 +18,9 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Fists slid back over the forearms' ends (more overlap at the wrist); on screen the arms hang from higher up the painted
       chest and a little shorter (fighter_view.gd ARM_RAISE / ARM_LEN, view only, hitboxes unchanged), so the cross comes from
       the shoulder.
-- Next: Ray's look at the fit in the test build.
+- [x] Faint box round the heads gone: skins.gd pads every image with a clear 8 px margin (PAD), draws it untiled
+      (CanvasTexture, repeat off) and clears near-invisible cut-out specks.
+- Next: Ray is listing further updates (new session).
 
 ## 2026-12-09: the rest of the overhaul (Ray: fists, then the sword at the fists' pace, then everything else)
 
