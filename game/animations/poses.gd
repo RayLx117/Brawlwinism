@@ -43,6 +43,8 @@ const STANCE := {
 	"back_fist": Vector2(13.0, -7.0),
 	"front_aim": -1.75, "back_aim": -1.95,   # where the knuckles point (−π/2 = straight at the opponent, more − = up)
 	"head": 0.06,                             # the head's own tilt against the world (chin a touch down)
+	"crouch_roll": 0.7,                       # crouched: the back heel comes up, onto the ball of the foot (radians at full)
+	"crouch_wide": Vector2(3.0, 2.0),         # ...and the feet spread this much further (front, back) at full crouch
 }
 
 
@@ -54,8 +56,11 @@ static func idle(t: float, deep := 0.0, wide_f := 0.0, wide_b := 0.0) -> Diction
 	var bc := 0.5 - 0.5 * cos(ph - 0.9)     # ...then the chest and the fists...
 	var bd := 0.5 - 0.5 * cos(ph - 1.3)     # ...then the head
 	var d: float = c.height - c.sink * b * (1.0 - deep * 0.6) - 13.0 * deep   # hip-to-ankle height
-	var f := Rig.leg_ik(c.front_foot + wide_f, d)
-	var k := Rig.leg_ik(c.back_foot - wide_b, d)
+	var dc := clampf(deep, 0.0, 1.0)
+	var roll: float = c.crouch_roll * dc   # the back foot pivots up on its toe, which stays where it was
+	var lift: Vector2 = TOE - TOE.rotated(roll)
+	var f := Rig.leg_ik(c.front_foot + wide_f + c.crouch_wide.x * dc, d)
+	var k := Rig.leg_ik(c.back_foot - wide_b - c.crouch_wide.y * dc + lift.x, d + lift.y)
 	var tl: float = c.lean + 0.04 * bh + 0.4 * deep
 	var hp: float = c.pelvis + 0.03 * bh
 	var ab: float = c.belly
@@ -67,7 +72,7 @@ static func idle(t: float, deep := 0.0, wide_f := 0.0, wide_b := 0.0) -> Diction
 		"tl": tl, "hp": hp, "ab": ab, "ch": ch, "hd": c.head - chest_ang - 0.03 * bd - 0.2 * deep,
 		"fa1": fa.x, "fa2": fa.y, "fa3": c.front_aim - chest_ang - fa.x - fa.y, "ba1": ba.x, "ba2": ba.y,
 		"ba3": c.back_aim - chest_ang - ba.x - ba.y,
-		"fl1": f.x, "fl2": f.y, "bl1": k.x, "bl2": k.y, "ff": 0.0, "bf": 0.0, "dx": 0.0, "sp": 0.0,
+		"fl1": f.x, "fl2": f.y, "bl1": k.x, "bl2": k.y, "ff": 0.0, "bf": roll, "dx": 0.0, "sp": 0.0,
 	})
 
 
@@ -108,7 +113,7 @@ const GAIT := {
 		"arm_less": 0.3,     # ...and a little smaller (share)
 	},
 	"crouch": {   # the crouch walk: a low, guarded shuffle (blended in by how far into the crouch, c)
-		"cad": 2.6, "duty": 0.7, "height": 19.0, "bob": 0.5, "centre": -1.0, "spread": 12.0, "land_ff": 0.0, "mid_ff": 0.0, "off_ff": 0.35, "peel": 0.55,
+		"cad": 2.6, "duty": 0.7, "height": 19.0, "bob": 0.5, "centre": -2.0, "spread": 17.0, "land_ff": 0.0, "mid_ff": 0.0, "off_ff": 0.35, "peel": 0.55,
 		"kick": Vector2(-1.5, 6.0), "reach": Vector2(4.0, 6.0),
 		"lean": 0.74, "pelvis": -0.06, "head": -0.14,
 	},
@@ -339,9 +344,9 @@ static var ROLL_OPEN := make({ "tl": -0.15, "hd": -0.1, "fa1": -2.3, "fa2": -0.5
 static var DASH := make({ "tl": 0.85, "hd": -0.55, "fa1": 1.0, "fa2": -0.05, "ba1": 1.15, "ba2": -0.05, "fl1": -0.9, "fl2": 1.5, "bl1": 0.75, "bl2": 0.9, "ff": 0.3, "bf": 0.6 })
 ## slide (Slide 3): laid back on the hip, the lead leg shot out along the floor with the heel skimming it (toe up), the back
 ## leg folded under, the back hand trailing on the floor behind, the lead fist up in guard, chin down looking ahead
-static var SLIDE := make({ "tl": -0.85, "hd": 0.55, "fa1": -1.35, "fa2": -1.7, "ba1": 1.9, "ba2": -0.15, "fl1": -1.5, "fl2": 0.05, "bl1": -1.25, "bl2": 2.7, "ff": -0.5, "bf": 0.15 })
+static var SLIDE := make({ "tl": -0.85, "hd": 0.55, "fa1": -1.35, "fa2": -1.7, "ba1": 1.62, "ba2": -0.15, "fl1": -1.5, "fl2": 0.05, "bl1": -1.1, "bl2": 2.6, "ff": -0.5, "bf": 2.8 })
 ## the dash-slide at full speed: lower and flatter still, laid right back, the guard tucked in
-static var SLIDE_LOW := make({ "tl": -1.15, "hd": 0.8, "fa1": -1.6, "fa2": -1.5, "ba1": 2.2, "ba2": -0.1, "fl1": -1.6, "fl2": 0.0, "bl1": -1.35, "bl2": 2.85, "ff": -0.55, "bf": 0.2 })
+static var SLIDE_LOW := make({ "tl": -1.15, "hd": 0.8, "fa1": -1.6, "fa2": -1.5, "ba1": 2.02, "ba2": -0.1, "fl1": -1.6, "fl2": 0.0, "bl1": -1.35, "bl2": 2.85, "ff": -0.55, "bf": 2.95 })
 ## fast fall: lead foot stamped straight down, toe pointed, other knee tucked up, guard held tight
 static var FASTFALL := make({ "tl": -0.04, "hd": 0.05, "fa1": -1.0, "fa2": -1.85, "ba1": -0.55, "ba2": -2.1, "fl1": 0.12, "fl2": 0.05, "bl1": -1.35, "bl2": 2.15, "ff": 1.25, "bf": 0.5 })
 static var JUMP := make({ "tl": 0.24, "hd": -0.12, "fa1": -0.85, "fa2": -1.75, "ba1": -0.3, "ba2": -2.0, "fl1": -1.35, "fl2": 1.75, "bl1": -0.25, "bl2": 1.25, "ff": 0.45, "bf": 0.6 })

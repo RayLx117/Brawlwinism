@@ -175,15 +175,15 @@ static var MOVES := {
 	"dash_punch": {
 		"name": "dash punch", "air": false, "startup": 11, "active": 4, "recovery": 25, "link": 21, "next": 1,
 		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 3.0, "stun": 64, "kb": 210.0, "pop": 0.0, "lock": 100.0, "push": 12.0, "jc": true,
-		"lunge": [0, 15, 286.0], "skid": true, "arrive": true, "rec": 11.0, "weight": 1, "reuse": 8, "hold": 10,
+		"lunge": [0, 15, 286.0], "skid": true, "arrive": true, "rec": 11.0, "weight": 1, "reuse": 8, "hold": 10, "plant": "skid",
 		"keys": [
 			{ "f": 5, "e": "io", "tl": 0.5, "hd": -0.3, "dx": 0.0, "sp": 0.0, "fa": [14.0, -4.0], "fa3": -0.3, "ba": [12.0, -7.0],
-				"fl": [18.0, 20.0], "bl": [-20.0, 22.0], "ff": 0.2, "bf": 0.8, "st": 1.05 },
+				"fl": [16.0, 21.0], "bl": [-17.0, 19.0], "ff": 0.0, "bf": 0.55, "st": 1.05 },
 			{ "f": 10, "e": "io", "tl": 0.55, "dx": 6.0, "sp": 3.0, "fa": [26.0, -4.0], "fa3": -0.1 },
 			{ "f": 11, "e": "lin", "tl": 0.62, "hd": -0.45, "dx": 12.0, "sp": 7.0, "fa": [37.0, -4.0], "fa3": 0.0, "ba": [11.0, -9.0],
-				"fl": [20.0, 22.5], "bl": [-22.0, 24.0], "ff": 0.0, "bf": 0.9, "st": 1.3 },
+				"fl": [18.0, 21.5], "bl": [-20.0, 19.0], "ff": 0.0, "bf": 0.6, "st": 1.15 },
 			{ "f": 15, "e": "out", "tl": 0.66, "dx": 14.0, "fa": [37.0, -3.0], "st": 1.34 },
-			{ "f": 21, "e": "io", "tl": 0.48, "dx": 9.0, "sp": 3.0, "fa": [31.0, 0.0], "fa3": -0.1, "bl": [-17.0, 23.0], "bf": 0.4, "st": 1.1 },
+			{ "f": 21, "e": "io", "tl": 0.48, "dx": 9.0, "sp": 3.0, "fa": [31.0, 0.0], "fa3": -0.1, "bl": [-15.0, 20.0], "bf": 0.35, "st": 1.05 },
 		],
 	},
 	# crouching: a short snap kick to the shin, staying low. The lead knee starts up and chambers under the body as the

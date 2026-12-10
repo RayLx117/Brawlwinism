@@ -4,6 +4,8 @@ extends RefCounted
 ## foot gliding to its keyed spot by `to`) and over the last SETTLE frames (back to the keyed stance, so the next state takes
 ## over without a pop). Both soles stay on one floor line: a wide stance sinks the hips a little rather than lifting a foot.
 ## The spots are sim state (f.feet: world x of the front and back ankle), carried across a chained string.
+## `plant: "skid"` (a move that slides on its momentum, the dash punch): the feet ride along with the body at their keyed
+## spots, sliding on the floor, but still both soles on one floor line (no foot hanging in the air).
 
 const Rig = preload("res://characters/rig.gd")
 
@@ -36,7 +38,11 @@ static func apply(f: Dictionary, mv: Dictionary, t: int, total: int) -> void:
 	var side := ["f", "b"]
 	if f.feet.is_empty():
 		f.feet = [f.x + f.facing * (dx + ft[0].x) * S, f.x + f.facing * (dx + ft[1].x) * S]
+	var skid: bool = mv.get("plant") is String and mv.plant == "skid"
 	for i in 2:   # stepping: the foot glides to its keyed spot by the window's end
+		if skid:
+			f.feet[i] = f.x + f.facing * (dx + ft[i].x) * S
+			continue
 		var win := []
 		for s in mv.get("steps", []):
 			if s[0] == side[i] and t >= int(s[1]) and t <= int(s[2]):
