@@ -23,6 +23,7 @@ const T_F_PARRY := float(Tuning.PARRY_COOLDOWN * 60.0)
 const T_F_AIR := float(Tuning.AIR_DASH_COOLDOWN * 60.0)
 
 const S := Rig.S
+const GOO_BORDER := false   # the liquid-ink border (and its drips, red tide, shimmer): off for now (Ray, 2026-12-10)
 const FLASH_FRAMES := 5      # a hit: the body flashes...
 const SHAKE_FRAMES := 9      # ...and shudders
 const BRUSH_TILE := 38.4     # rig units per tile of the dry-brush texture
@@ -119,7 +120,8 @@ func _draw() -> void:
 		if _drawn.has(f.id):
 			_contact_shadow(f)
 	for id in _goo:
-		_goo[id].draw_drops(self)   # ink dripped and flung off the goo border
+		if GOO_BORDER:
+			_goo[id].draw_drops(self)   # ink dripped and flung off the goo border
 	for f in sim.fighters:
 		if _drawn.has(f.id) and f.st == "airdash":
 			_ink_wheel(f)
@@ -367,9 +369,8 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 		return
 	var B: Dictionary = _drawn[f.id][0]
 	var skin: String = Skins.COLOURS[colour_of(f.id)][0]
-	var mv: Dictionary = Moves.MOVES.get(f.move, {}) if f.st == "attack" else {}
 	var parry: bool = (f.st == "parry" or f.st == "parrylock") and f.wpn == ""   # (with a sword the off arm stays behind)
-	var cross_front: bool = parry or (not mv.is_empty() and mv.hitbox[0][0] == "ba" and f.mt >= 2 and f.mt < Moves.total(mv) - 3)
+	var cross_front: bool = parry   # (the back hand's punches stay behind the body, Ray 2026-12-10)
 	var fx := _fx_of(f.id)
 	var ink := Ink.INK
 	var wash := 0.0   # white wash over the body (the parry), or the hit flash
@@ -393,7 +394,7 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 	if f.wpn != "" and f.st != "snipe":   # (the sword is put away while the rifle is out)
 		order.append(["sword", "", false])   # held in the lead fist: drawn under it, so the fingers wrap the grip
 	order.append(["fa_hd", "hand", false])
-	if not ghost:
+	if not ghost and GOO_BORDER:
 		_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf, clampf(float(f.damage) / Ragdoll.cap(f), 0.0, 1.0))   # the liquid-ink border, under the parts; red with damage
 		_goo[f.id].shimmer(ci, _drawn[f.id][1])   # can't be hit: the border shimmers
 	for o in order:

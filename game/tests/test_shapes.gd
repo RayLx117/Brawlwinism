@@ -18,7 +18,7 @@ func run(t) -> void:
 		t.check(not Geometry2D.triangulate_polygon(Rig.PARTS[k].fill).is_empty(), "%s fill is a simple polygon" % k)
 
 	# the skins: every colour has every painted part, each part's outline is found, and the limbs' pins put the image's joints
-	# on the rig's (a limb's pin lands its far joint on the next bone)
+	# on the rig's
 	var missing := 0
 	for c in Skins.COLOURS:
 		for img in Skins.PIN:
@@ -27,6 +27,8 @@ func run(t) -> void:
 	t.check(missing == 0, "every skin colour has all %d painted parts" % Skins.PIN.size())
 	t.check(Skins.outline("head").size() >= 8 and Skins.outline("front_hand").size() >= 5, "the paint's outlines are found (the goo border hugs them)")
 	var ua := Skins.local("front_upper_arm")
-	t.near((ua * Skins.PIN.front_upper_arm[2]).y, Rig.LEN_UPPER_ARM, 1e-4, "the upper arm's elbow pixel lands on the rig's elbow")
+	t.check((ua * Skins.PIN.front_upper_arm[0]).is_equal_approx(Vector2.ZERO) and absf((ua * Skins.PIN.front_upper_arm[2]).x) < 1e-4,
+		"the upper arm's shoulder pixel sits on the shoulder and it hangs straight down the bone")
+	t.near(ua.get_scale().x, 1.0 / Skins.PX, 1e-6, "every part at the one shared size (never stretched)")
 	t.check(Skins.image("ba_hd", "hand") == "back_hand" and Skins.image("fa_hd", "hand") == "front_hand" and Skins.image("chest", "chest") == "chest",
 		"back limbs use the back paint, front limbs the front")

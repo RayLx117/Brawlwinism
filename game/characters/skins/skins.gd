@@ -1,8 +1,8 @@
 extends RefCounted
 ## The fighter skins: Ray's painted parts (one PNG per part, front and back limbs apart, one folder per colour), pinned to the
 ## rig's bones. View only: the sim keeps its own shapes for collisions and hurtboxes (rig.gd, shapes.gd).
-## Each image is placed by two of its pixels: `a` lands on the rig point `A` and `b` on `B` (rig units, the part's own space:
-## pivot at 0,0, hanging along +y), so a limb's two joints line up exactly. Images and outlines are the same for every colour.
+## Every image is drawn at one shared size (PX) and placed by a pixel that sits on a rig point plus the direction it hangs in
+## (rig units, the part's own space: pivot at 0,0, hanging along +y). Images and outlines are the same for every colour.
 ## Rebuild the PNGs from Ray's files with tests/skins_import.py.
 
 const Rig = preload("res://characters/rig.gd")
@@ -19,24 +19,29 @@ const COLOURS := [
 	["warm_ash", "Warm Ash", Color8(128, 124, 118)],
 ]
 
-## where each image sits on its bone: [a (px), A (rig), b (px), B (rig)]
+## Every part is drawn at one shared size, as Ray painted them relative to each other (never stretched to fit a bone): this
+## many image pixels per rig unit. Bigger = a smaller fighter.
+const PX := 6.3
+
+## where each image sits on its bone: [a (px), A (rig), b (px)]: pixel a sits on rig point A, and the image turns so the
+## direction a -> b runs down the bone (+y; the foot: forward, +x). Overlap at the joints comes from the paint reaching past them.
 const PIN := {
-	"head": [Vector2(85, 272), Vector2(0, 0), Vector2(85, 0), Vector2(0, -38.5)],
-	"chest": [Vector2(64, 96), Vector2(0, 0), Vector2(64, -4), Vector2(0, -18.5)],
-	"abdomen": [Vector2(46, 25), Vector2(0, -1.5), Vector2(46, 95), Vector2(0, 8.5)],
-	"hips": [Vector2(43, 30), Vector2(0, -1), Vector2(43, 100), Vector2(0, 9)],
-	"front_upper_arm": [Vector2(41, 31), Vector2(0, 0), Vector2(41, 150), Vector2(0, Rig.LEN_UPPER_ARM)],
-	"back_upper_arm": [Vector2(41, 31), Vector2(0, 0), Vector2(41, 150), Vector2(0, Rig.LEN_UPPER_ARM)],
-	"front_forearm": [Vector2(33, 12), Vector2(0, 0), Vector2(33, 104), Vector2(0, Rig.LEN_FOREARM)],
-	"back_forearm": [Vector2(33, 12), Vector2(0, 0), Vector2(33, 104), Vector2(0, Rig.LEN_FOREARM)],
-	"front_hand": [Vector2(14, 60), Vector2(0, 0.5), Vector2(48, 44), Vector2(0, 5.87)],   # the wrist on the arched line, knuckles away
-	"back_hand": [Vector2(12, 60), Vector2(0, 0.5), Vector2(50, 42), Vector2(0, 6.5)],
-	"front_upper_leg": [Vector2(46, 14), Vector2(0, 0), Vector2(46, 121), Vector2(0, Rig.LEN_UPPER_LEG)],   # (ends overlap past the joints)
-	"back_upper_leg": [Vector2(46, 22), Vector2(0, 0), Vector2(46, 124), Vector2(0, Rig.LEN_UPPER_LEG)],
-	"front_lower_leg": [Vector2(36, 26), Vector2(0, 0), Vector2(36, 92), Vector2(0, Rig.LEN_LOWER_LEG)],
-	"back_lower_leg": [Vector2(36, 26), Vector2(0, 0), Vector2(36, 92), Vector2(0, Rig.LEN_LOWER_LEG)],
-	"front_foot": [Vector2(4, 50), Rig.SOLE[0], Vector2(108, 50), Rig.SOLE[1]],
-	"back_foot": [Vector2(4, 50), Rig.SOLE[0], Vector2(108, 50), Rig.SOLE[1]],
+	"head": [Vector2(85, 272), Vector2(0, 0), Vector2(85, 372)],
+	"chest": [Vector2(64, 96), Vector2(0, 0), Vector2(64, 196)],
+	"abdomen": [Vector2(46, 25), Vector2(0, -1.5), Vector2(46, 95)],
+	"hips": [Vector2(43, 30), Vector2(0, -1), Vector2(43, 100)],
+	"front_upper_arm": [Vector2(41, 34), Vector2(0, 0), Vector2(41, 150)],
+	"back_upper_arm": [Vector2(41, 34), Vector2(0, 0), Vector2(41, 150)],
+	"front_forearm": [Vector2(33, 12), Vector2(0, 0), Vector2(33, 104)],
+	"back_forearm": [Vector2(33, 12), Vector2(0, 0), Vector2(33, 104)],
+	"front_hand": [Vector2(14, 60), Vector2(0, 0.5), Vector2(48, 44)],   # the wrist on the arched line, knuckles away
+	"back_hand": [Vector2(12, 60), Vector2(0, 0.5), Vector2(50, 42)],
+	"front_upper_leg": [Vector2(46, 12), Vector2(0, 0), Vector2(46, 120)],
+	"back_upper_leg": [Vector2(46, 14), Vector2(0, 0), Vector2(46, 124)],
+	"front_lower_leg": [Vector2(36, 24), Vector2(0, 0), Vector2(36, 100)],
+	"back_lower_leg": [Vector2(36, 24), Vector2(0, 0), Vector2(36, 100)],
+	"front_foot": [Vector2(4, 50), Rig.SOLE[0], Vector2(108, 50)],
+	"back_foot": [Vector2(4, 50), Rig.SOLE[0], Vector2(108, 50)],
 }
 
 static var _tex := {}       # "colour/part" -> texture
@@ -55,10 +60,9 @@ static func image(bone: String, part: String) -> String:
 static func local(img: String) -> Transform2D:
 	var p: Array = PIN[img]
 	var d: Vector2 = p[2] - p[0]
-	var dd: Vector2 = p[3] - p[1]
-	var s := dd.length() / d.length()
-	var rot := dd.angle() - d.angle()
-	var m := Transform2D(rot, Vector2(s, s), 0.0, Vector2.ZERO)
+	var along := Vector2.RIGHT if img.ends_with("foot") else Vector2.DOWN
+	var rot := along.angle() - d.angle()
+	var m := Transform2D(rot, Vector2(1.0 / PX, 1.0 / PX), 0.0, Vector2.ZERO)
 	m.origin = (p[1] as Vector2) - m * (p[0] as Vector2)
 	return m
 

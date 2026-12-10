@@ -12,7 +12,10 @@ What's done and what's next, newest first. Details and file references for each 
       from Ray's PNGs; crimson rust, warm ash and seafoam's hips cut from the labelled sheets). Preview: tests/parts_sheet.gd
       (ref= puts the stance beside Ray's put-together).
 - [x] Pause menu: "Your colour" and "Bot's colour" rows (left / right, ok or a click steps; kept in settings.json).
-- Next: Ray's look at the fit (joints, sizes) in the test build.
+- [x] Ray's fixes: every part at one shared size (Skins.PX, as painted; never stretched to a bone), placed by a pixel and the
+      direction it hangs; fists' wrists on the arched line; the back hand's punches stay behind the body; the goo border is
+      off for now (fighter_view.gd GOO_BORDER, also the HUD bust's goo and the drips).
+- Next: Ray's look at the fit in the test build.
 
 ## 2026-12-09: the rest of the overhaul (Ray: fists, then the sword at the fists' pace, then everything else)
 

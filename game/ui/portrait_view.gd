@@ -264,6 +264,8 @@ func _draw_bust(ci: CanvasItem, id: int, p: Dictionary) -> void:
 		var poly: PackedVector2Array = (xf * (rig[pr[0]] as Transform2D)) * Skins.outline(pr[1])
 		goo.append_array(Geometry2D.offset_polygon(poly, 3.3))
 		goo.append_array(Geometry2D.offset_polygon(_shift(poly, lag), 4.0 + w * 0.5))
+	if not fighter_view.GOO_BORDER:   # (the goo border is off for now: the bust goes without it too)
+		goo.clear()
 	var below := PackedVector2Array([Vector2(-R - 10, lev), Vector2(R + 10, lev), Vector2(R + 10, R + 10), Vector2(-R - 10, R + 10)])
 	for g in goo:
 		Ink.fill(ci, g, Ink.INK)
@@ -271,7 +273,8 @@ func _draw_bust(ci: CanvasItem, id: int, p: Dictionary) -> void:
 		for g in goo:
 			for piece in Geometry2D.intersect_polygons(g, below):
 				Ink.fill(ci, piece, Ink.RED)
-	_drip(ci, xf * (rig.head as Transform2D), t, d01 > 0.0 and lev < 0.0)
+	if fighter_view.GOO_BORDER:
+		_drip(ci, xf * (rig.head as Transform2D), t, d01 > 0.0 and lev < 0.0)
 	var skin: String = Skins.COLOURS[fighter_view.colour_of(id)][0]
 	for pr in parts:
 		var m: Transform2D = xf * rig[pr[0]]
