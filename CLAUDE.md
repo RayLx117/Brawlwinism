@@ -9,8 +9,8 @@ test Godot, lessons from bugs already hit).
 
 ## Ray's standing rules (2026-12-08; these win over anything else)
 
-1. Plan first: a short plan for each major step (a new numbered step / overhaul section) and wait for Ray's okay. Fixes,
-   corrections and sub-steps inside an okayed step need no okay: just do them and show the result (2026-12-09).
+1. When Ray gives input, just do it: no plan, no asking for an okay (2026-12-10). Ask only if a real split between two
+   ways to build it turns up while building (rare).
 2. Small sections, one piece at a time; commit after each step.
 3. Keep CLAUDE.md short: the folder map, these rules, key decisions.
 4. Find code through the folder map below, not by scanning the whole project.
@@ -21,8 +21,8 @@ test Godot, lessons from bugs already hit).
 9. The test build has its own name ("Brawlwinism Test") and its own save and settings folder.
 10. Only on "push to main": merge `test` into `main`, tag a version number, and that updates the main .exe ("Brawlwinism").
 
-When showing progress, give Ray a quick checklist: ✅ done, 👉 the step waiting for an okay, ⬜ later; then ask "Should I
-continue with <step description>?"
+When showing progress, give Ray a quick checklist: ✅ done, 👉 the step waiting for an okay, ⬜ later; no "Should I continue?" for
+work Ray already asked for
 
 **Overhaul order:**
 - ✅ Folders by system, small files, one job each.
@@ -49,7 +49,8 @@ continue with <step description>?"
   colours (the map's `paint`, which the ground is drawn in too). Use it for every future impact on the stage.
 - Ragdolls are a skeleton of points with real contacts (`animations/ragdoll.gd`): bones keep length, joints keep a body's
   range (limp, never folding into itself), hits keep most momentum with friction making them tumble, land flat, a hard hit
-  into a wall pins flat on it a beat, then slides down.
+  into a wall pins flat on it a beat, then slides down. With damage (2026-12-10) the flight gets straighter and the body
+  bounces off everything keeping its speed (`RAG_FLY` table); at max damage no stage saves them, they bounce till they're out.
 - Ink splash effects can wait; feel first. Online mode later, so everything is built rollback-ready now. Netcode is hybrid
   (Ray, 2026-12-09): what decides fights (positions, hitboxes, damage, KOs) is rolled back and must match exactly; looks
   (effects, dust, debris, sounds) are view-only and may differ between players. If cross-machine float math proves a problem,

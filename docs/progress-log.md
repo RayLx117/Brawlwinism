@@ -59,6 +59,12 @@ What's done and what's next, newest first. Details and file references for each 
       **parry and air-dash cooldown rings** over the head, with a pop when ready, and the **dazed dots** circling the head
       while stunned (fighter_view.gd `_cooldowns`). tests/capture.gd `cd=1` shows all three. Checked against the stage notes
       in godot-plan.md: the grid lines and ink edges already show; left as is.
+- [x] Ray: ragdolls bounce and keep their momentum, flight more linear like Brawlhalla, high damage never saved by a stage
+      (animations/ragdoll.gd `RAG_FLY`, a table by damage): lighter gravity at launch building back over 0.7 s, no limb drag,
+      the body bounces as one (`_bounce`: up to 88% off floors, 92% off walls, 97% kept along them), wall pins only below 50%;
+      at max damage every bounce leaves at least 1150 px/s and a floor bounce 1050 px/s sideways, and the ragdoll lasts till
+      the KO. test_ragdoll_fly: 27 launches at 150% all KO (worst about 3 s, real kill blows far faster), 0% and 60% still land
+      and get up, straighter flight, rollback replay.
 - Next: the port and overhaul are done. From now on only add and fix what Ray asks for (Ray, 2026-12-10: no new weapon cards or
       other work on our own; that was only filler for the overnight brief).
 

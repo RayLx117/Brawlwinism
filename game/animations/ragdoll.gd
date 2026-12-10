@@ -41,6 +41,24 @@ const PIN_HOLD := [8, 18]    # ...for this many frames (growing with speed to 15
 const SKID_V := 80.0         # px/s: a body sliding along a surface faster than this kicks up dust (Stage.skid)...
 const SKID_EVERY := 3        # ...every this many frames
 const DEBRIS_V := 260.0      # px/s: an impact this hard throws debris
+## Damage makes a body fly like Brawlhalla's (Ray, 2026-12-10): the more damaged, the straighter its flight and the more it
+## bounces off everything keeping its speed, as one body. At max damage no stage can stop it: every bounce leaves at least
+## min_out off the surface and min_run along a floor, and the ragdoll doesn't end until it's knocked out.
+## Each entry: [at 0% damage, at max damage]; in between along the damage share to the power `curve`.
+const RAG_FLY := {
+	"curve": 1.3,
+	"e_floor": [0.3, 0.88],     # share of its speed into a floor (or ceiling) it bounces back with...
+	"e_wall": [0.12, 0.92],     # ...and off a wall
+	"keep": [0.75, 0.97],       # share of its speed along the surface it keeps through a bounce
+	"grav": [1.0, 0.5],         # gravity at launch (a share of the usual)...
+	"grav_ramp": 0.7,           # ...back to full over this many seconds: a straight line out that bends late
+	"drag": [1.0, 0.0],         # share of the limbs' air drag (they don't hold the body back)
+	"min_out": [0.0, 1150.0],   # px/s: a bounce leaves the surface at least this fast...
+	"min_run": [0.0, 1050.0],    # ...and a floor bounce keeps at least this much sideways speed (the way it was going)
+	"pin_below": 0.5,           # damage share: a hard hit into a wall pins only below this (past it, it bounces off)
+	"endless": 0.999,           # damage share: from here the ragdoll lasts until the knock-out...
+	"endless_max": 10.0,        # ...(a safety: at most this many seconds)
+}
 const SPINE_POSE := { "tl": 0.08, "hp": 0.0, "ab": 0.0, "ch": 0.0, "dx": 0.0, "sp": 0.0, "ly": 0.0 }   # the torso is rigid
 
 # ---- the skeleton's points
@@ -96,6 +114,12 @@ static func launch_scale(damage: float) -> float:
 
 
 ## sim rng: a 32-bit xorshift, part of the game state (so rollback replays it exactly). Returns 0..1
+## a RAG_FLY number for a body at damage share w (already curved)
+static func fly(key: String, w: float) -> float:
+	var r: Array = RAG_FLY[key]
+	return lerpf(float(r[0]), float(r[1]), w)
+
+
 static func rand(sim: Dictionary) -> float:
 	var x: int = sim.rng
 	x ^= (x << 13) & 0xFFFFFFFF
@@ -238,8 +262,10 @@ static func start(sim: Dictionary, f: Dictionary, vx: float, vy: float, av: floa
 	for i in N_PTS:
 		var r: Vector2 = p[i] - com
 		v.append(Vector2(vx, vy) + Vector2(-r.y, r.x) * w)
+	var d01 := clampf(float(f.damage) / MAX_DAMAGE, 0.0, 1.0)
 	f.rag = { "t": 0, "left": T.F(secs), "down": down, "phase": "air", "gt": 0, "p": p, "v": v, "pin": 0,
-		"pn": Vector2.ZERO, "touch": 0, "floor_n": 0, "landed": false }
+		"pn": Vector2.ZERO, "touch": 0, "floor_n": 0, "landed": false, "w": pow(d01, float(RAG_FLY.curve)),
+		"endless": d01 >= float(RAG_FLY.endless), "dir": 1 if vx > 0.0 else (-1 if vx < 0.0 else -int(f.facing)) }
 	f.vx = vx
 	f.vy = vy
 	f.ground = false
@@ -252,6 +278,8 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	var g: Dictionary = f.rag
 	g.t += 1
 	g.left -= 1
+	if g.get("endless", false) and g.t < T.F(float(RAG_FLY.endless_max)):
+		g.left = maxi(g.left, 1)   # (max damage: limp until it's out)
 	if g.phase == "air" or g.phase == "ground" or g.phase == "wall":
 		if g.get("still", 0) < SLEEP_AFTER:   # (asleep: lying still on the floor, nothing to work out)
 			_physics(sim, f, map)
@@ -345,16 +373,20 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	var pinned: bool = g.pin > 0
 	if pinned:
 		g.pin -= 1
+	var w: float = g.get("w", 0.0)
+	var ramp := clampf(g.t * T.DT / float(RAG_FLY.grav_ramp), 0.0, 1.0)
+	var gk := lerpf(fly("grav", w), 1.0, ramp * ramp)
+	var dk := fly("drag", w)
 	for s in SUB:
 		var x0 := p.duplicate()
 		var v0 := v.duplicate()
 		var vin := []
 		for i in N_PTS:
 			var vi: Vector2 = v[i]
-			vi.y += T.GRAVITY * h * (0.12 if pinned else 1.0)
+			vi.y += T.GRAVITY * h * (0.12 if pinned else gk)
 			if pinned:
 				vi -= (g.pn as Vector2) * 300.0 * h   # (pressed into the wall it hit)
-			var d: float = DRAG[0] if IS_BODY[i] else (DRAG[1] if i == HD else DRAG[2])
+			var d: float = DRAG[0] if IS_BODY[i] else (DRAG[1] if i == HD else DRAG[2]) * dk
 			vi *= maxf(0.0, 1.0 - d * h)
 			vi.y = minf(vi.y, MAX_FALL)
 			vin.append(vi)
@@ -375,6 +407,7 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 					var n := _stage(blocks, plats, p, x0, i)
 					if n != Vector2.ZERO:
 						hit[i] = n
+		var bump := {}   # the hardest the body (torso or head) hit something this sub-step: it bounces off as one
 		for i in N_PTS:
 			var nv: Vector2 = (p[i] - x0[i]) / h
 			if hit[i] != null:
@@ -382,10 +415,10 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 				var into: float = -(vin[i] as Vector2).dot(n)   # how hard it came in (px/s)
 				var vn := nv.dot(n)
 				var vt := nv - n * vn
-				var e := WALL_E if absf(n.x) > 0.5 else BOUNCE_E
+				var e := lerpf(WALL_E, fly("e_wall", 1.0), w) if absf(n.x) > 0.5 else lerpf(BOUNCE_E, fly("e_floor", 1.0), w)
 				var out := e * into if into > BOUNCE_V else clampf(vn, 0.0, maxf(0.0, -into))   # (a push out of it isn't a bounce)
 				var jn := maxf(0.0, out + into)   # the push the surface gave it
-				var mu := MU_HIT if into > HIT_V else MU_SLIDE
+				var mu := (MU_HIT if into > HIT_V else MU_SLIDE) * (1.0 - w)
 				if pinned and n.dot(g.pn) > 0.5:
 					mu = 1.0
 				var lt := vt.length()
@@ -409,7 +442,10 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 				if into > DEBRIS_V and (best.is_empty() or into > best.v):
 					best = { "at": p[i] - n * RAD[i], "n": n, "v": into, "vt": vt }
 				# a hard hit into a wall by the body pins it flat there a beat
-				if absf(n.x) > 0.5 and into > PIN and (IS_BODY[i] or i == HD) and not g.down and g.pin <= 0 and not pinned:
+				if (IS_BODY[i] or i == HD) and into > BOUNCE_V * (1.0 - w) and (bump.is_empty() or into > bump.into):
+					bump = { "n": n, "into": into }
+				if absf(n.x) > 0.5 and into > PIN and (IS_BODY[i] or i == HD) and not g.down and g.pin <= 0 and not pinned \
+						and w < pow(float(RAG_FLY.pin_below), float(RAG_FLY.curve)):
 					g.pin = int(lerpf(PIN_HOLD[0], PIN_HOLD[1], clampf((into - PIN) / (1500.0 - PIN), 0.0, 1.0)))
 					g.pn = n
 			v[i] = nv
@@ -440,6 +476,8 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 				var k2 := sqrt(ke0 / ke1)
 				for i in N_PTS:
 					v[i] = (v[i] as Vector2) * k2
+		if not bump.is_empty() and w > 0.0 and not pinned:
+			_bounce(g, v, vin, bump.n, w)
 	if not skid.is_empty() and (skid.vt as Vector2).length() > SKID_V and g.t % SKID_EVERY == 0:
 		Stage.skid(sim, skid.at, skid.n, skid.vt, "body")
 	if not best.is_empty():
@@ -450,6 +488,38 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 		g.landed = true
 	g.phase = "wall" if g.pin > 0 else ("ground" if g.floor_n > 0 else "air")
 	_to_pose(f)
+
+
+## the body bounces off a surface as one (damage share w; the more damaged, the softer a touch that sets it off: at max
+## damage even rolling onto the floor throws it back up): its centre's speed in is reflected (e) and kept along the surface
+## (keep), never slower than min_out off it and, off a floor, min_run sideways; blended over the per-point result by w, so a
+## light body still tumbles and lands as before. The spin and wobble the contacts gave it stay.
+static func _bounce(g: Dictionary, v: Array, vin: Array, n: Vector2, w: float) -> void:
+	var m := 0.0
+	var ci := Vector2.ZERO
+	var co := Vector2.ZERO
+	for i in N_PTS:
+		ci += (vin[i] as Vector2) * MASS[i]
+		co += (v[i] as Vector2) * MASS[i]
+		m += MASS[i]
+	ci /= m
+	co /= m
+	var into := -ci.dot(n)
+	if into <= 0.0:
+		return
+	var e := fly("e_wall", w) if absf(n.x) > 0.5 else fly("e_floor", w)
+	var vt := (ci + n * into) * fly("keep", w)
+	var out := vt + n * maxf(e * into, fly("min_out", w))
+	if n.y < -0.5:   # off a floor: keep going the way it was (never bouncing on the spot)
+		var run := fly("min_run", w)
+		if absf(out.x) < run:
+			var sx := signf(out.x) if absf(out.x) > 1.0 else float(g.dir)
+			out.x = sx * run
+	if absf(out.x) > 1.0:
+		g.dir = int(signf(out.x))
+	var nc := co.lerp(out, w)
+	for i in N_PTS:
+		v[i] = (v[i] as Vector2) - co + nc
 
 
 ## bone lengths: the rigid torso, the head on the neck, the limbs on the shoulder and hips and along themselves
