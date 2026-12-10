@@ -22,19 +22,19 @@ const COLOURS := [
 ## where each image sits on its bone: [a (px), A (rig), b (px), B (rig)]
 const PIN := {
 	"head": [Vector2(85, 272), Vector2(0, 0), Vector2(85, 0), Vector2(0, -38.5)],
-	"chest": [Vector2(64, 106), Vector2(0, 0), Vector2(64, 6), Vector2(0, -14.2)],
+	"chest": [Vector2(64, 96), Vector2(0, 0), Vector2(64, -4), Vector2(0, -18.5)],
 	"abdomen": [Vector2(46, 25), Vector2(0, -1.5), Vector2(46, 95), Vector2(0, 8.5)],
 	"hips": [Vector2(43, 30), Vector2(0, -1), Vector2(43, 100), Vector2(0, 9)],
 	"front_upper_arm": [Vector2(41, 31), Vector2(0, 0), Vector2(41, 150), Vector2(0, Rig.LEN_UPPER_ARM)],
 	"back_upper_arm": [Vector2(41, 31), Vector2(0, 0), Vector2(41, 150), Vector2(0, Rig.LEN_UPPER_ARM)],
 	"front_forearm": [Vector2(33, 12), Vector2(0, 0), Vector2(33, 104), Vector2(0, Rig.LEN_FOREARM)],
 	"back_forearm": [Vector2(33, 12), Vector2(0, 0), Vector2(33, 104), Vector2(0, Rig.LEN_FOREARM)],
-	"front_hand": [Vector2(48, 44), Rig.HAND_C, Vector2(48, 114), Rig.HAND_C + Vector2(0, 10)],
-	"back_hand": [Vector2(48, 44), Rig.HAND_C, Vector2(48, 114), Rig.HAND_C + Vector2(0, 10)],
-	"front_upper_leg": [Vector2(46, 16), Vector2(0, 0), Vector2(46, 118), Vector2(0, Rig.LEN_UPPER_LEG)],
-	"back_upper_leg": [Vector2(46, 16), Vector2(0, 0), Vector2(46, 118), Vector2(0, Rig.LEN_UPPER_LEG)],
-	"front_lower_leg": [Vector2(36, 16), Vector2(0, 0), Vector2(36, 100), Vector2(0, Rig.LEN_LOWER_LEG)],
-	"back_lower_leg": [Vector2(36, 16), Vector2(0, 0), Vector2(36, 100), Vector2(0, Rig.LEN_LOWER_LEG)],
+	"front_hand": [Vector2(48, 44), Rig.HAND_C, Vector2(48, -26), Rig.HAND_C + Vector2(0, 10)],   # (knuckle spikes away from the wrist)
+	"back_hand": [Vector2(48, 44), Rig.HAND_C, Vector2(48, -26), Rig.HAND_C + Vector2(0, 10)],
+	"front_upper_leg": [Vector2(46, 19), Vector2(0, 0), Vector2(46, 108), Vector2(0, Rig.LEN_UPPER_LEG)],   # (ends overlap past the joints)
+	"back_upper_leg": [Vector2(46, 19), Vector2(0, 0), Vector2(46, 108), Vector2(0, Rig.LEN_UPPER_LEG)],
+	"front_lower_leg": [Vector2(36, 21), Vector2(0, 0), Vector2(36, 93), Vector2(0, Rig.LEN_LOWER_LEG)],
+	"back_lower_leg": [Vector2(36, 21), Vector2(0, 0), Vector2(36, 93), Vector2(0, Rig.LEN_LOWER_LEG)],
 	"front_foot": [Vector2(4, 50), Rig.SOLE[0], Vector2(108, 50), Rig.SOLE[1]],
 	"back_foot": [Vector2(4, 50), Rig.SOLE[0], Vector2(108, 50), Rig.SOLE[1]],
 }
