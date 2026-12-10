@@ -80,6 +80,9 @@ What's done and what's next, newest first. Details and file references for each 
       and takes 15% of it; gravity bends the path more as it runs down (30% of gravity at 1500 px/s and up); under 220 px/s
       the skeleton lands it. No more minimum bounce speeds or wall pins: a body punched into a wall is thrown back off it.
       Sucker string into the wall: back to x 898 at 50%, x 566 at 100%, x 72 at 150% (out 3.5 s in), out at 200%.
+- [x] Ray: "still bouncing off the ground really hard": floors and ceilings now keep the momentum along them (95%) and
+      send back only 30% of what ran into them (fling.gd floor_keep / floor_up), so a body skims and slides along the ground
+      (rebound about 20 px); walls keep the mirror-and-lose-15% rule.
 - Next: the port and overhaul are done. From now on only add and fix what Ray asks for (Ray, 2026-12-10: no new weapon cards or
       other work on our own; that was only filler for the overnight brief).
 

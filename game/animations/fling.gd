@@ -2,8 +2,10 @@ extends RefCounted
 ## The fling (Ray, 2026-12-10): a kill blow tosses the body by its **momentum**, a number for how fast it's being thrown
 ## round. It starts at the launch's speed (kill blows launch harder the more damage: Ragdoll.kill_scale) and dies away over
 ## time. The body's centre flies as one ball at that speed; a surface it runs into flips its direction (mirrored off the
-## surface, like a real body glancing off) and takes 15% of the momentum. So a body punched into a wall is thrown straight
-## back off it, never left standing there, and a corner only sends it back out, a little slower each time.
+## surface, like a real body glancing off) and takes 15% of the momentum; a floor or ceiling mostly keeps it going along it,
+## only a little of what ran into it coming back (it skims and slides along the ground instead of popping up). So a body
+## punched into a wall is thrown straight back off it, never left standing there, and a corner only sends it back out, a
+## little slower each time.
 ## Gravity bends the path more as the momentum runs down (a straight line out that curves late). Under `release` the
 ## skeleton (ragdoll.gd) has it again and lands it as always. The skeleton hangs off the ball the whole time, its limbs
 ## flopping round it. How long the ragdoll lasts is the ragdoll's (by damage only). Sim state (g.fl): saved, restored, hashed.
@@ -14,7 +16,9 @@ const T = preload("res://core/tuning.gd")
 const FLING := {
 	"r": 18.0,              # px: the ball's radius (the torso)
 	"sub": 8,               # sub-steps per frame (fast flights never pass through a platform)
-	"hit_loss": 0.15,       # share of the momentum each surface it runs into takes
+	"hit_loss": 0.15,       # share of the momentum a wall it runs into takes (it's mirrored off it)
+	"floor_up": 0.3,        # floors and ceilings: the part of its speed into them comes back off only this much...
+	"floor_keep": 0.95,     # ...while the part along them is kept this much (it skims and slides, never pops up high)
 	"half_life": 0.55,      # s: the momentum halves this often as it flies
 	"grav_low": 0.3,        # share of gravity while the momentum is at grav_m and up...
 	"grav_m": 1500.0,       # px/s: ...full gravity at 0, in between along the way
@@ -58,9 +62,15 @@ static func step(_sim: Dictionary, g: Dictionary, map: Dictionary, _t: int) -> D
 		var n: Vector2 = hit.n
 		var into := -(d * m + fall).dot(n)
 		var dn := d.dot(n)
-		if dn < 0.0:   # ran into it: mirrored off it, a share of the momentum lost
+		if dn < 0.0 and absf(n.x) > 0.5:   # ran into a wall: mirrored off it, a share of the momentum lost
 			d = (d - 2.0 * dn * n).normalized()
 			m *= 1.0 - float(FLING.hit_loss)
+		elif dn < 0.0:   # a floor or ceiling: it keeps going along it, only a little of the speed into it comes back
+			var mv := d * m
+			var vn := mv.dot(n)
+			mv = (mv - n * vn) * float(FLING.floor_keep) - n * vn * float(FLING.floor_up)
+			m = mv.length()
+			d = mv / m if m > 0.0 else d
 		var fn := fall.dot(n)
 		if fn < 0.0:   # the falling part bounces only a little (what it is resting or sliding on holds it)
 			fall -= (1.0 + float(FLING.fall_e)) * fn * n
