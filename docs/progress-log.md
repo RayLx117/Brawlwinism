@@ -15,6 +15,9 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Ray's fixes: every part at one shared size (Skins.PX, as painted; never stretched to a bone), placed by a pixel and the
       direction it hangs; fists' wrists on the arched line; the back hand's punches stay behind the body; the goo border is
       off for now (fighter_view.gd GOO_BORDER, also the HUD bust's goo and the drips).
+- [x] Fists slid back over the forearms' ends (more overlap at the wrist); on screen the arms hang from higher up the painted
+      chest and a little shorter (fighter_view.gd ARM_RAISE / ARM_LEN, view only, hitboxes unchanged), so the cross comes from
+      the shoulder.
 - Next: Ray's look at the fit in the test build.
 
 ## 2026-12-09: the rest of the overhaul (Ray: fists, then the sword at the fists' pace, then everything else)

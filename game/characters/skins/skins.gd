@@ -34,8 +34,8 @@ const PIN := {
 	"back_upper_arm": [Vector2(41, 34), Vector2(0, 0), Vector2(41, 150)],
 	"front_forearm": [Vector2(33, 12), Vector2(0, 0), Vector2(33, 104)],
 	"back_forearm": [Vector2(33, 12), Vector2(0, 0), Vector2(33, 104)],
-	"front_hand": [Vector2(14, 60), Vector2(0, 0.5), Vector2(48, 44)],   # the wrist on the arched line, knuckles away
-	"back_hand": [Vector2(12, 60), Vector2(0, 0.5), Vector2(50, 42)],
+	"front_hand": [Vector2(14, 60), Vector2(0, -2.0), Vector2(48, 44)],   # the wrist on the arched line (over the forearm's end), knuckles away
+	"back_hand": [Vector2(12, 60), Vector2(0, -2.0), Vector2(50, 42)],
 	"front_upper_leg": [Vector2(46, 12), Vector2(0, 0), Vector2(46, 120)],
 	"back_upper_leg": [Vector2(46, 14), Vector2(0, 0), Vector2(46, 124)],
 	"front_lower_leg": [Vector2(36, 24), Vector2(0, 0), Vector2(36, 100)],

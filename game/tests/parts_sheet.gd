@@ -51,11 +51,13 @@ func _initialize() -> void:
 	root.add_child(sheet)
 	var q: Dictionary = Poses.idle(0.0)
 	poses.append(Rig.build(0, 0, 1, q))
+	FighterView._fit_arms(poses[0])
 	var r := q.duplicate()   # reach: both arms out straight, legs split, so every joint shows
 	r.fa1 = -1.45; r.fa2 = 0.0; r.fa3 = 0.0
 	r.ba1 = -0.6; r.ba2 = -0.9; r.ba3 = 0.0
 	r.fl1 = -0.9; r.fl2 = 0.9; r.bl1 = 0.55; r.bl2 = 0.5
 	poses.append(Rig.build(0, 0, 1, r))
+	FighterView._fit_arms(poses[1])
 	goo = Goo.new()
 
 

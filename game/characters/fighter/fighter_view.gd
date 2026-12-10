@@ -69,6 +69,7 @@ func on_events(events: Array) -> void:
 			var snap := {}
 			for bone in Rig.BONE_PARTS:
 				snap[bone] = f.R[bone]
+			_fit_arms(snap)
 			g.hist.append([snap, f.R.centre])
 			if g.hist.size() > GHOST_LAG[-1] + 1:
 				g.hist.pop_front()
@@ -341,7 +342,30 @@ func _bones(f: Dictionary) -> Dictionary:
 			m = (P[bone] as Transform2D).interpolate_with(m, alpha)
 		m.origin += shake
 		out[bone] = m
+	_fit_arms(out)
 	return out
+
+
+## the painted body is stockier than the sim's skeleton: on screen the arms hang from higher up the chest (the shoulder at the
+## top of the painted chest, not low in it) and a little shorter, keeping every angle. View only: hitboxes stay on the sim's
+## bones. (Ray 2026-12-10: the cross looked long and came out of the lower torso.)
+const ARM_RAISE := 4.0   # rig units up the chest
+const ARM_LEN := 0.88    # share of the sim's arm lengths
+
+static func _fit_arms(b: Dictionary) -> void:
+	if not b.has("chest"):
+		return
+	var up_chest: Vector2 = (b.chest as Transform2D).basis_xform(Vector2(0, -ARM_RAISE))
+	for a in ["fa", "ba"]:
+		var up: Transform2D = b[a + "_up"]
+		var lo: Transform2D = b[a + "_lo"]
+		var hd: Transform2D = b[a + "_hd"]
+		up.origin += up_chest
+		lo.origin = up.origin + up.basis_xform(Vector2(0, Rig.LEN_UPPER_ARM * ARM_LEN))
+		hd.origin = lo.origin + lo.basis_xform(Vector2(0, Rig.LEN_FOREARM * ARM_LEN))
+		b[a + "_up"] = up
+		b[a + "_lo"] = lo
+		b[a + "_hd"] = hd
 
 
 ## a soft shadow on the floor under a fighter, on its top surface: shrinking and fading as they rise, and cut off where that
