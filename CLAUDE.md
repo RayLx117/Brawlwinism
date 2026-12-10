@@ -59,7 +59,7 @@ continue with <step description>?"
 
 ## How Ray likes to work
 
-- Build only what Ray asks for; small visual polish that supports the request is welcome (say what you added).
+- Build only what Ray asks for (the port is done: from 2026-12-10 only Ray's requests and fixes, nothing on our own); small visual polish that supports the request is welcome (say what you added).
 - Don't ask about small specifics (exact numbers, sizes, placements): pick sensibly, say what you picked, Ray adjusts later.
   Push each step to `test` as it lands, so the test .exe always has the latest work.
 - Ray tunes numbers: keep them in tables (`core/tuning.gd`, the move table).

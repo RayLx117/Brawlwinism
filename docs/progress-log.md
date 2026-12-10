@@ -59,7 +59,8 @@ What's done and what's next, newest first. Details and file references for each 
       **parry and air-dash cooldown rings** over the head, with a pop when ready, and the **dazed dots** circling the head
       while stunned (fighter_view.gd `_cooldowns`). tests/capture.gd `cd=1` shows all three. Checked against the stage notes
       in godot-plan.md: the grid lines and ink edges already show; left as is.
-- Next: Ray's call (the overhaul list is through; new weapon cards were the next idea in the brief).
+- Next: the port and overhaul are done. From now on only add and fix what Ray asks for (Ray, 2026-12-10: no new weapon cards or
+      other work on our own; that was only filler for the overnight brief).
 
 ## 2026-12-09: fist attack overhaul (Ray's brief)
 
