@@ -9,6 +9,7 @@ extends RefCounted
 
 const Rig = preload("res://characters/rig.gd")
 const Ink = preload("res://art/ink.gd")
+const Skins = preload("res://characters/skins/skins.gd")
 
 const S := Rig.S
 const CORE := 1.0       # rig units: the core's centre line, out from the silhouette
@@ -25,7 +26,7 @@ const INST := [["hips", "hips"], ["abdomen", "abdomen"], ["chest", "chest"], ["h
 	["fa_lo", "forearm"], ["fa_hd", "hand"], ["ba_up", "upper_arm"], ["ba_lo", "forearm"], ["ba_hd", "hand"], ["fl_up", "upper_leg"], ["fl_lo", "lower_leg"], ["fl_ft", "foot"], ["bl_up", "upper_leg"],
 	["bl_lo", "lower_leg"], ["bl_ft", "foot"]]
 
-static var _rings := {}   # part -> ring source (built on first use)
+static var _rings := {}   # skin image -> ring source (built on first use)
 
 var liq := []             # per INST entry: the liquid ring, relative to the fighter's position
 var slosh := Vector2.ZERO
@@ -100,11 +101,12 @@ static func _ring_src(poly_in: PackedVector2Array, crest: bool) -> Dictionary:
 		"k1": TAU * maxf(2.0, roundf(s / 13.0)) / s, "k2": TAU * maxf(3.0, roundf(s / 5.5)) / s }
 
 
-static func ring(part: String) -> Dictionary:
-	if _rings.is_empty():
-		for p in Rig.PARTS:
-			_rings[p] = _ring_src(Rig.PARTS[p].fill, p == "head")
-	return _rings[part]
+## the ring round a part's painted outline (the skin image on that bone)
+static func ring(part: String, bone := "") -> Dictionary:
+	var img := Skins.image(bone, part)
+	if not _rings.has(img):
+		_rings[img] = _ring_src(Skins.outline(img), part == "head")
+	return _rings[img]
 
 
 ## advance the ink one drawn frame. B: the fighter's bones as drawn; pos, vel (px, px/s); dt in seconds
@@ -132,7 +134,7 @@ func update(B: Dictionary, pos: Vector2, vel: Vector2, face: int, dt: float) -> 
 		ready = false
 	for idx in INST.size():
 		var m: Transform2D = B[INST[idx][0]]
-		var g := ring(INST[idx][1])
+		var g := ring(INST[idx][1], INST[idx][0])
 		var sd := idx * 1.93 + 0.4
 		var n: int = g.n
 		var out: PackedVector2Array = liq[idx] if liq[idx] is PackedVector2Array else PackedVector2Array()
@@ -189,7 +191,7 @@ func draw(ci: CanvasItem, B: Dictionary, pos: Vector2, col: Color, xf := Transfo
 			pieces.append_array(Geometry2D.offset_polygon(pts, LIQ_W * S, Geometry2D.JOIN_ROUND))
 	for e in INST:
 		var m: Transform2D = B[e[0]]
-		var body := m * (Rig.PARTS[e[1]].fill as PackedVector2Array)
+		var body := m * Skins.outline(Skins.image(e[0], e[1]))
 		for i in body.size():
 			body[i] += low
 		pieces.append_array(Geometry2D.offset_polygon(body, (CORE + CORE_W) * S, Geometry2D.JOIN_MITER))
@@ -321,7 +323,7 @@ func _start_drip(B: Dictionary) -> void:
 		if fm.idx == idx:
 			return
 	var m: Transform2D = B[INST[idx][0]]
-	var g := ring(INST[idx][1])
+	var g := ring(INST[idx][1], INST[idx][0])
 	var c := []
 	for i in g.n:
 		if m.basis_xform(g.soft[i]).normalized().y > 0.62:
@@ -351,7 +353,7 @@ func _fling_drop(B: Dictionary, pos: Vector2, vel: Vector2, red: float) -> void:
 	var u := slosh.normalized()
 	var idx := _rng.randi() % INST.size()
 	var m: Transform2D = B[INST[idx][0]]
-	var g := ring(INST[idx][1])
+	var g := ring(INST[idx][1], INST[idx][0])
 	var c := []
 	for i in g.n:
 		if m.basis_xform(g.soft[i]).normalized().dot(u) > 0.72:

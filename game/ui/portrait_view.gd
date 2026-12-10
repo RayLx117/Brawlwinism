@@ -7,6 +7,7 @@ extends Node2D
 
 const Ink = preload("res://art/ink.gd")
 const Rig = preload("res://characters/rig.gd")
+const Skins = preload("res://characters/skins/skins.gd")
 const Ragdoll = preload("res://animations/ragdoll.gd")
 const SKULL := preload("res://ui/skull.png")
 const Cards = preload("res://cards/cards.gd")
@@ -21,6 +22,7 @@ const BUST_AT := Vector2(-5.0, 22.0)   # where the chest's pivot sits, from the 
 const LEAN := 0.08         # the chest's lean toward the other portrait
 const POP := 0.35          # s: a hit's jolt and swell die out over this long
 const REDINK := [Color8(21, 18, 15), Color8(150, 28, 22)]   # the number's ink, undamaged to max damage
+const REDWASH := Color(1.0, 0.55, 0.5)   # the bust's paint, reddened as the goo climbs past it
 const DEATH := { "slam": 0.15, "from": 1.8, "hold": 1.1, "fade": 0.35, "drops": 30, "w": 100.0 }   # the skull, w px across
 const SKULL_RED := Color8(170, 26, 20)
 ## card cooldown badges (prototype drawCdBadges): a small round card portrait per card on cooldown, orbiting the portrait from the
@@ -228,14 +230,14 @@ func _draw_disc(ci: CanvasItem, id: int) -> void:
 	if not _general_for(id).is_empty():
 		ci.draw_colored_polygon(pts, Color8(200, 152, 46, 76))
 		return
-	ci.draw_colored_polygon(pts, Color(Ink.PLAYER[id % Ink.PLAYER.size()], 0.3))
+	ci.draw_colored_polygon(pts, Color(fighter_view.tint(id) if fighter_view != null else Ink.PLAYER[id % 4], 0.3))
 
 
 ## the head and shoulders: the fighter's own parts in a breathing idle, a wet goo edge round them that runs red from the
 ## bottom up with damage, and the ink pooled round the inside of the frame
 func _draw_bust(ci: CanvasItem, id: int, p: Dictionary) -> void:
 	var f := _fighter(id)
-	if f.is_empty() or fighter_view._stain.is_empty():
+	if f.is_empty() or fighter_view == null:
 		return
 	var gen := _general_for(id)
 	if not gen.is_empty() and general_view != null:
@@ -259,7 +261,7 @@ func _draw_bust(ci: CanvasItem, id: int, p: Dictionary) -> void:
 	var lag := Vector2(0.5 * sin(t * 1.7), 0.4 * cos(t * 1.3))
 	var goo := []
 	for pr in parts:
-		var poly: PackedVector2Array = (xf * (rig[pr[0]] as Transform2D)) * (Rig.PARTS[pr[1]].fill as PackedVector2Array)
+		var poly: PackedVector2Array = (xf * (rig[pr[0]] as Transform2D)) * Skins.outline(pr[1])
 		goo.append_array(Geometry2D.offset_polygon(poly, 3.3))
 		goo.append_array(Geometry2D.offset_polygon(_shift(poly, lag), 4.0 + w * 0.5))
 	var below := PackedVector2Array([Vector2(-R - 10, lev), Vector2(R + 10, lev), Vector2(R + 10, R + 10), Vector2(-R - 10, R + 10)])
@@ -270,13 +272,12 @@ func _draw_bust(ci: CanvasItem, id: int, p: Dictionary) -> void:
 			for piece in Geometry2D.intersect_polygons(g, below):
 				Ink.fill(ci, piece, Ink.RED)
 	_drip(ci, xf * (rig.head as Transform2D), t, d01 > 0.0 and lev < 0.0)
-	var st: Array = fighter_view._stain[id % fighter_view._stain.size()]
+	var skin: String = Skins.COLOURS[fighter_view.colour_of(id)][0]
 	for pr in parts:
 		var m: Transform2D = xf * rig[pr[0]]
 		var y := (m * Vector2(0, -8)).y   # the part's ink reddens as the goo climbs past it
 		var k := clampf((y - lev) / 22.0, 0.0, 1.0) if d01 > 0.0 else 0.0
-		var tex: Texture2D = st[1] if pr[1] == "head" else st[0]
-		fighter_view._draw_part(ci, Rig.PARTS[pr[1]], pr[1], m, false, tex, REDINK[0].lerp(REDINK[1], k), 0.0, BUST)
+		fighter_view.draw_skin(ci, skin, pr[1], m, 0.0, Color.WHITE.lerp(REDWASH, k))
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	ci.draw_arc(Vector2.ZERO, R, 0.0, TAU, 64, Color(Ink.INK, 0.13), 9.0, true)
 

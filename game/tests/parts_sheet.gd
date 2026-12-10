@@ -1,24 +1,35 @@
 extends SceneTree
-## Character sheet (preview only, never shipped): every body part on its own, and the fighter put together (with and
-## without the goo border), drawn by the real fighter view.
-##   xvfb-run godot --path game --rendering-driver opengl3 --audio-driver Dummy --script res://tests/parts_sheet.gd -- out=/tmp/parts.png
+## Character sheet (preview only, never shipped): every painted part on its own (red dot = the joint it turns on, blue = where
+## the next part joins), and the fighter put together by the real fighter view: the stance with the goo border, and a reach
+## pose that pulls every joint open.
+##   xvfb-run godot --path game --rendering-driver opengl3 --audio-driver Dummy --script res://tests/parts_sheet.gd -- \
+##     out=/tmp/parts.png [colour=N] [bones=1] [ref=/abs/put_together.png]
+##   colour: Skins.COLOURS index; bones: the rig's joints over the fighters; ref: instead of the sheet, the stance large beside
+##   that image (Ray's own put-together), to tune the pins
 
 const Rig = preload("res://characters/rig.gd")
 const Poses = preload("res://animations/poses.gd")
 const Ink = preload("res://art/ink.gd")
 const Goo = preload("res://characters/fighter/goo.gd")
+const Skins = preload("res://characters/skins/skins.gd")
 const FighterView = preload("res://characters/fighter/fighter_view.gd")
 
-const W := 1600
-const H := 900
-const PART_K := 4.0   # parts drawn this many px per rig unit
-const LIST := ["head", "chest", "abdomen", "hips", "upper_arm", "forearm", "hand", "upper_leg", "lower_leg", "foot"]
+const W := 1920
+const H := 1080
+const PART_K := 3.6   # parts drawn this many px per rig unit
+const FIG_K := 3.0    # the put-together fighters
+const LIST := ["head", "chest", "abdomen", "hips",
+	"front_upper_arm", "front_forearm", "front_hand", "front_upper_leg", "front_lower_leg", "front_foot",
+	"back_upper_arm", "back_forearm", "back_hand", "back_upper_leg", "back_lower_leg", "back_foot"]
+const ORDER := [["ba_up", "upper_arm"], ["ba_lo", "forearm"], ["ba_hd", "hand"], ["bl_up", "upper_leg"], ["bl_ft", "foot"],
+	["bl_lo", "lower_leg"], ["hips", "hips"], ["abdomen", "abdomen"], ["chest", "chest"], ["fl_up", "upper_leg"], ["fl_ft", "foot"],
+	["fl_lo", "lower_leg"], ["head", "head"], ["fa_up", "upper_arm"], ["fa_lo", "forearm"], ["fa_hd", "hand"]]
 
-var fv
 var sheet: Node2D
 var goo
-var B := {}
+var poses := []
 var frame := 0
+var args := {}
 
 
 class Sheet extends Node2D:
@@ -28,70 +39,99 @@ class Sheet extends Node2D:
 
 
 func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	DisplayServer.window_set_size(Vector2i(W, H))
 	root.size = Vector2i(W, H)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	fv = FighterView.new()
-	fv.visible = false
-	root.add_child(fv)
 	sheet = Sheet.new()
 	sheet.host = self
-	sheet.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	sheet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	root.add_child(sheet)
-	var pose: Dictionary = Poses.idle(0.0)
-	B = Rig.build(0, 0, 1, pose)
+	var q: Dictionary = Poses.idle(0.0)
+	poses.append(Rig.build(0, 0, 1, q))
+	var r := q.duplicate()   # reach: both arms out straight, legs split, so every joint shows
+	r.fa1 = -1.45; r.fa2 = 0.0; r.fa3 = 0.0
+	r.ba1 = -0.6; r.ba2 = -0.9; r.ba3 = 0.0
+	r.fl1 = -0.9; r.fl2 = 0.9; r.bl1 = 0.55; r.bl2 = 0.5
+	poses.append(Rig.build(0, 0, 1, r))
 	goo = Goo.new()
 
 
 func paint(ci: CanvasItem) -> void:
+	var skin: String = Skins.COLOURS[int(args.get("colour", "0"))][0]
 	ci.draw_rect(Rect2(0, 0, W, H), Ink.PAPER)
+	if args.has("ref"):
+		_compare(ci, skin)
+		return
 	var font: Font = ThemeDB.fallback_font
-	var tex: Array = fv._stain[0]
-	# the parts: two rows, each shape at its own size around its pivot (the red dot)
-	ci.draw_string(font, Vector2(40, 50), "PARTS  (pivot = red dot, %dx)" % int(PART_K), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Ink.INK)
+	ci.draw_string(font, Vector2(40, 50), "PARTS — %s  (red: joint, blue: next joint)" % Skins.COLOURS[int(args.get("colour", "0"))][1].to_upper(),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Ink.INK)
 	for i in LIST.size():
-		var id: String = LIST[i]
-		var part: Dictionary = Rig.PARTS[id]
-		var r := Rect2(part.hull[0], Vector2.ZERO)
-		for p in part.hull:
-			r = r.expand(p)
-		var col := i % 5
-		var row := i / 5
-		var cell := Vector2(40 + col * 190, 80 + row * 400)
-		var c := cell + Vector2(85, 190) - r.get_center() * PART_K
+		var img: String = LIST[i]
+		var row := 0 if i < 4 else (1 if i < 10 else 2)
+		var col := i if i < 4 else (i - 4 if i < 10 else i - 10)
+		var cell := Vector2(40 + col * 175, 80 + row * 330)
+		var o := Rect2()
+		var outl := Skins.outline(img)
+		o = Rect2(outl[0], Vector2.ZERO)
+		for p in outl:
+			o = o.expand(p)
+		var c := cell + Vector2(80, 140) - o.get_center() * PART_K
 		var m := Transform2D(0, Vector2(PART_K, PART_K), 0, c)
-		fv._draw_part(ci, part, id, m, false, tex[1] if id == "head" else tex[0], Ink.INK, 0.0, PART_K / Rig.S)
+		FighterView.draw_skin(ci, skin, img, m)
 		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
-		ci.draw_circle(c, 3.5, Ink.RED)
-		ci.draw_string(font, cell + Vector2(0, 360), id.replace("_", " "), HORIZONTAL_ALIGNMENT_CENTER, 170, 22, Ink.INK)
-	# put together: plain, then with the goo border, in the game's draw order
-	ci.draw_string(font, Vector2(1010, 50), "PUT TOGETHER", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Ink.INK)
-	for j in 2:
-		var at := Vector2(1130 + j * 300, 700)
-		var xf := Transform2D(0, Vector2(3.2, 3.2), 0, at)
-		if j == 1 and goo.ready:
+		var pin: Array = Skins.PIN[img]
+		ci.draw_circle(m * Vector2.ZERO, 4.0, Ink.RED)
+		var nxt: Vector2 = Vector2(0, { "upper_arm": Rig.LEN_UPPER_ARM, "forearm": Rig.LEN_FOREARM, "upper_leg": Rig.LEN_UPPER_LEG,
+			"lower_leg": Rig.LEN_LOWER_LEG }.get(img.trim_prefix("front_").trim_prefix("back_"), 0.0))
+		if img in ["chest"]:
+			nxt = Rig.NECK
+		if nxt != Vector2.ZERO:
+			ci.draw_circle(m * nxt, 4.0, Color(0.2, 0.4, 0.9))
+		ci.draw_string(font, cell + Vector2(0, 300), img.replace("_", " "), HORIZONTAL_ALIGNMENT_CENTER, 160, 18, Ink.INK)
+	ci.draw_string(font, Vector2(1230, 50), "PUT TOGETHER", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Ink.INK)
+	for j in poses.size():
+		var B: Dictionary = poses[j]
+		var xf := Transform2D(0, Vector2(FIG_K, FIG_K), 0, Vector2(1330 + j * 330, 900))
+		if j == 0 and goo.ready:
 			goo.draw(ci, B, B.centre, Ink.INK, xf)
-		var order := [["ba_up", "upper_arm", true], ["ba_lo", "forearm", true], ["ba_hd", "hand", true],
-			["bl_up", "upper_leg", true], ["bl_ft", "foot", true], ["bl_lo", "lower_leg", true],
-			["hips", "hips", false], ["abdomen", "abdomen", false], ["chest", "chest", false],
-			["fl_up", "upper_leg", false], ["fl_ft", "foot", false], ["fl_lo", "lower_leg", false],
-			["head", "head", false], ["fa_up", "upper_arm", false], ["fa_lo", "forearm", false], ["fa_hd", "hand", false]]
-		for o in order:
-			fv._draw_part(ci, Rig.PARTS[o[1]], o[1], xf * B[o[0]], o[2], tex[1] if o[1] == "head" else tex[0], Ink.INK, 0.0, 3.2)
+		for e in ORDER:
+			FighterView.draw_skin(ci, skin, Skins.image(e[0], e[1]), xf * B[e[0]])
 		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
-		ci.draw_string(font, Vector2(at.x - 120, 760), "goo border" if j == 1 else "parts only", HORIZONTAL_ALIGNMENT_CENTER, 240, 22, Ink.INK)
+		if args.has("bones"):
+			for bone in Rig.BONE_PARTS:
+				ci.draw_circle(xf * (B[bone] as Transform2D).origin, 3.0, Ink.RED)
+		ci.draw_string(font, Vector2(1330 + j * 330 - 120, 960), ["stance + goo", "reach"][j], HORIZONTAL_ALIGNMENT_CENTER, 240, 20, Ink.INK)
+
+
+var _ref: Texture2D
+
+
+## the stance large (with the joints), beside Ray's put-together at the same height
+func _compare(ci: CanvasItem, skin: String) -> void:
+	if _ref == null:
+		_ref = ImageTexture.create_from_image(Image.load_from_file(args.ref))
+	var B: Dictionary = poses[0]
+	var k := 7.0
+	var xf := Transform2D(0, Vector2(k, k), 0, Vector2(560, 1040))
+	for e in ORDER:
+		FighterView.draw_skin(ci, skin, Skins.image(e[0], e[1]), xf * B[e[0]])
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	if args.has("bones"):
+		for bone in Rig.BONE_PARTS:
+			ci.draw_circle(xf * (B[bone] as Transform2D).origin, 5.0, Ink.RED)
+	var h := 1000.0
+	var sc := h / _ref.get_height()
+	ci.draw_texture_rect(_ref, Rect2(1150, 40, _ref.get_width() * sc, h), false)
 
 
 func _process(_delta: float) -> bool:
 	frame += 1
-	goo.update(B, B.centre, Vector2.ZERO, 1, 1.0 / 60.0)
+	goo.update(poses[0], poses[0].centre, Vector2.ZERO, 1, 1.0 / 60.0)
 	sheet.queue_redraw()
 	if frame == 40:
-		var out := "/tmp/parts.png"
-		for a in OS.get_cmdline_user_args():
-			if a.begins_with("out="):
-				out = a.substr(4)
-		root.get_viewport().get_texture().get_image().save_png(out)
+		root.get_viewport().get_texture().get_image().save_png(args.get("out", "/tmp/parts.png"))
 		return true
 	return false

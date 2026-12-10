@@ -1,6 +1,6 @@
 extends Node2D
-## Draws the fighters from the sim (never changes it): every part as a brush outline, a watercolour stain fill nudged toward the
-## light, and dry-brush shading on the side away from the light, in the prototype's order (back arm, legs, hips > abdomen > chest, head, front arm).
+## Draws the fighters from the sim (never changes it): every part is Ray's painted image for that bone in the fighter's colour
+## (characters/skins/), in the prototype's order (back arm, legs, hips > abdomen > chest, head, front arm).
 ## Between sim frames the bones are interpolated, so motion stays smooth on any refresh rate.
 
 const Rig = preload("res://characters/rig.gd")
@@ -18,25 +18,20 @@ const Plunge = preload("res://weapons/sword/plunge.gd")
 const SWORD_TEX := preload("res://weapons/sword/sword.png")
 const NoScopeView = preload("res://cards/no_scope_view.gd")
 const Tuning = preload("res://core/tuning.gd")
+const Skins = preload("res://characters/skins/skins.gd")
 const T_F_PARRY := float(Tuning.PARRY_COOLDOWN * 60.0)
 const T_F_AIR := float(Tuning.AIR_DASH_COOLDOWN * 60.0)
 
 const S := Rig.S
-const STROKE := 3.0          # the outline's width (rig units)
-const LIGHT := Vector2(-0.8, -0.8) * S   # the fill is nudged this way (world px): toward the light, up and left
-const TILE := 82.0           # rig units per tile of the stain texture
-const BACK_TINT := Color(0.8, 0.77, 0.74)   # parts on the far side of the body are a shade darker
 const FLASH_FRAMES := 5      # a hit: the body flashes...
 const SHAKE_FRAMES := 9      # ...and shudders
-const BRUSH_ANGLE := { "chest": -62.0, "abdomen": -62.0, "hips": -62.0, "head": 24.0, "foot": 4.0 }   # degrees: the bristles' direction in each part (limbs 90)
 const BRUSH_TILE := 38.4     # rig units per tile of the dry-brush texture
-const WASH := 0.22           # the soft ink wash under the bristles
 
 var sim: Dictionary
 var alpha := 1.0             # how far between the last two sim frames to draw
 var show_boxes := false
 
-var _stain := []             # per fighter: [body, head]
+var colour := {}             # fighter id -> skin colour index (Skins.COLOURS); unset = the player slot's own
 var _brush: CanvasTexture    # sampled without mipmaps, so the bristles stay crisp and gritty instead of blurring grey
 var _goo := {}               # per fighter id: its liquid-ink border
 var _drawn := {}             # per fighter id: [bones, centre] as drawn this frame
@@ -52,8 +47,6 @@ func _ready() -> void:
 	_brush.diffuse_texture = Tex.dry_brush(5)
 	_brush.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_brush.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	for i in 4:
-		_stain.append([Tex.stain(Ink.PLAYER[i], 7 + 13 * i), Tex.stain(Ink.PLAYER[i], 11 + 13 * i, true)])
 
 
 ## called once per sim frame with that frame's events
@@ -373,7 +366,7 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 	if not _drawn.has(f.id):
 		return
 	var B: Dictionary = _drawn[f.id][0]
-	var st: Array = _stain[f.id % _stain.size()]
+	var skin: String = Skins.COLOURS[colour_of(f.id)][0]
 	var mv: Dictionary = Moves.MOVES.get(f.move, {}) if f.st == "attack" else {}
 	var parry: bool = (f.st == "parry" or f.st == "parrylock") and f.wpn == ""   # (with a sword the off arm stays behind)
 	var cross_front: bool = parry or (not mv.is_empty() and mv.hitbox[0][0] == "ba" and f.mt >= 2 and f.mt < Moves.total(mv) - 3)
@@ -410,8 +403,7 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 		if o[0] == "rifle":
 			NoScopeView.draw_rifle(ci, f, B, xf)
 			continue
-		var tex: Texture2D = st[1] if o[1] == "head" else st[0]
-		_draw_part(ci, Rig.PARTS[o[1]], o[1], xf * B[o[0]], o[2], tex, ink, wash, k)
+		draw_skin(ci, skin, Skins.image(o[0], o[1]), xf * B[o[0]], wash)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -459,77 +451,23 @@ func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
 			Vector2(x + 5.5, cut + 2.5)]), ink)
 
 
-## fill nudged toward the light over the brush outline (so the outline reads thick on the shadow side, thin on the lit side),
-## then dry-brush shading on the side away from the light with a solid ink core hugging that edge
-func _draw_part(ci: CanvasItem, part: Dictionary, part_id: String, m: Transform2D, back: bool, tex: Texture2D, ink: Color,
-		wash: float, k := 1.0) -> void:
-	ci.draw_set_transform_matrix(m)
-	var inv := m.affine_inverse()
-	var o := inv.basis_xform(LIGHT * k)
-	var h := inv.basis_xform(Vector2(-part.shade * 0.8, -part.shade) * S * k)
-	for sp in part.ink:
-		var pts: PackedVector2Array = sp[0]
-		if sp[1]:
-			pts = pts.duplicate()
-			pts.append(pts[0])
-		ci.draw_polyline(pts, ink, STROKE, true)
-		for p in [pts[0], pts[pts.size() - 1]]:   # round caps
-			ci.draw_circle(p, STROKE * 0.5, ink)
-	var fill: PackedVector2Array = part.fill
-	var lit := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	for p in fill:
-		lit.append(p + o)
-		uvs.append((p + o) / TILE)
-	var tint := BACK_TINT if back else Color.WHITE
-	ci.draw_colored_polygon(lit, tint, uvs, tex)
-	var shade_band := Geometry2D.clip_polygons(lit, _shift(lit, h))
-	var core_band := Geometry2D.clip_polygons(lit, _shift(lit, h * 0.32))
-	var turn := -deg_to_rad(BRUSH_ANGLE.get(part_id, 90.0))   # the bristles run the same way through the part as it moves
-	# (a shape minus a shifted copy of itself never has holes, so every piece is filled; the pieces' winding says nothing)
-	for piece in shade_band:
-		ci.draw_colored_polygon(piece, Color(ink, WASH))
-		var buv := PackedVector2Array()
-		for p in piece:
-			buv.append((p - o).rotated(turn) / BRUSH_TILE)
-		ci.draw_colored_polygon(piece, ink, buv, _brush)
-	for piece in core_band:
-		ci.draw_colored_polygon(piece, ink)
-	for d in part.deco:
-		ci.draw_colored_polygon(d, ink)
-	for t in part.thin:
-		ci.draw_polyline(t, ink, part.thin_w, true)
-	for b in part.bristle:
-		_bristle(ci, b, ink)
+## the fighter's skin colour index (the pause menu's colour switch sets it; view only)
+func colour_of(id: int) -> int:
+	return colour.get(id, id % 4)
+
+
+## the fighter's colour as a single ink (the HUD disc, the off-screen bubble)
+func tint(id: int) -> Color:
+	return Skins.COLOURS[colour_of(id)][2]
+
+
+## one painted part on its bone (m: the bone, world space), with the white wash on top (the parry, the hit flash)
+## (mod: a colour cast over the paint, e.g. the HUD bust reddening with damage)
+static func draw_skin(ci: CanvasItem, skin: String, img: String, m: Transform2D, wash := 0.0, mod := Color.WHITE) -> void:
+	ci.draw_set_transform_matrix(m * Skins.local(img))
+	ci.draw_texture(Skins.tex(skin, img), Vector2.ZERO, mod)
 	if wash > 0.0:
-		var w := lit.duplicate()
-		ci.draw_colored_polygon(w, Color(1, 1, 1, wash))
-
-
-## one dry-brush shading stroke: a few fine hairs side by side, each a little shorter than the last, so the tail splinters
-## (fixed offsets, so the stroke never flickers)
-const HAIRS := [   # [side offset, start cut, tail cut, width] in rig units
-	[-1.35, 0.1, 0.0, 0.34], [-0.7, 0.0, 0.18, 0.3], [0.0, 0.05, 0.02, 0.36], [0.7, 0.0, 0.3, 0.28], [1.35, 0.15, 0.5, 0.24]]
-
-
-func _bristle(ci: CanvasItem, pts: PackedVector2Array, ink: Color) -> void:
-	var a := pts[0]
-	var b := pts[pts.size() - 1]
-	var d := b - a
-	var n := Vector2(-d.y, d.x).normalized()
-	var c := Color(ink, 0.85)
-	for h in HAIRS:
-		var o: Vector2 = n * float(h[0])
-		ci.draw_line(a.lerp(b, float(h[1])) + o * 0.6, a.lerp(b, 1.0 - float(h[2])) + o, c, float(h[3]), true)
-
-
-static func _shift(poly: PackedVector2Array, d: Vector2) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	out.resize(poly.size())
-	for i in poly.size():
-		out[i] = poly[i] + d
-	return out
-
+		ci.draw_texture(Skins.white(img), Vector2.ZERO, Color(1, 1, 1, wash))
 
 # ---------------------------------------------------------------- debug: hurtboxes and live hitboxes (H)
 func _draw_boxes(f: Dictionary) -> void:

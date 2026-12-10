@@ -114,7 +114,7 @@ func _draw_disc(ci: CanvasItem, id: int, slot: Dictionary) -> void:
 	var r: float = slot.r
 	var pts := _circle(r + 0.5, 40)
 	ci.draw_colored_polygon(pts, Ink.PAPER)
-	var col: Color = Ink.PLAYER[id % Ink.PLAYER.size()]
+	var col: Color = fighter_view.tint(id) if fighter_view != null else Ink.PLAYER[id % 4]
 	ci.draw_colored_polygon(pts, Color(col, 0.22))
 
 
