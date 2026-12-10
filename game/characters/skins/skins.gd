@@ -29,12 +29,12 @@ const PIN := {
 	"back_upper_arm": [Vector2(41, 31), Vector2(0, 0), Vector2(41, 150), Vector2(0, Rig.LEN_UPPER_ARM)],
 	"front_forearm": [Vector2(33, 12), Vector2(0, 0), Vector2(33, 104), Vector2(0, Rig.LEN_FOREARM)],
 	"back_forearm": [Vector2(33, 12), Vector2(0, 0), Vector2(33, 104), Vector2(0, Rig.LEN_FOREARM)],
-	"front_hand": [Vector2(48, 44), Rig.HAND_C, Vector2(48, -26), Rig.HAND_C + Vector2(0, 10)],   # (knuckle spikes away from the wrist)
-	"back_hand": [Vector2(48, 44), Rig.HAND_C, Vector2(48, -26), Rig.HAND_C + Vector2(0, 10)],
-	"front_upper_leg": [Vector2(46, 19), Vector2(0, 0), Vector2(46, 108), Vector2(0, Rig.LEN_UPPER_LEG)],   # (ends overlap past the joints)
-	"back_upper_leg": [Vector2(46, 19), Vector2(0, 0), Vector2(46, 108), Vector2(0, Rig.LEN_UPPER_LEG)],
-	"front_lower_leg": [Vector2(36, 21), Vector2(0, 0), Vector2(36, 93), Vector2(0, Rig.LEN_LOWER_LEG)],
-	"back_lower_leg": [Vector2(36, 21), Vector2(0, 0), Vector2(36, 93), Vector2(0, Rig.LEN_LOWER_LEG)],
+	"front_hand": [Vector2(14, 60), Vector2(0, 0.5), Vector2(48, 44), Vector2(0, 5.87)],   # the wrist on the arched line, knuckles away
+	"back_hand": [Vector2(12, 60), Vector2(0, 0.5), Vector2(50, 42), Vector2(0, 6.5)],
+	"front_upper_leg": [Vector2(46, 14), Vector2(0, 0), Vector2(46, 121), Vector2(0, Rig.LEN_UPPER_LEG)],   # (ends overlap past the joints)
+	"back_upper_leg": [Vector2(46, 22), Vector2(0, 0), Vector2(46, 124), Vector2(0, Rig.LEN_UPPER_LEG)],
+	"front_lower_leg": [Vector2(36, 26), Vector2(0, 0), Vector2(36, 92), Vector2(0, Rig.LEN_LOWER_LEG)],
+	"back_lower_leg": [Vector2(36, 26), Vector2(0, 0), Vector2(36, 92), Vector2(0, Rig.LEN_LOWER_LEG)],
 	"front_foot": [Vector2(4, 50), Rig.SOLE[0], Vector2(108, 50), Rig.SOLE[1]],
 	"back_foot": [Vector2(4, 50), Rig.SOLE[0], Vector2(108, 50), Rig.SOLE[1]],
 }
