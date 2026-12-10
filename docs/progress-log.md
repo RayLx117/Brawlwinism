@@ -50,7 +50,9 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Ray, 2026-12-10: "some of the sounds are rough": only the swings stay (fighters' swings, the air dodge, the sword
       pulled out, the General's pierce and wheel throw); hits, thuds, parries, steps, landings, cloth and slashes removed
       with their files. The pause menu lost controller control: the stick was only read when the fight built an input
-      packet, never while paused; controls.gd now reads the pads every drawn frame (menus included).
+      packet, never while paused; controls.gd now reads the pads every drawn frame (menus included). Still dead for Ray: the
+      stick was read only through polling Godot's connected-pads list; now the stick's own motion events are kept and read
+      (either source), and a held stick repeats in the menus (after 0.4 s, every 0.11 s). test_menus checks it paused.
 - Next: more polish and porting (Ray: "continue polishing everything and bringing it over").
 
 ## 2026-12-09: fist attack overhaul (Ray's brief)

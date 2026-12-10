@@ -26,11 +26,14 @@ const BITS := { "left": In.LEFT, "right": In.RIGHT, "up": In.UP, "down": In.DOWN
 	"shift": In.SHIFT, "ability": In.ABILITY, "snipe": In.SNIPE }
 const STICK_DEAD := 0.35
 const TRIGGER := 0.4
+const REPEAT := [0.4, 0.11]   # s: a stick held in a direction steps a menu again after the first, then this often
 
 var _held := {}        # action -> how many sources hold it
 var _pressed := {}     # actions pressed since the last packet
 var _ui := {}          # menu / toggle presses since the last take_ui()
 var _pad_axes := {}    # stick / trigger directions held last poll
+var _rep := {}        # stick direction -> s left until a held stick steps the menu again
+var _axes := {}       # device -> { axis: value } from the motion events
 var stick := Vector2.ZERO
 var mouse_enabled := true
 
@@ -47,6 +50,10 @@ func _input(e: InputEvent) -> void:
 		var k: int = e.physical_keycode if e.physical_keycode != KEY_NONE else e.keycode
 		if KEYS.has(k):
 			_set_actions(KEYS[k], e.pressed, "k%d" % k)
+	elif e is InputEventJoypadMotion:   # the sticks and triggers, kept per device as they move (read in _poll_pads)
+		if not _axes.has(e.device):
+			_axes[e.device] = {}
+		_axes[e.device][e.axis] = e.axis_value
 	elif e is InputEventJoypadButton:
 		if PAD.has(e.button_index):
 			_set_actions(PAD[e.button_index], e.pressed, "j%d_%d" % [e.device, e.button_index])
@@ -76,32 +83,49 @@ func _set_actions(actions: Array, down: bool, src: String) -> void:
 			_held[a] = maxi(0, _held.get(a, 0) - 1)
 
 
-func _poll_pads() -> void:
+func _poll_pads(dt := 0.0) -> void:
 	stick = Vector2.ZERO
 	var now := {}
-	for d in Input.get_connected_joypads():
-		var v := Vector2(Input.get_joy_axis(d, JOY_AXIS_LEFT_X), Input.get_joy_axis(d, JOY_AXIS_LEFT_Y))
+	var devs := Input.get_connected_joypads()
+	for d in _axes:
+		if not d in devs:
+			devs.append(d)
+	for d in devs:
+		var v := Vector2(_axis(d, JOY_AXIS_LEFT_X), _axis(d, JOY_AXIS_LEFT_Y))
 		if v.length() > STICK_DEAD:
 			stick = v
 			if v.x < -STICK_DEAD: now["left"] = true
 			if v.x > STICK_DEAD: now["right"] = true
 			if v.y < -0.5: now["up"] = true
 			if v.y > 0.5: now["down"] = true
-		if Input.get_joy_axis(d, JOY_AXIS_TRIGGER_LEFT) > TRIGGER or Input.get_joy_axis(d, JOY_AXIS_TRIGGER_RIGHT) > TRIGGER:
+		if _axis(d, JOY_AXIS_TRIGGER_LEFT) > TRIGGER or _axis(d, JOY_AXIS_TRIGGER_RIGHT) > TRIGGER:
 			now["shift"] = true
 	for a in now:
 		if not _pad_axes.has(a):
 			_set_actions([a], true, "axis_" + a)
+			_rep[a] = REPEAT[0]
+		elif a in ["up", "down", "left", "right"]:   # held: the menus step again and again (the fight never sees these)
+			_rep[a] = _rep.get(a, REPEAT[0]) - dt
+			if _rep[a] <= 0.0:
+				_ui[a] = true
+				_rep[a] = REPEAT[1]
 	for a in _pad_axes:
 		if not now.has(a):
 			_set_actions([a], false, "axis_" + a)
 	_pad_axes = now
 
 
+## an axis: from its last motion event, else what Input reports (whichever is further from rest)
+func _axis(d: int, a: int) -> float:
+	var ev: float = _axes.get(d, {}).get(a, 0.0)
+	var polled := Input.get_joy_axis(d, a)
+	return ev if absf(ev) > absf(polled) else polled
+
+
 ## the sticks and triggers are read every drawn frame, not only when the fight asks for a packet: the menus (pause, home,
 ## cards) run while the fight is stopped and need them too
-func _process(_delta: float) -> void:
-	_poll_pads()
+func _process(delta: float) -> void:
+	_poll_pads(delta)
 
 
 func held(a: String) -> bool:

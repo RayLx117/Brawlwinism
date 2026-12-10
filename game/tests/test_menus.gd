@@ -5,6 +5,7 @@ extends RefCounted
 const Title = preload("res://ui/home/title.gd")
 const HomeView = preload("res://ui/home/home_view.gd")
 const PauseView = preload("res://ui/pause_view.gd")
+const Controls = preload("res://ui/controls.gd")
 
 
 class Host:
@@ -18,7 +19,31 @@ class Host:
 		on[id] = v
 
 
+## the controller stick reaches the menus with the fight stopped: one push down is one "down" for the menu
+func _stick(t) -> void:
+	var c = Controls.new()
+	var e := InputEventJoypadMotion.new()
+	e.device = 0
+	e.axis = JOY_AXIS_LEFT_Y
+	e.axis_value = 0.9
+	c._input(e)
+	c._process(1.0 / 60.0)
+	var ui: Dictionary = c.take_ui()
+	t.check(ui.has("down"), "a stick pushed down steps a menu down, with no packet asked for (paused)")
+	c._process(1.0 / 60.0)
+	t.check(not c.take_ui().has("down"), "holding it doesn't step again at once")
+	e.axis_value = 0.0
+	c._input(e)
+	c._process(1.0 / 60.0)
+	e.axis_value = -0.9
+	c._input(e)
+	c._process(1.0 / 60.0)
+	t.check(c.take_ui().has("up"), "pushed up after letting go: up")
+	c.free()
+
+
 func run(t) -> void:
+	_stick(t)
 	var r := Title.Rng.new(1700)
 	t.near(r.next(), 0.710135382, 1e-8, "title rng matches the prototype (1)")
 	t.near(r.next(), 0.857591578, 1e-8, "title rng matches the prototype (2)")
