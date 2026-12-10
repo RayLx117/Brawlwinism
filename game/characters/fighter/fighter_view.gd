@@ -19,6 +19,8 @@ const SWORD_TEX := preload("res://weapons/sword/sword.png")
 const NoScopeView = preload("res://cards/no_scope_view.gd")
 const Tuning = preload("res://core/tuning.gd")
 const Skins = preload("res://characters/skins/skins.gd")
+const Shadow = preload("res://stages/shadow_view.gd")
+const Ground = preload("res://stages/ground_view.gd")
 const T_F_PARRY := float(Tuning.PARRY_COOLDOWN * 60.0)
 const T_F_AIR := float(Tuning.AIR_DASH_COOLDOWN * 60.0)
 
@@ -39,6 +41,8 @@ var _drawn := {}             # per fighter id: [bones, centre] as drawn this fra
 var _ghosts := {}            # per fighter id: the air dodge's ink ghosts { hist: [[bones, centre], ...], live, dry }
 var _ghost_layers := {}      # per fighter id: one CanvasGroup per ghost (so each fades as one wash, not limb by limb)
 var _fx := {}                # per fighter id: cosmetic timers { flash, shake, shake_dir, parry_flash }
+var _shadows := {}           # per fighter id: its cast shadow (a CanvasGroup behind everything, clipped to the floor's top)
+var _shade := {}             # per fighter id: how far into a platform's shade (eased)
 
 
 func _ready() -> void:
@@ -110,7 +114,10 @@ func _process(delta: float) -> void:
 			var inv := 1.0 if f.st == "ragdoll" else 0.0   # can't be hit: the shimmer fades in fast and out faster
 			goo.inv_k = move_toward(goo.inv_k, inv, minf(delta, 0.05) * (8.0 if inv > goo.inv_k else 14.0))
 			_drawn[f.id] = [B, c]
+			var sh := Shadow.shade(Stage.get_map(sim.map_id), f.x, f.y) if f.st != "ragdoll" else 0.0
+			_shade[f.id] = move_toward(_shade.get(f.id, sh), sh, minf(delta, 0.05) * 6.0)
 		_update_ghost_layers()
+		_update_shadows()
 	queue_redraw()
 
 
@@ -326,6 +333,96 @@ func _draw_ghost(ci: CanvasItem, id: int, g: int) -> void:
 			_drawn[id] = keep
 
 
+# ---------------------------------------------------------------- cast shadows (stages/shadow_view.gd: the stage's lamp)
+## Each fighter's painted silhouette, thrown onto the top of the floor under them away from the lamp. Drawn into its own
+## CanvasGroup behind everything (one flat wash, no darker overlaps where limbs cross), each part clipped to that floor's top
+## surface, fading as they rise. Ragdolls and the held sword cast them too.
+class ShadowParts extends Node2D:
+	var view
+	var id := 0
+	var fy := 0.0
+	var clip := PackedVector2Array()
+	func _draw() -> void:
+		view._draw_shadow(self, id)
+
+
+func _update_shadows() -> void:
+	var map := Stage.get_map(sim.map_id)
+	for f in sim.fighters:
+		if not _shadows.has(f.id):
+			var grp := CanvasGroup.new()
+			grp.show_behind_parent = true
+			var parts := ShadowParts.new()
+			parts.view = self
+			parts.id = f.id
+			grp.add_child(parts)
+			add_child(grp)
+			move_child(grp, 0)   # under the dodge's ghosts
+			_shadows[f.id] = grp
+		var grp: CanvasGroup = _shadows[f.id]
+		var fy := Stage.floor_below(map, f.x, f.y - 1.0) if _drawn.has(f.id) else NAN
+		var hf: float = fy - f.y if not is_nan(fy) else INF
+		grp.visible = hf < Shadow.FADE_H
+		if not grp.visible:
+			continue
+		var span := Stage.floor_span(map, f.x, fy)
+		var d := Ground.PD if Stage.is_platform(map, f.x, fy) else Ground.D
+		var k: float = 1.0 - hf / Shadow.FADE_H
+		grp.self_modulate = Color(Shadow.INK, Shadow.FIGHTER_A * k * k)
+		var parts: ShadowParts = grp.get_child(0)
+		parts.fy = fy
+		parts.clip = PackedVector2Array() if span.size() != 2 else PackedVector2Array([Vector2(span[0], fy - d),
+			Vector2(span[1], fy - d), Vector2(span[1], fy + d), Vector2(span[0], fy + d)])
+		parts.queue_redraw()
+
+
+func _draw_shadow(ci: CanvasItem, id: int) -> void:
+	if not _drawn.has(id):
+		return
+	var f: Dictionary
+	for g in sim.fighters:
+		if g.id == id:
+			f = g
+	var B: Dictionary = _drawn[id][0]
+	var fy: float = ci.fy
+	var clip: PackedVector2Array = ci.clip
+	if clip.is_empty():
+		return
+	var map := Stage.get_map(sim.map_id)
+	var skin: String = Skins.COLOURS[colour_of(id)][0]
+	for o in _order(f):
+		if o[0] == "rifle":
+			continue
+		if o[0] == "sword":
+			var w: float = f.sw
+			var tw: float = f.tw
+			if alpha < 0.999:
+				w = lerp_angle(float(f.sw_prev), w, alpha)
+				tw = lerpf(float(f.tw_prev), tw, alpha)
+			var sm := Sword.frame(B.fa_hd, w, tw, Effects.reach(f))
+			if Plunge.in_floor(f):
+				continue
+			var sr := Sword.TEX_RECT
+			_clipped_tex(ci, SWORD_TEX, Shadow.at(map, sm * sr.get_center(), fy) * sm * Transform2D(0.0, sr.size, 0.0, sr.position), clip)
+			continue
+		var img := Skins.image(o[0], o[1])
+		var m: Transform2D = B[o[0]] * Skins.local(img)
+		var tex := Skins.tex(skin, img)
+		var sz := tex.get_size()
+		_clipped_tex(ci, Skins.white(img), Shadow.at(map, m * (sz * 0.5), fy) * m * Transform2D(0.0, sz, 0.0, Vector2.ZERO), clip)
+
+
+## texture t drawn over the unit square through m (world space), only where it lies inside the polygon clip
+static func _clipped_tex(ci: CanvasItem, t: Texture2D, m: Transform2D, clip: PackedVector2Array) -> void:
+	var quad := PackedVector2Array([m * Vector2(0, 0), m * Vector2(1, 0), m * Vector2(1, 1), m * Vector2(0, 1)])
+	var inv := m.affine_inverse()
+	for poly in Geometry2D.intersect_polygons(quad, clip):
+		var uv := PackedVector2Array()
+		for p in poly:
+			uv.append(inv * p)
+		ci.draw_polygon(poly, PackedColorArray([Color.WHITE]), uv, t)
+
+
 # ---------------------------------------------------------------- a fighter
 func _bones(f: Dictionary) -> Dictionary:
 	var R: Dictionary = f.R
@@ -393,8 +490,6 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 		return
 	var B: Dictionary = _drawn[f.id][0]
 	var skin: String = Skins.COLOURS[colour_of(f.id)][0]
-	var parry: bool = (f.st == "parry" or f.st == "parrylock") and f.wpn == ""   # (with a sword the off arm stays behind)
-	var cross_front: bool = parry   # (the back hand's punches stay behind the body, Ray 2026-12-10)
 	var fx := _fx_of(f.id)
 	var ink := Ink.INK
 	var wash := 0.0   # white wash over the body (the parry), or the hit flash
@@ -402,7 +497,27 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 		wash = 0.55
 	if fx.flash > 0:
 		wash = maxf(wash, 0.85 * fx.flash / FLASH_FRAMES)
-	var order := []   # [bone, part, back]
+	var shade_mod := Color.WHITE.lerp(Shadow.SHADE, _shade.get(f.id, 0.0)) if not ghost and ci == self else Color.WHITE
+	var order := _order(f)
+	if not ghost and GOO_BORDER:
+		_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf, clampf(float(f.damage) / Ragdoll.cap(f), 0.0, 1.0))   # the liquid-ink border, under the parts; red with damage
+		_goo[f.id].shimmer(ci, _drawn[f.id][1])   # can't be hit: the border shimmers
+	for o in order:
+		if o[0] == "sword":
+			_draw_sword(ci, f, xf * B.fa_hd)
+			continue
+		if o[0] == "rifle":
+			NoScopeView.draw_rifle(ci, f, B, xf)
+			continue
+		draw_skin(ci, skin, Skins.image(o[0], o[1]), xf * B[o[0]], wash, shade_mod)
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## the parts back to front: [bone, part image, back]
+func _order(f: Dictionary) -> Array:
+	var parry: bool = (f.st == "parry" or f.st == "parrylock") and f.wpn == ""   # (with a sword the off arm stays behind)
+	var cross_front: bool = parry   # (the back hand's punches stay behind the body, Ray 2026-12-10)
+	var order := []
 	if not cross_front:
 		order.append_array([["ba_up", "upper_arm", true], ["ba_lo", "forearm", true], ["ba_hd", "hand", true]])
 	order.append_array([["bl_up", "upper_leg", true], ["bl_ft", "foot", true], ["bl_lo", "lower_leg", true]])
@@ -418,18 +533,7 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 	if f.wpn != "" and f.st != "snipe":   # (the sword is put away while the rifle is out)
 		order.append(["sword", "", false])   # held in the lead fist: drawn under it, so the fingers wrap the grip
 	order.append(["fa_hd", "hand", false])
-	if not ghost and GOO_BORDER:
-		_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf, clampf(float(f.damage) / Ragdoll.cap(f), 0.0, 1.0))   # the liquid-ink border, under the parts; red with damage
-		_goo[f.id].shimmer(ci, _drawn[f.id][1])   # can't be hit: the border shimmers
-	for o in order:
-		if o[0] == "sword":
-			_draw_sword(ci, f, xf * B.fa_hd)
-			continue
-		if o[0] == "rifle":
-			NoScopeView.draw_rifle(ci, f, B, xf)
-			continue
-		draw_skin(ci, skin, Skins.image(o[0], o[1]), xf * B[o[0]], wash)
-	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	return order
 
 
 ## the held sword (Ray's traced ink katana) in the lead hand. While the plunge stab's point is in the floor it's cut off at the

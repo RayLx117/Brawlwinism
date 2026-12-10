@@ -2,6 +2,15 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## 2026-12-10: shadows and the run's feet
+
+- [x] Run and sprint: feet land flat and stay flat, the heel peels up first (poses.gd GAIT land_ff / mid_ff 0, new `peel`).
+- [x] Cast shadows (stages/shadow_view.gd): a lamp up and left of each map (map `light`, else LAMP) throws every fighter's
+      painted silhouette (and the held sword) onto the floor's top under them, raking longer the further from it; clipped to
+      that floor, one flat wash, fading with height; ragdolls too. Platforms cast a shade band on the floor (ground_view.gd
+      `_platform_shade`); a fighter standing in it darkens (Shadow.SHADE). The General keeps his own blob shadow.
+- Next: Ray's feedback.
+
 ## 2026-12-10: Ray's painted skins
 
 - [x] Fighters are drawn with Ray's painted parts (characters/skins/: one PNG per part, front and back limbs apart, 8 colours:

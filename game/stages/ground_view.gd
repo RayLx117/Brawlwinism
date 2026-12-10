@@ -16,6 +16,7 @@ extends Node2D
 
 const Ink = preload("res://art/ink.gd")
 const Stage = preload("res://stages/stage.gd")
+const Shadow = preload("res://stages/shadow_view.gd")
 
 const D := 20.0          # a top surface reaches this far in front of and behind the floor line
 const SIDE_K := 0.045    # a visible side face's half-depth per px between it and vx...
@@ -155,6 +156,7 @@ func _draw() -> void:
 		_side_marks(s)
 	for t in tops:
 		_top_marks(t, map.blocks[0][0], clip)
+	_platform_shade(map, tops)
 	_platforms(map, clip)
 	_ink(map, tops, sides, fronts, clip)
 
@@ -232,6 +234,30 @@ func _top_marks(t: Dictionary, x0: float, clip: PackedVector2Array) -> void:
 			_clipped_line(PackedVector2Array([t.fr, t.br]), wa[0], Color(Ink.INK, wa[1]), on)
 		if t.wall_l:
 			_clipped_line(PackedVector2Array([t.fl, t.bl]), wa[0], Color(Ink.INK, wa[1]), on)
+
+
+## each platform's shade on the floor under it (stages/shadow_view.gd: thrown away from the lamp): a band across that floor's
+## top surface, from behind its back edge to just past the feet line (a fighter standing in it darkens), soft at its edges
+const SHADE_A := [[14.0, 0.06], [7.0, 0.08], [0.0, 0.12]]   # [px the edge grows by, alpha] per wash, widest first
+
+func _platform_shade(map: Dictionary, tops: Array) -> void:
+	for p in map.platforms:
+		var fy := Stage.floor_below(map, (p[0] + p[1]) * 0.5, p[2] + 1.0, false)
+		if is_nan(fy):
+			continue
+		var a := Shadow.project(map, Vector2(p[0], p[2]), fy)
+		var b := Shadow.project(map, Vector2(p[1], p[2]), fy)
+		for t in tops:
+			if absf((t.fl as Vector2).y - D - fy) > 0.5:
+				continue
+			var face := PackedVector2Array([t.fl, t.fr, t.br, t.bl])
+			for wa in SHADE_A:
+				var g: float = wa[0]
+				var y0 := fy - D - 2.0
+				var y1 := fy + 5.0 + g * 0.4
+				var band := PackedVector2Array([Vector2(a.x + 6.0 - g, y0), Vector2(b.x + 10.0 + g, y0), Vector2(b.x + g, y1), Vector2(a.x - 4.0 - g, y1)])
+				for piece in Geometry2D.intersect_polygons(band, face):
+					draw_colored_polygon(piece, Color(Shadow.INK, wa[1]))
 
 
 ## drop-through platforms: thin precast slabs, a top surface set back like the ground's, a slab edge under the lip

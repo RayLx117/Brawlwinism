@@ -120,6 +120,7 @@ stages/
   ground_view.gd             every block and platform as pseudo-3D concrete (the depth rule)
   vignette_view.gd           the soft corner darkening (fixed on the screen)
   camera_view.gd             the smooth dynamic camera (max zoom 1.2, never past the camera edge)
+  shadow_view.gd             the stage lamp (map `light`): cast shadows' projection, platform shade (fighters and ground use it)
 fx/
   fx_view.gd                 hit effects from sim events: swing swoosh, ink impact star and spikes, drops, telegraph, parry
   debris_view.gd             stage debris (shared): chips and dust in the hit surface's paint, from Stage.debris events
