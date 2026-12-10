@@ -27,7 +27,8 @@ func run(t) -> void:
 	t.check(missing == 0, "every skin colour has all %d painted parts" % Skins.PIN.size())
 	t.check(Skins.outline("head").size() >= 8 and Skins.outline("front_hand").size() >= 5, "the paint's outlines are found (the goo border hugs them)")
 	var ua := Skins.local("front_upper_arm")
-	t.check((ua * Skins.PIN.front_upper_arm[0]).is_equal_approx(Vector2.ZERO) and absf((ua * Skins.PIN.front_upper_arm[2]).x) < 1e-4,
+	var pad := Vector2(Skins.PAD, Skins.PAD)
+	t.check((ua * (Skins.PIN.front_upper_arm[0] + pad)).is_equal_approx(Vector2.ZERO) and absf((ua * (Skins.PIN.front_upper_arm[2] + pad)).x) < 1e-4,
 		"the upper arm's shoulder pixel sits on the shoulder and it hangs straight down the bone")
 	t.near(ua.get_scale().x, 1.0 / Skins.PX, 1e-6, "every part at the one shared size (never stretched)")
 	t.check(Skins.image("ba_hd", "hand") == "back_hand" and Skins.image("fa_hd", "hand") == "front_hand" and Skins.image("chest", "chest") == "chest",

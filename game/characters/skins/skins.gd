@@ -44,6 +44,8 @@ const PIN := {
 	"back_foot": [Vector2(4, 50), Rig.SOLE[0], Vector2(108, 50)],
 }
 
+const PAD := 8              # px of clear margin added round every image on load (the paint reaches its edges; without it the
+                            # scaled-down image picks up a faint line along its box)
 static var _tex := {}       # "colour/part" -> texture
 static var _white := {}     # part -> white silhouette (the hit flash and the parry wash)
 static var _outline := {}   # part -> its outline in rig units (the goo border hugs it)
@@ -63,7 +65,8 @@ static func local(img: String) -> Transform2D:
 	var along := Vector2.RIGHT if img.ends_with("foot") else Vector2.DOWN
 	var rot := along.angle() - d.angle()
 	var m := Transform2D(rot, Vector2(1.0 / PX, 1.0 / PX), 0.0, Vector2.ZERO)
-	m.origin = (p[1] as Vector2) - m * (p[0] as Vector2)
+	var a: Vector2 = p[0] + Vector2(PAD, PAD)   # (pixels as loaded: the margin shifts them)
+	m.origin = (p[1] as Vector2) - m * a
 	return m
 
 
@@ -77,29 +80,60 @@ static func colour_index(name: String) -> int:
 static func tex(colour: String, img: String) -> Texture2D:
 	var key := colour + "/" + img
 	if not _tex.has(key):
-		var im: Image = (load("res://characters/skins/%s.png" % key) as Texture2D).get_image()
-		if im.is_compressed():
-			im.decompress()
-		im.generate_mipmaps()   # drawn well below its painted size: mipmaps keep it smooth instead of grainy
-		_tex[key] = ImageTexture.create_from_image(im)
+		var src: Image = (load("res://characters/skins/%s.png" % key) as Texture2D).get_image()
+		if src.is_compressed():
+			src.decompress()
+		src.convert(Image.FORMAT_RGBA8)
+		_tex[key] = _canvas(_padded(src))
 	return _tex[key]
+
+
+## the image with a clear margin round it, and the near-invisible specks left from cutting it out cleared
+static func _padded(src: Image) -> Image:
+	var w := src.get_width()
+	var h := src.get_height()
+	var im := Image.create(w + 2 * PAD, h + 2 * PAD, false, Image.FORMAT_RGBA8)
+	im.fill(Color(0, 0, 0, 0))
+	im.blit_rect(src, Rect2i(0, 0, w, h), Vector2i(PAD, PAD))
+	for y in range(PAD, PAD + h):
+		for x in range(PAD, PAD + w):
+			var c := im.get_pixel(x, y)
+			if c.a < 0.05:
+				im.set_pixel(x, y, Color(c, 0.0))
+	# the margin takes the colour of the paint beside it (alpha 0), so filtering never pulls in black or white
+	for y in im.get_height():
+		for x in im.get_width():
+			if x >= PAD and x < PAD + w and y >= PAD and y < PAD + h:
+				continue
+			var c := im.get_pixel(clampi(x, PAD, PAD + w - 1), clampi(y, PAD, PAD + h - 1))
+			im.set_pixel(x, y, Color(c, 0.0))
+	return im
+
+
+## drawn well below its painted size: mipmaps keep it smooth instead of grainy; never tiled
+static func _canvas(im: Image) -> Texture2D:
+	im.generate_mipmaps()
+	var ct := CanvasTexture.new()
+	ct.diffuse_texture = ImageTexture.create_from_image(im)
+	ct.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+	ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return ct
 
 
 static func white(img: String) -> Texture2D:
 	if not _white.has(img):
-		var im: Image = tex(COLOURS[0][0], img).get_image()
+		var im: Image = (tex(COLOURS[0][0], img) as CanvasTexture).diffuse_texture.get_image()
 		im.clear_mipmaps()
 		for y in im.get_height():
 			for x in im.get_width():
 				im.set_pixel(x, y, Color(1, 1, 1, im.get_pixel(x, y).a))
-		im.generate_mipmaps()
-		_white[img] = ImageTexture.create_from_image(im)
+		_white[img] = _canvas(im)
 	return _white[img]
 
 
 static func outline(img: String) -> PackedVector2Array:
 	if not _outline.has(img):
-		var im: Image = tex(COLOURS[0][0], img).get_image()
+		var im: Image = (tex(COLOURS[0][0], img) as CanvasTexture).diffuse_texture.get_image()
 		im.clear_mipmaps()
 		var bm := BitMap.new()
 		bm.create_from_image_alpha(im, 0.5)
