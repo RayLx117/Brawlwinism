@@ -1,101 +1,78 @@
 extends RefCounted
-## The fling (Ray, 2026-12-10): a kill blow sends the body's centre flying as one ball, like Smash or Brawlhalla: a straight
-## line out that bends late (light gravity at launch, building back), bouncing off floors, walls and ceilings and keeping
-## its speed. The skeleton (ragdoll.gd) hangs off the ball: its limbs flop round it, but the ball decides where the body goes.
-## How hard it flies and bounces grows with damage up to `full` (max damage - 50); at full damage and past it no stage can
-## stop it: every bounce leaves the surface at least min_out fast (and min_run sideways off a floor). How long it lasts is
-## the ragdoll's (by damage only). Below that it bounces less each time and, once it's rolling slowly on a floor, hands back to the skeleton,
-## which lands and gets up. Sim state (g.fl in f.rag): saved, restored, hashed.
+## The fling (Ray, 2026-12-10): a kill blow tosses the body by its **momentum**, a number for how fast it's being thrown
+## round. It starts at the launch's speed (kill blows launch harder the more damage: Ragdoll.kill_scale) and dies away over
+## time. The body's centre flies as one ball at that speed; a surface it runs into flips its direction (mirrored off the
+## surface, like a real body glancing off) and takes 15% of the momentum. So a body punched into a wall is thrown straight
+## back off it, never left standing there, and a corner only sends it back out, a little slower each time.
+## Gravity bends the path more as the momentum runs down (a straight line out that curves late). Under `release` the
+## skeleton (ragdoll.gd) has it again and lands it as always. The skeleton hangs off the ball the whole time, its limbs
+## flopping round it. How long the ragdoll lasts is the ragdoll's (by damage only). Sim state (g.fl): saved, restored, hashed.
 
 const T = preload("res://core/tuning.gd")
-const Stage = preload("res://stages/stage.gd")
 
-## Ray tunes these. Each pair: [at 0% damage, at full damage]; past full (the last 50%) the "over" value is reached at max.
+## Ray tunes these
 const FLING := {
-	"r": 18.0,                    # px: the ball's radius (the torso)
-	"sub": 8,                     # sub-steps per frame (fast flights never pass through a platform)
-	"e_floor": [0.35, 0.85, 0.96],   # share of its speed into a floor or ceiling it bounces back with
-	"e_wall": [0.35, 0.9, 0.97],     # ...into a wall
-	"keep": [0.6, 0.97, 0.99],       # share of its speed along the surface kept through a bounce
-	"grav": [1.0, 0.5, 0.3],         # gravity at launch (share of the usual)...
-	"grav_ramp": 0.7,                # ...back to full over this many seconds
-	"min_out": [0.0, 1150.0, 1700.0],   # px/s off any surface (full damage and past it only)
-	"min_run": [0.0, 1050.0, 1600.0],   # px/s sideways off a floor (full damage and past it only)
-	"release": 280.0,             # px/s: below this, touching a floor, it's the skeleton's again (below full damage)
-	"pin_below": 50.0,            # % damage: a hard hit into a wall pins the body there below this (the skeleton does it)
-	"pin_v": 600.0,               # px/s into the wall for a pin
-	"down_from": 0.66,            # share of full: a knockdown flings only from here (else it falls flat as always)
-	"debris_v": 260.0,            # px/s: an impact this hard throws debris
+	"r": 18.0,              # px: the ball's radius (the torso)
+	"sub": 8,               # sub-steps per frame (fast flights never pass through a platform)
+	"hit_loss": 0.15,       # share of the momentum each surface it runs into takes
+	"half_life": 0.55,      # s: the momentum halves this often as it flies
+	"grav_low": 0.3,        # share of gravity while the momentum is at grav_m and up...
+	"grav_m": 1500.0,       # px/s: ...full gravity at 0, in between along the way
+	"fall_e": 0.2,          # the falling part of its speed (what gravity added) bounces off a surface with this share
+	"release": 220.0,       # px/s: momentum under this and the skeleton has it back
+	"down_from": 0.66,      # share of full damage: a knockdown flings only from here (else it falls flat as always)
+	"debris_v": 260.0,      # px/s: an impact this hard throws debris
 }
 
 
-## a FLING value: u = damage / full (0..1), o = how far into the last 50% (0..1)
-static func val(key: String, u: float, o: float) -> float:
-	var r: Array = FLING[key]
-	return lerpf(float(r[0]), float(r[1]), u) if o <= 0.0 else lerpf(float(r[1]), float(r[2]), o)
-
-
-## start: the ball at the body's centre with its launch speed
-static func start(g: Dictionary, c: Vector2, v: Vector2, damage: float, full: float, cap: float, down: bool) -> void:
+## start: the ball at the body's centre, its momentum the launch's speed
+static func start(g: Dictionary, c: Vector2, v: Vector2, damage: float, full: float, _cap: float, down: bool) -> void:
 	var u := clampf(damage / full, 0.0, 1.0)
-	var o := clampf((damage - full) / maxf(1.0, cap - full), 0.0, 1.0)
-	var on := not down or u >= float(FLING.down_from)
-	g.fl = { "on": on, "c": c, "v": v, "u": u, "o": o, "endless": damage >= full - 0.001,
-		"dir": 1 if v.x > 0.0 else -1, "pin_ok": damage < float(FLING.pin_below) and not down }
+	var m := v.length()
+	var on := (not down or u >= float(FLING.down_from)) and m > float(FLING.release)
+	g.fl = { "on": on, "c": c, "v": v, "m": m, "d": v / m if m > 0.0 else Vector2.RIGHT, "fall": Vector2.ZERO }
 
 
 ## one frame of the ball. Returns the hardest impact { at, n, v, vt } (or {}), for debris
-static func step(sim: Dictionary, g: Dictionary, map: Dictionary, t: int) -> Dictionary:
+static func step(_sim: Dictionary, g: Dictionary, map: Dictionary, _t: int) -> Dictionary:
 	var fl: Dictionary = g.fl
-	var u: float = fl.u
-	var o: float = fl.o
 	var n_sub: int = FLING.sub
 	var h := T.DT / n_sub
-	var ramp := clampf(t * T.DT / float(FLING.grav_ramp), 0.0, 1.0)
-	var gk := lerpf(val("grav", u, o), 1.0, ramp * ramp)
 	var r: float = FLING.r
 	var c: Vector2 = fl.c
-	var v: Vector2 = fl.v
+	var d: Vector2 = fl.d
+	var m: float = fl.m
+	var fall: Vector2 = fl.fall
+	var decay := pow(0.5, h / float(FLING.half_life))
 	var best := {}
-	var on_floor := false
 	for s in n_sub:
-		v.y = minf(v.y + T.GRAVITY * gk * h, 2600.0)
+		m *= decay
+		var gk := lerpf(1.0, float(FLING.grav_low), clampf(m / float(FLING.grav_m), 0.0, 1.0))
+		fall.y = minf(fall.y + T.GRAVITY * gk * h, 2600.0)
 		var was := c
-		c += v * h
+		c += (d * m + fall) * h
 		var hit := _collide(map, c, was, r)
 		if hit.is_empty():
 			continue
 		c = hit.c
 		var n: Vector2 = hit.n
-		var into := -v.dot(n)
-		if into <= 0.0:
-			continue
-		if n.y < -0.5:
-			on_floor = true
-		var wall := absf(n.x) > 0.5
-		if wall and fl.pin_ok and into > float(FLING.pin_v):   # a light body pinned flat on the wall: the skeleton does that
-			fl.on = false
-			fl.c = c
-			fl.v = v
-			return { "pin": n, "at": c - n * r, "n": n, "v": into, "vt": Vector2.ZERO }
-		var e := val("e_wall", u, o) if wall else val("e_floor", u, o)
-		var vt := (v + n * into) * val("keep", u, o)
-		var out := e * into
-		if fl.endless:
-			out = maxf(out, val("min_out", u, o))
-		v = vt + n * out
-		if fl.endless and n.y < -0.5:   # off a floor: keep going the way it was, never bouncing on the spot
-			var run := val("min_run", u, o)
-			if absf(v.x) < run:
-				v.x = (signf(v.x) if absf(v.x) > 1.0 else float(fl.dir)) * run
-		if absf(v.x) > 1.0:
-			fl.dir = 1 if v.x > 0.0 else -1
+		var into := -(d * m + fall).dot(n)
+		var dn := d.dot(n)
+		if dn < 0.0:   # ran into it: mirrored off it, a share of the momentum lost
+			d = (d - 2.0 * dn * n).normalized()
+			m *= 1.0 - float(FLING.hit_loss)
+		var fn := fall.dot(n)
+		if fn < 0.0:   # the falling part bounces only a little (what it is resting or sliding on holds it)
+			fall -= (1.0 + float(FLING.fall_e)) * fn * n
 		if into > float(FLING.debris_v) and (best.is_empty() or into > best.v):
-			best = { "at": c - n * r, "n": n, "v": into, "vt": vt }
+			best = { "at": c - n * r, "n": n, "v": into, "vt": (d * m + fall) - n * (d * m + fall).dot(n) }
 	fl.c = c
-	fl.v = v
-	if on_floor and not fl.endless and v.length() < float(FLING.release):
-		fl.on = false   # rolling to a stop: the skeleton lands it
+	fl.d = d
+	fl.m = m
+	fl.fall = fall
+	fl.v = d * m + fall
+	if m < float(FLING.release):
+		fl.on = false   # thrown out of it: the skeleton falls and lands from here
 	return best
 
 

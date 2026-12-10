@@ -34,17 +34,17 @@ func _ko_in(s: Dictionary, n: int) -> int:
 	return -1
 
 
-## how far the body's path bends off a straight line over its first 10 frames (px)
+## how far the body's path turns off its launch line over its first 10 frames (degrees)
 func _bend(dmg: float) -> float:
-	var s := _launch(500.0, 400.0, 900.0, -900.0, dmg)
+	var k := Ragdoll.kill_scale(dmg)   # (a kill blow's launch at that damage)
+	var s := _launch(500.0, 400.0, 560.0 * k, -400.0 * k, dmg)
 	var b: Dictionary = s.fighters[1]
 	var p0 := Vector2(b.rag.p[Ragdoll.P])
 	var v0 := Vector2(b.rag.v[Ragdoll.P])
 	for i in 10:
 		Sim.step(s, [In.empty(), In.empty()])
 	var p1 := Vector2(b.rag.p[Ragdoll.P])
-	var line := p0 + v0 * (10.0 / 60.0)
-	return (p1 - line).length()
+	return absf(rad_to_deg(v0.angle_to(p1 - p0)))
 
 
 ## jab > cross > sucker punch on a bot standing against the back wall: [frames to the KO (-1: none), the furthest left it got]
@@ -98,7 +98,7 @@ func run(t) -> void:
 	# straighter flight with damage
 	var b0 := _bend(0.0)
 	var b1 := _bend(150.0)
-	t.check(b1 < b0 * 0.65, "the flight is straighter at full damage (bends %.0f px against %.0f at 0%%)" % [b1, b0])
+	t.check(b1 < b0 * 0.65, "the flight is straighter at full damage (turns %.1f° against %.1f° at 0%%)" % [b1, b0])
 	# kill blows: a wide spread up to full damage, as strong as before there, then growing exponentially to the cap
 	var k0 := Ragdoll.kill_scale(0.0)
 	var k75 := Ragdoll.kill_scale(75.0)

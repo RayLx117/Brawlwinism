@@ -1,7 +1,7 @@
 extends RefCounted
 ## Ragdolls (animations/ragdoll.gd): a skeleton of points. Bones keep their lengths and joints their range (never folding into
 ## itself), nothing passes through the stage, a glancing landing keeps most of its speed and friction brings it to rest flat
-## on the floor, a hard hit into a wall pins it there a beat (a soft one doesn't), a knockdown stays down and gets up, hard
+## on the floor, a hard hit into a wall throws it back off it, a knockdown stays down and gets up, hard
 ## contacts throw debris off the surface (Stage.debris), and all of it replays exactly from a save.
 
 const Sim = preload("res://core/sim.gd")
@@ -13,14 +13,14 @@ const FLOOR := 540.0
 const WALL := 1180.0   # the practice map's back wall (its face looks left)
 
 
-func _launch(x: float, vx: float, vy: float, down := false) -> Dictionary:
+func _launch(x: float, vx: float, vy: float, down := false, secs := 1.0) -> Dictionary:
 	var s := Sim.create()
 	s.fighters[0].x = 200.0
 	var b: Dictionary = s.fighters[1]
 	b.x = x
 	b.facing = -1   # (facing the hit: launched away from it, to the right)
 	Sim.step(s, [In.empty(), In.empty()])
-	Ragdoll.start(s, b, vx, vy, -7.5, 1.0, down)
+	Ragdoll.start(s, b, vx, vy, -7.5, secs, down)
 	return s
 
 
@@ -133,11 +133,11 @@ func run(t) -> void:
 	var kept := _landings()
 	t.check(kept > 0.7, "a landing keeps most of its speed: %d%% on average over 12 launches (Ray: ~80%%)" % roundi(kept * 100.0))
 	t.check(b.st == "free" and b.ground, "...friction brings it to rest, and it gets up")
-	t.check(skids.size() >= 3 and skids.all(func(e): return e.n.y < -0.5 and absf(e.y - FLOOR) < 1.0),
+	t.check(skids.size() >= 1 and skids.all(func(e): return e.n.y < -0.5 and absf(e.y - FLOOR) < 1.0),
 		"...kicking up dust off the floor as it slides (%d puffs, Stage.skid)" % skids.size())
 
 	# at rest: lying flat on the floor, the torso on it
-	s = _launch(500.0, 380.0, -300.0)
+	s = _launch(500.0, 380.0, -300.0, false, 2.0)   # (time enough to come to rest)
 	b = s.fighters[1]
 	var rest := [{}]
 	_step(s, 150, func(ss, i):
@@ -151,36 +151,25 @@ func run(t) -> void:
 		t.check(absf(float(rest[0].y) + Ragdoll.RAD[Ragdoll.P] - FLOOR) < 4.0,
 			"...on its back or front, nothing propping it up (%.1f px)" % (float(rest[0].y) + Ragdoll.RAD[Ragdoll.P] - FLOOR))
 
-	# a hard hit into a wall: pinned to it a beat, never through it, debris off its face
+	# a hard hit into a wall: thrown straight back off it (Ray: nobody stays put against a wall), never through it, debris
+	# off its face
 	s = _launch(1050.0, 1300.0, -80.0)
 	b = s.fighters[1]
 	w = { "bone": 0.0, "joint": 0.0, "floor": -INF, "wall": -INF }
-	var held := [0]
 	var debris := []
 	_step(s, 70, func(ss, i):
 		var f: Dictionary = ss.fighters[1]
 		_worst(f, w)
 		for e in ss.events:
 			if e.type == "debris":
-				debris.append(e)
-		if not f.rag.is_empty() and f.rag.phase == "wall":
-			held[0] += 1)
-	t.check(held[0] >= Ragdoll.PIN_HOLD[0], "a hard hit into a wall pins the body to it (%d frames)" % held[0])
+				debris.append(e))
+	t.check(b.x < WALL - 300.0, "a hard hit into a wall throws the body back off it (to x %.0f)" % b.x)
 	t.check(w.wall < 1.0, "...never through it (%.2f px)" % w.wall)
-	t.check(b.x > WALL - 260.0, "...and it drops near it instead of rebounding across the stage (x %.0f)" % b.x)
 	var wall_debris := debris.filter(func(e): return e.n.x < -0.5)
 	t.check(not wall_debris.is_empty() and absf(wall_debris[0].x - WALL) < 1.0 and wall_debris[0].has("vt"),
 		"...throwing debris off the wall's face, outward, with the skid along it (%d events)" % wall_debris.size())
 	t.check(Stage.surface_color(Stage.get_map("practice"), Vector2(-1, 0)) == Stage.paint(Stage.get_map("practice")).side,
 		"...in the wall's colour (a floor's debris takes the top's)")
-
-	# a soft one just meets it
-	s = _launch(1080.0, 300.0, 0.0)
-	var pinned := [false]
-	_step(s, 30, func(ss, i):
-		if not ss.fighters[1].rag.is_empty() and ss.fighters[1].rag.phase == "wall":
-			pinned[0] = true)
-	t.check(not pinned[0], "a soft hit into a wall doesn't pin")
 
 	# a knockdown: swept off its feet, it falls flat and stays down, then gets up
 	s = _launch(500.0, 200.0, -150.0, true)

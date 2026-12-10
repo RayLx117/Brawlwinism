@@ -48,9 +48,9 @@ work Ray already asked for
   hazards later) calls `Stage.debris(sim, at, n, v, src, vt)` (and `Stage.skid` while sliding along it); `fx/debris_view.gd` throws chips and dust in the hit surface's
   colours (the map's `paint`, which the ground is drawn in too). Use it for every future impact on the stage.
 - Ragdolls are a skeleton of points with real contacts (`animations/ragdoll.gd`): bones keep length, joints keep a body's
-  range (limp, never folding into itself), hits keep most momentum with friction making them tumble, land flat, a hard hit
-  into a wall pins flat on it a beat, then slides down. Kill blows **fling** (2026-12-10, `animations/fling.gd`): the
-  body's centre flies as one ball (straight, bending late) bouncing off every surface, the skeleton flopping round it. Damage
+  range (limp, never folding into itself), hits keep most momentum with friction making them tumble, land flat. Kill blows
+  **fling** (2026-12-10, `animations/fling.gd`): the body's centre is thrown by a decaying **momentum** (starts at the
+  launch speed, by damage); each surface it hits mirrors its direction and takes 15%; nobody stays put against a wall. Damage
   caps at 200% (`f.max_dmg`, cards may raise it); kill blows spread
   widely from 0% to 150% and grow exponentially over the last 50% (`Ragdoll.kill_scale`). A ragdoll lasts by damage alone
   (`Ragdoll.rag_time`), never longer for bounces or walls; only a knockdown (the headbutt) waits to land.
@@ -102,7 +102,7 @@ animations/
   poses.gd                   idle, walk, sprint and every movement pose
   fighter_anim.gd            the pose each state wants, attack key tracks, spins
   ragdoll.gd                 the limp body after a kill blow: a point skeleton with joint limits, contacts, friction
-  fling.gd                   a kill blow's flight: the body's centre as a bouncing ball (the FLING table), by damage
+  fling.gd                   a kill blow's flight: the body's centre thrown by a decaying momentum (the FLING table)
 weapons/
   fists/moves.gd             the fist moveset table and the combat standard; pick() chooses a move (sword moves merged in)
   sword/sword.gd             the held katana: grip, stances, keyed swings, blade points; sword.png is Ray's traced sword

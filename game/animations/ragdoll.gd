@@ -9,8 +9,8 @@ extends RefCounted
 ## neck and ankles only so far) with a little muscle tone, so it's limp but never folds into itself. Every point meets the
 ## stage on its own: a contact bounces a little (only when it hits hard) and rubs with friction as hard as it hits (Coulomb:
 ## a glancing hit keeps most of its speed, a body on the floor slides to a stop), so a body tosses and turns off whatever
-## touches first. In the air the limbs drag a little against the flight, so the torso leads. A hard hit into a wall pins it
-## flat a beat before it slides off. Every hard contact throws debris off the surface (Stage.debris).
+## touches first. In the air the limbs drag a little against the flight, so the torso leads. A kill blow flings it
+## (fling.gd): nobody is left standing against a wall. Every hard contact throws debris off the surface (Stage.debris).
 ## Each frame the points become the rig's pose and turn (rot), so the body draws as always. All of it is sim state (f.rag):
 ## saved, restored and hashed like the rest.
 
@@ -379,9 +379,6 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	var impact := {}
 	if flung:
 		impact = Fling.step(sim, g, map, g.t)
-		if impact.has("pin"):   # a light body hit the wall hard: pinned flat on it (below)
-			g.pin = int(lerpf(PIN_HOLD[0], PIN_HOLD[1], clampf((float(impact.v) - PIN) / (1500.0 - PIN), 0.0, 1.0)))
-			g.pn = impact.pin
 	for s in SUB:
 		var x0 := p.duplicate()
 		var v0 := v.duplicate()
@@ -445,11 +442,6 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 					floor_hit = maxf(floor_hit, into)
 				if into > DEBRIS_V and (best.is_empty() or into > best.v):
 					best = { "at": p[i] - n * RAD[i], "n": n, "v": into, "vt": vt }
-				# a hard hit into a wall by the body pins it flat there a beat
-				if absf(n.x) > 0.5 and into > PIN and (IS_BODY[i] or i == HD) and not g.down and g.pin <= 0 and not pinned \
-						and not flung and g.fl.pin_ok:
-					g.pin = int(lerpf(PIN_HOLD[0], PIN_HOLD[1], clampf((into - PIN) / (1500.0 - PIN), 0.0, 1.0)))
-					g.pn = n
 			v[i] = nv
 		# the bones and the stage only ever take energy away: whatever the solve added is taken back off (moving with the body)
 		var ke0 := 0.0
