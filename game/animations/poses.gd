@@ -87,27 +87,28 @@ const GAIT := {
 		"land_ff": -0.12,    # foot angle as it lands (heel first −, ball first +)
 		"mid_ff": 0.0,       # ...in the middle of its time on the floor (0 = flat; + = up on the ball of the foot)
 		"off_ff": 0.5,       # foot angle as it pushes off (rolled up onto the toes)
+		"peel": 0.55,        # share of its time on the floor before the heel starts to lift
 		"kick": Vector2(-2.0, 6.0),     # how the heel lifts away behind (back, up)
 		"reach": Vector2(5.0, 5.0),     # how the foot comes through and down in front (ahead, up)
 		"lean": 0.36, "pelvis": -0.04, "head": 0.06,   # body lean, the hips' own tilt (forward +), the head's tilt in the world
 	},
 	"run": {
-		"cad": 2.9, "duty": 0.3, "height": 32.5, "bob": 2.4, "centre": -12.0, "spread": 0.0, "land_ff": 0.3, "mid_ff": 0.2,
-		"off_ff": 0.8, "kick": Vector2(-11.0, 7.0), "reach": Vector2(15.0, 7.0),
+		"cad": 2.9, "duty": 0.3, "height": 32.5, "bob": 2.4, "centre": -12.0, "spread": 0.0, "land_ff": 0.0, "mid_ff": 0.0,
+		"off_ff": 0.8, "peel": 0.45, "kick": Vector2(-11.0, 7.0), "reach": Vector2(15.0, 7.0),
 		"lean": 0.7, "pelvis": 0.08, "head": 0.05,
 		"arm_swing": 0.38,   # a hustle: the arms give a short, quick pump against the legs (radians either way)
 		"arm_fwd": -0.05,    # the middle of that swing (− = forward, + = back)
 		"elbow": [-1.55, -1.95],  # elbows tucked and bent tight, a little tighter as the arm comes forward
 	},
 	"sprint": {   # the boost out of a dash: leaning hard, quicker longer steps (blended in by how much boost is left, b)
-		"cad": 3.3, "duty": 0.27, "height": 32.0, "bob": 2.6, "centre": -13.0, "spread": 0.0, "land_ff": 0.3, "mid_ff": 0.25,
-		"off_ff": 0.9, "kick": Vector2(-13.0, 8.0), "reach": Vector2(17.0, 6.0),
+		"cad": 3.3, "duty": 0.27, "height": 32.0, "bob": 2.6, "centre": -13.0, "spread": 0.0, "land_ff": 0.0, "mid_ff": 0.0,
+		"off_ff": 0.9, "peel": 0.4, "kick": Vector2(-13.0, 8.0), "reach": Vector2(17.0, 6.0),
 		"lean": 1.0, "pelvis": 0.12, "head": 0.5,   # the head dips forward with the lean, so the whole body reads as tipped in
 		"arm_back": 0.45,    # the hustle's pump sits further back...
 		"arm_less": 0.3,     # ...and a little smaller (share)
 	},
 	"crouch": {   # the crouch walk: a low, guarded shuffle (blended in by how far into the crouch, c)
-		"cad": 2.6, "duty": 0.7, "height": 19.0, "bob": 0.5, "centre": -1.0, "spread": 12.0, "land_ff": 0.0, "mid_ff": 0.0, "off_ff": 0.35,
+		"cad": 2.6, "duty": 0.7, "height": 19.0, "bob": 0.5, "centre": -1.0, "spread": 12.0, "land_ff": 0.0, "mid_ff": 0.0, "off_ff": 0.35, "peel": 0.55,
 		"kick": Vector2(-1.5, 6.0), "reach": Vector2(4.0, 6.0),
 		"lean": 0.74, "pelvis": -0.06, "head": -0.14,
 	},
@@ -260,8 +261,8 @@ static func _planted(u: float, L: float, duty: float, g: Dictionary, floor_y: fl
 	var ang := mid
 	if t < 0.3:
 		ang = lerpf(g.land_ff, mid, smoothstep(0.0, 0.3, t))
-	elif t > 0.55:
-		ang = lerpf(mid, g.off_ff, smoothstep(0.55, 1.0, t))
+	elif t > float(g.peel):   # the heel comes up first, rolling onto the toes (which stay put) to push off
+		ang = lerpf(mid, g.off_ff, smoothstep(float(g.peel), 1.0, t))
 	var flat := Vector2(x, floor_y - TOE.y)
 	var pivot := HEEL if ang < 0.0 else TOE
 	var pw := flat + pivot                                 # the pivot point on the floor
