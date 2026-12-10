@@ -111,7 +111,7 @@ func _process(delta: float) -> void:
 				_goo[f.id] = Goo.new()
 			var goo = _goo[f.id]
 			goo.update(B, c, Vector2(f.vx, f.vy), f.facing, minf(delta, 0.05))
-			goo.drips(B, c, Vector2(f.vx, f.vy), minf(delta, 0.05), Stage.get_map(sim.map_id), clampf(float(f.damage) / Ragdoll.MAX_DAMAGE, 0.0, 1.0))
+			goo.drips(B, c, Vector2(f.vx, f.vy), minf(delta, 0.05), Stage.get_map(sim.map_id), clampf(float(f.damage) / Ragdoll.cap(f), 0.0, 1.0))
 			var inv := 1.0 if f.st == "ragdoll" else 0.0   # can't be hit: the shimmer fades in fast and out faster
 			goo.inv_k = move_toward(goo.inv_k, inv, minf(delta, 0.05) * (8.0 if inv > goo.inv_k else 14.0))
 			_drawn[f.id] = [B, c]
@@ -401,7 +401,7 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 		order.append(["sword", "", false])   # held in the lead fist: drawn under it, so the fingers wrap the grip
 	order.append(["fa_hd", "hand", false])
 	if not ghost:
-		_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf, clampf(float(f.damage) / Ragdoll.MAX_DAMAGE, 0.0, 1.0))   # the liquid-ink border, under the parts; red with damage
+		_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf, clampf(float(f.damage) / Ragdoll.cap(f), 0.0, 1.0))   # the liquid-ink border, under the parts; red with damage
 		_goo[f.id].shimmer(ci, _drawn[f.id][1])   # can't be hit: the border shimmers
 	for o in order:
 		if o[0] == "sword":

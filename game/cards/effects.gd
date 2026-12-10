@@ -122,7 +122,7 @@ static func proc(sim: Dictionary, f: Dictionary, text: String, at: Vector2) -> v
 
 ## damage straight onto o (no launch), with a number
 static func add_damage(sim: Dictionary, o: Dictionary, d: float, by: int, at: Vector2) -> void:
-	o.damage = minf(Ragdoll.MAX_DAMAGE, o.damage + d)
+	o.damage = minf(Ragdoll.cap(o), o.damage + d)
 	sim.events.append({ "type": "wdmg", "f": o.id, "by": by, "dmg": d, "x": at.x, "y": at.y, "damage": o.damage })
 
 
@@ -285,7 +285,7 @@ static func step(sim: Dictionary) -> void:
 		if f.bleed > 0:
 			f.bleed -= 1
 			if f.st != "dead":
-				f.damage = minf(Ragdoll.MAX_DAMAGE, f.damage + 1.0 / 60.0)
+				f.damage = minf(Ragdoll.cap(f), f.damage + 1.0 / 60.0)
 	for i in range(W.pool.size() - 1, -1, -1):
 		W.pool[i].t -= 1
 		if W.pool[i].t <= 0:

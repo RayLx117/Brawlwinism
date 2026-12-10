@@ -59,12 +59,16 @@ What's done and what's next, newest first. Details and file references for each 
       **parry and air-dash cooldown rings** over the head, with a pop when ready, and the **dazed dots** circling the head
       while stunned (fighter_view.gd `_cooldowns`). tests/capture.gd `cd=1` shows all three. Checked against the stage notes
       in godot-plan.md: the grid lines and ink edges already show; left as is.
-- [x] Ray: ragdolls bounce and keep their momentum, flight more linear like Brawlhalla, high damage never saved by a stage
-      (animations/ragdoll.gd `RAG_FLY`, a table by damage): lighter gravity at launch building back over 0.7 s, no limb drag,
-      the body bounces as one (`_bounce`: up to 88% off floors, 92% off walls, 97% kept along them), wall pins only below 50%;
-      at max damage every bounce leaves at least 1150 px/s and a floor bounce 1050 px/s sideways, and the ragdoll lasts till
-      the KO. test_ragdoll_fly: 27 launches at 150% all KO (worst about 3 s, real kill blows far faster), 0% and 60% still land
-      and get up, straighter flight, rollback replay.
+- [x] Ray: ragdolls fly straight and bounce round the whole stage at high damage, like Smash / Brawlhalla (a first try
+      that only tuned the skeleton's bounces didn't hold: a sucker punch into the wall at mid damage just dropped them).
+      **The fling** (animations/fling.gd): a kill blow sends the body's centre as one ball (light gravity at launch building
+      back, bounces keep their speed, by damage in the FLING table) and the skeleton follows it (ragdoll.gd `_follow`), so
+      walls and floors throw it back across the stage. At full damage (150%) and past it every bounce leaves fast and it lasts
+      till the KO; below, it settles and hands back to the skeleton (wall pins only under 50%). **Damage caps at 200%**
+      (`max_dmg` per fighter, for cards later); launches are unchanged up to 150% and grow exponentially over the last 50%
+      (x1.2 at 175%, x2.6 at 200%). The red goo now fills at the cap. Camera lead capped at 280 px (camera_view.gd LEAD_MAX)
+      so the hardest launches don't jerk the view. test_ragdoll_fly: 27 launches at 150% all KO, the sucker string into the
+      wall at 100 / 150 / 200% goes across and out, 0% and 60% land and get up, launch scale over the last 50%, rollback.
 - Next: the port and overhaul are done. From now on only add and fix what Ray asks for (Ray, 2026-12-10: no new weapon cards or
       other work on our own; that was only filler for the overnight brief).
 

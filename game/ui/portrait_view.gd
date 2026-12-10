@@ -218,7 +218,7 @@ func _fighter(id: int) -> Dictionary:
 
 
 static func dmg_share(f: Dictionary) -> float:
-	return clampf(float(f.damage) / Ragdoll.MAX_DAMAGE, 0.0, 1.0)
+	return clampf(float(f.damage) / Ragdoll.cap(f), 0.0, 1.0)
 
 
 ## the paper disc, washed in the fighter's colour

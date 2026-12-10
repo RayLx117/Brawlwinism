@@ -115,7 +115,7 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 	a.vx *= float(mv.get("keep", 0.7 if mv.air else 0.3))
 	var was_stunned: bool = b.st == "hitstun" or not b.ground
 	b.combo = b.combo + 1 if was_stunned else 1
-	var ls := 1.0 + (Ragdoll.launch_scale(b.damage) - 1.0) * float(mv.get("lsk", 1.0))   # from the damage they had going in
+	var ls := 1.0 + (Ragdoll.launch_scale(b.damage, Ragdoll.cap(b)) - 1.0) * float(mv.get("lsk", 1.0))   # from the damage they had going in
 	var kd: int = a.facing
 	if mv.get("two_sided", false):
 		kd = int(signf(b.x - a.x)) if b.x != a.x else a.facing
@@ -132,7 +132,7 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		dmg = w.dmg
 		kbk = w.kb
 		stun_add = w.stun
-	b.damage = minf(Ragdoll.MAX_DAMAGE, b.damage + dmg)
+	b.damage = minf(Ragdoll.cap(b), b.damage + dmg)
 	var kill: bool = mv.get("kill", false)
 	var launch := Vector2.ZERO
 	b.lock_by = -1
@@ -143,7 +143,7 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 			var side: int = int(signf(b.x - a.x)) if absf(b.x - a.x) > 0.5 else a.facing
 			launch = Vector2(side * float(mv.floor_kb) * ls * kbk, 0.0)
 			down = true
-		Ragdoll.start(sim, b, launch.x, launch.y, float(mv.get("spin", -7.5)), Ragdoll.rag_time(b.damage), down)
+		Ragdoll.start(sim, b, launch.x, launch.y, float(mv.get("spin", -7.5)), Ragdoll.rag_time(b.damage, Ragdoll.cap(b)), down)
 		if mv.has("rebound") and not a.ground:   # a stomp bounces you off them, never through them
 			a.vy = minf(a.vy, -float(mv.rebound))
 			a.fastfall = false

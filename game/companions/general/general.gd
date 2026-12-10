@@ -442,9 +442,9 @@ static func _hit_fighter(sim: Dictionary, g: Dictionary, f: Dictionary, key: Str
 		dir = -g.facing
 	if _parried(sim, g, f, pt):
 		return false
-	var ls := Ragdoll.launch_scale(f.damage)
+	var ls := Ragdoll.launch_scale(f.damage, Ragdoll.cap(f))
 	var dmg := snappedf(float(at.dmg) + _wpn_bonus(sim, g), 0.1)
-	f.damage = minf(Ragdoll.MAX_DAMAGE, f.damage + dmg)
+	f.damage = minf(Ragdoll.cap(f), f.damage + dmg)
 	g.cracks = 0   # a hit on you breaks the run of parries
 	if at.has("stun"):   # popped straight up and hit-stunned (not a ragdoll)
 		f.merge({ "st": "hitstun", "st_t": 0, "move": "", "slide_hold": false, "push_arm": "fa", "dash_t": 0, "flip": 0,
@@ -461,7 +461,7 @@ static func _hit_fighter(sim: Dictionary, g: Dictionary, f: Dictionary, key: Str
 		f.jumps = T.AIR_JUMPS
 		f.airdashes = T.AIR_DASHES
 	else:
-		Ragdoll.start(sim, f, dir * at.kb * ls, -at.pop * ls, -8.0 * dir, Ragdoll.rag_time(f.damage), false)
+		Ragdoll.start(sim, f, dir * at.kb * ls, -at.pop * ls, -8.0 * dir, Ragdoll.rag_time(f.damage, Ragdoll.cap(f)), false)
 	_event(sim, "dg_hit", { "to": f.id, "x": pt.x, "y": pt.y, "dir": dir, "dmg": dmg, "kill": not at.has("stun"), "move": key,
 		"damage": f.damage })
 	return true
@@ -695,7 +695,7 @@ static func _skewer(sim: Dictionary, g: Dictionary, a: Dictionary, f: Dictionary
 	g.pose.fa1 = a.w_hit - g.pose.tl
 	g.pose.fa2 = 0.0
 	var dmg := snappedf(float(at.dmg) + _wpn_bonus(sim, g), 0.1)
-	f.damage = minf(Ragdoll.MAX_DAMAGE, f.damage + dmg)
+	f.damage = minf(Ragdoll.cap(f), f.damage + dmg)
 	g.cracks = 0
 	f.merge({ "st": "hitstun", "st_t": 0, "move": "", "slide_hold": false, "push_arm": "fa", "dash_t": 0, "flip": 0,
 		"fastfall": false, "carry": false, "parry_t": 0, "chain": 0, "hit": [], "confirm": 0, "float_t": 0 }, true)
@@ -732,10 +732,10 @@ static func _unpin(sim: Dictionary, g: Dictionary, slam: bool) -> void:
 	var f: Dictionary = sim.fighters[g.pin]
 	g.pin = -1
 	var at: Dictionary = A.ATK.pierce
-	var ls := Ragdoll.launch_scale(f.damage)
+	var ls := Ragdoll.launch_scale(f.damage, Ragdoll.cap(f))
 	f.hurt = 0
 	if slam:
-		Ragdoll.start(sim, f, g.facing * at.kb * ls, at.down * ls, g.facing * 14.0, Ragdoll.rag_time(f.damage), false)
+		Ragdoll.start(sim, f, g.facing * at.kb * ls, at.down * ls, g.facing * 14.0, Ragdoll.rag_time(f.damage, Ragdoll.cap(f)), false)
 		g.slam = { "id": f.id, "t": 0 }
 	else:
 		f.stun = 20
@@ -753,9 +753,9 @@ static func _slam_watch(sim: Dictionary, g: Dictionary) -> void:
 		return
 	g.slam = {}
 	var at: Dictionary = A.ATK.pierce
-	var ls := Ragdoll.launch_scale(f.damage)
+	var ls := Ragdoll.launch_scale(f.damage, Ragdoll.cap(f))
 	var dmg := snappedf(float(at.impact) + _wpn_bonus(sim, g), 0.1)
-	f.damage = minf(Ragdoll.MAX_DAMAGE, f.damage + dmg)
+	f.damage = minf(Ragdoll.cap(f), f.damage + dmg)
 	var up := Vector2(0.0, -at.bounce * (0.75 + 0.25 * ls))
 	var v: Array = f.rag.v
 	for i in v.size():

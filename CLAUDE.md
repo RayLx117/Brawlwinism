@@ -49,8 +49,10 @@ work Ray already asked for
   colours (the map's `paint`, which the ground is drawn in too). Use it for every future impact on the stage.
 - Ragdolls are a skeleton of points with real contacts (`animations/ragdoll.gd`): bones keep length, joints keep a body's
   range (limp, never folding into itself), hits keep most momentum with friction making them tumble, land flat, a hard hit
-  into a wall pins flat on it a beat, then slides down. With damage (2026-12-10) the flight gets straighter and the body
-  bounces off everything keeping its speed (`RAG_FLY` table); at max damage no stage saves them, they bounce till they're out.
+  into a wall pins flat on it a beat, then slides down. Kill blows **fling** (2026-12-10, `animations/fling.gd`): the
+  body's centre flies as one ball (straight, bending late) bouncing off every surface, the skeleton flopping round it. Damage
+  caps at 200% (`f.max_dmg`, cards may raise it); at full (cap - 50 = 150%) and past it no stage saves them, and over the last
+  50% launches grow exponentially (`Ragdoll.launch_scale`).
 - Ink splash effects can wait; feel first. Online mode later, so everything is built rollback-ready now. Netcode is hybrid
   (Ray, 2026-12-09): what decides fights (positions, hitboxes, damage, KOs) is rolled back and must match exactly; looks
   (effects, dust, debris, sounds) are view-only and may differ between players. If cross-machine float math proves a problem,
@@ -99,6 +101,7 @@ animations/
   poses.gd                   idle, walk, sprint and every movement pose
   fighter_anim.gd            the pose each state wants, attack key tracks, spins
   ragdoll.gd                 the limp body after a kill blow: a point skeleton with joint limits, contacts, friction
+  fling.gd                   a kill blow's flight: the body's centre as a bouncing ball (the FLING table), by damage
 weapons/
   fists/moves.gd             the fist moveset table and the combat standard; pick() chooses a move (sword moves merged in)
   sword/sword.gd             the held katana: grip, stances, keyed swings, blade points; sword.png is Ray's traced sword

@@ -29,6 +29,7 @@ const ZOOM_OUT_TIME := 0.25  # s: zooming out (fighters split up, someone launch
 const ZOOM_IN_TIME := 0.85   # s: zooming back in: slow and calm
 const BODY := 55.0           # a fighter's middle is this far above their feet
 const LEAD := 0.2            # s: how far ahead a launched / knocked-back fighter is framed
+const LEAD_MAX := 280.0      # px: ...at most (the hardest launches, past 150%, would swing the view too fast)
 const KICK_TIME := 0.16      # s: a hit's camera kick dies away over this
 const LEAD_KEY := 1000       # (the lead points are kept under fighter id + this)
 
@@ -93,7 +94,7 @@ func on_frame(sim: Dictionary) -> void:
 		if f.st != "dead" and not f.R.is_empty():
 			p = f.R.centre if f.st == "ragdoll" and f.R.has("centre") else Vector2(f.x, f.y - BODY)
 			if f.st == "ragdoll" or f.knocked:
-				lead = p + Vector2(f.vx, f.vy) * LEAD
+				lead = p + (Vector2(f.vx, f.vy) * LEAD).limit_length(LEAD_MAX)
 		_track(f.id, p)
 		_track(f.id + LEAD_KEY, lead)
 	var g: Dictionary = sim.get("dg", {})   # the Divine General: his middle, once he's down from the sky
