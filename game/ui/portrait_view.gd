@@ -23,7 +23,7 @@ const LEAN := 0.08         # the chest's lean toward the other portrait
 const POP := 0.35          # s: a hit's jolt and swell die out over this long
 const REDINK := [Color8(21, 18, 15), Color8(150, 28, 22)]   # the number's ink, undamaged to max damage
 const REDWASH := Color(1.0, 0.55, 0.5)   # the bust's paint, reddened as the goo climbs past it
-const DEATH := { "slam": 0.15, "from": 1.8, "hold": 1.1, "fade": 0.35, "drops": 30, "w": 100.0 }   # the skull, w px across
+const DEATH := { "slam": 0.15, "from": 1.8, "hold": 1.1, "fade": 0.35, "drops": 30, "w": 112.0 }   # the skull, w px across
 const SKULL_RED := Color8(170, 26, 20)
 ## card cooldown badges (prototype drawCdBadges): a small round card portrait per card on cooldown, orbiting the portrait from the
 ## top round to the outside; a brush ring round it unwinds back to the top as the time runs out, then it pops and the rest slide up
@@ -357,7 +357,7 @@ func _draw_skull(ci: CanvasItem, p: Dictionary) -> void:
 	else:
 		sc = 1.0 + 0.14 * exp(-(el - DEATH.slam) * 14.0) * cos((el - DEATH.slam) * 40.0)
 	var al: float = minf(1.0, el / 0.05) * (1.0 - p.fade)
-	var size: Vector2 = SKULL.get_size() * (float(DEATH.w) / 104.0 / 2.4) * sc
+	var size: Vector2 = SKULL.get_size() * (float(DEATH.w) / SKULL.get_width()) * sc
 	ci.draw_set_transform(Vector2(0, -7), -0.04)
 	ci.draw_texture_rect(SKULL, Rect2(-size * 0.5, size), false, Color(1, 1, 1, al))
 	# flecks flicked off it as it lands

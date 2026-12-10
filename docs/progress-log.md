@@ -9,6 +9,10 @@ What's done and what's next, newest first. Details and file references for each 
       painted silhouette (and the held sword) onto the floor's top under them, raking longer the further from it; clipped to
       that floor, one flat wash, fading with height; ragdolls too. Platforms cast a shade band on the floor (ground_view.gd
       `_platform_shade`); a fighter standing in it darkens (Shadow.SHADE). The General keeps his own blob shadow.
+- [x] Grounded animations: dash punch keeps both soles on the floor (feet.gd `plant: "skid"`: feet ride the skid, one floor
+      line; back leg keyed within reach); slide rests the trailing knee, shin, foot and back hand on the floor; crouch up on
+      the ball of the back foot (STANCE crouch_roll / crouch_wide); crouch walk a wider base.
+- [x] KO skull over the portrait: Ray's new watercolour skull (ui/skull.png), sized by DEATH.w.
 - Next: Ray's feedback.
 
 ## 2026-12-10: Ray's painted skins
