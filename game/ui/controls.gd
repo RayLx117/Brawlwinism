@@ -98,6 +98,12 @@ func _poll_pads() -> void:
 	_pad_axes = now
 
 
+## the sticks and triggers are read every drawn frame, not only when the fight asks for a packet: the menus (pause, home,
+## cards) run while the fight is stopped and need them too
+func _process(_delta: float) -> void:
+	_poll_pads()
+
+
 func held(a: String) -> bool:
 	return _held.get(a, 0) > 0
 

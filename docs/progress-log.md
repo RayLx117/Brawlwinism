@@ -47,6 +47,10 @@ What's done and what's next, newest first. Details and file references for each 
       camera keeps him and his wheel in view, his portrait flies into his owner's HUD slot. test_general (18 checks,
       rollback replay with him in play). His draw was 26 ms a frame at first; the wheel's and parts' shapes are now kept
       (cache), about 6 ms. tests/capture.gd `dg=1` brings him.
+- [x] Ray, 2026-12-10: "some of the sounds are rough": only the swings stay (fighters' swings, the air dodge, the sword
+      pulled out, the General's pierce and wheel throw); hits, thuds, parries, steps, landings, cloth and slashes removed
+      with their files. The pause menu lost controller control: the stick was only read when the fight built an input
+      packet, never while paused; controls.gd now reads the pads every drawn frame (menus included).
 - Next: more polish and porting (Ray: "continue polishing everything and bringing it over").
 
 ## 2026-12-09: fist attack overhaul (Ray's brief)
