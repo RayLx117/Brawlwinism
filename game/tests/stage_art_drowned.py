@@ -3,7 +3,7 @@
   python3 tests/stage_art_drowned.py [gemini_dir] [out_dir]
 
 - surface-sheet: cut into the tower's faces and the beacon mast (stage_sheet_drowned.py), its green keyed out
-- sky and tower: darkened into the night (DIM); the sky stays opaque
+- sky, buildings and tower: softened and faded toward one fog colour (FADE), so the fighters stand out; the sky stays opaque
 - green images (city-far, city-near, lowrise): the green keyed out to transparency, green spill taken off the edges
 - black images (city-lights, fog-far, fog-near, light-city, light-beacon): black turned to transparency (how bright a pixel
   is becomes how opaque it is), so they lay over what's behind like light or mist
@@ -12,7 +12,7 @@
 import os
 import sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 import stage_sheet_drowned as sheet
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,13 +47,17 @@ def key_black(im, floor=6.0):
 	return Image.fromarray(out, "RGBA")
 
 
-# Gemini paints day-bright: each image's colour is multiplied by this (r, g, b) to sit in the night
-DIM = {"sky": (0.42, 0.45, 0.55), "tower": (0.62, 0.64, 0.72)}
+# Gemini paints too dark and too busy behind the fighters: each image is softened (a blur, px at its own size) and faded
+# toward one flat fog colour (amount 0..1), so the whole backdrop reads as a light, misty night the fighters stand out on
+FOG = (118, 126, 140)
+FADE = {"sky": (0.62, 4.0), "city_far": (0.6, 3.0), "city_near": (0.45, 2.0), "lowrise": (0.4, 1.5), "tower": (0.3, 1.0)}
 
 
-def dim(im, k):
+def fade(im, key):
+	amt, blur = FADE[key]
+	im = im.filter(ImageFilter.GaussianBlur(blur))
 	a = np.asarray(im).astype(np.float32)
-	a[..., :3] *= np.array(k, np.float32)
+	a[..., :3] = a[..., :3] * (1.0 - amt) + np.array(FOG, np.float32) * amt
 	return Image.fromarray(a.clip(0, 255).astype(np.uint8), im.mode)
 
 
@@ -67,10 +71,10 @@ def main(src, out):
 		os.remove(os.path.join(out, pid + ".png"))
 	for pid in ("roof_top", "tower_front", "tower_side_l", "tower_side_r"):
 		p = os.path.join(out, pid + ".png")
-		dim(Image.open(p).convert("RGBA"), DIM["tower"]).save(p)
-	dim(Image.open(find(src, "sky")).convert("RGB"), DIM["sky"]).save(os.path.join(out, "sky.webp"), quality=90)
+		fade(Image.open(p).convert("RGBA"), "tower").save(p)
+	fade(Image.open(find(src, "sky")).convert("RGB"), "sky").save(os.path.join(out, "sky.webp"), quality=90)
 	for name in ("city-far", "city-near", "lowrise"):
-		key_green(Image.open(find(src, name))).save(os.path.join(out, name.replace("-", "_") + ".webp"), quality=90)
+		fade(key_green(Image.open(find(src, name))), name.replace("-", "_")).save(os.path.join(out, name.replace("-", "_") + ".webp"), quality=90)
 	for name in ("city-lights", "fog-far", "fog-near", "light-city", "light-beacon"):
 		key_black(Image.open(find(src, name))).save(os.path.join(out, name.replace("-", "_") + ".webp"), quality=90)
 	bolts = key_black(Image.open(find(src, "lightning")), 14.0)
