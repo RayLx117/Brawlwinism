@@ -15,6 +15,10 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Slide legs re-posed with moderate joint bends (no deep fold) so the painted parts stay joined: lead leg out along
       the floor toe up, trailing knee raised with its foot under the lead knee. The round contact shadow is gone (the cast
       shadow replaces it).
+- [x] Ray: the back leg in the slide and crouch still looked wrong. Slide: the back leg now lies out along the floor just
+      behind the lead leg. Crouch: a low lunge, the back leg stretched out behind with its foot flat (STANCE crouch_wide /
+      crouch_drop / crouch_roll; it used to fold so far the knee sat under its own ankle); the low kick's back-leg keys
+      match it.
 - [x] KO skull over the portrait: Ray's new watercolour skull (ui/skull.png), sized by DEATH.w.
 - Next: Ray's feedback.
 
