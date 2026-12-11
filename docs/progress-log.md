@@ -27,6 +27,8 @@ What's done and what's next, newest first. Details and file references for each 
       floor line onto the ground's top face while the body stays on the front foot (idle sets ly).
 - [x] Crouch walk keeps that back leg (thigh down, knee 95, foot 15), its toe dragging along the floor while the front foot
       steps; the walk rides at the crouch's height (GAIT.crouch height 21.5).
+- [x] Slide and dash-slide (poses.gd `_slide`): the back leg folded under the lead leg, its shin flat on the floor and the
+      foot pointed like the crouch's; both fists up in the stance's guard (no arm over the face, no hand on the floor).
 - [x] Ragdolls with the painted parts (ragdoll.gd): collision radii sized to the paint (head point at the helmet's middle,
       HEAD_C); righting itself mid-air lands on floors instead of sinking through; the get-up eases onto the floor (no pop)
       and picks a standing spot at least STAND_EDGE in from the floor's end (no sliding off edges); joint angles blend the

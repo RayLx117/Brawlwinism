@@ -379,11 +379,37 @@ static var ROLL_OPEN := make({ "tl": -0.15, "hd": -0.1, "fa1": -2.3, "fa2": -0.5
 	"bl1": 0.5, "bl2": 0.9, "ff": 0.6, "bf": 0.7 })
 ## ground dash: thrown forward low, arms swept back
 static var DASH := make({ "tl": 0.85, "hd": -0.55, "fa1": 1.0, "fa2": -0.05, "ba1": 1.15, "ba2": -0.05, "fl1": -0.9, "fl2": 1.5, "bl1": 0.75, "bl2": 0.9, "ff": 0.3, "bf": 0.6 })
-## slide (Slide 3): laid back on the hip, the lead leg shot out along the floor with the heel skimming it (toe up), the back
-## leg folded under, the back hand trailing on the floor behind, the lead fist up in guard, chin down looking ahead
-static var SLIDE := make({ "tl": -0.85, "hd": 0.55, "fa1": -1.35, "fa2": -1.7, "ba1": 1.62, "ba2": -0.15, "fl1": -1.5, "fl2": 0.05, "bl1": -1.6, "bl2": 0.3, "ff": -0.9, "bf": -1.0 })
-## the dash-slide at full speed: lower and flatter still, laid right back, the guard tucked in
-static var SLIDE_LOW := make({ "tl": -1.15, "hd": 0.8, "fa1": -1.6, "fa2": -1.5, "ba1": 2.02, "ba2": -0.1, "fl1": -1.6, "fl2": 0.0, "bl1": -1.75, "bl2": 0.35, "ff": -0.95, "bf": -1.05 })
+## slide (Slide 3; Ray, 2026-12-11): laid back on the hip, the lead leg shot out along the floor with the heel skimming it
+## (toe up); the back leg folded under it, its shin flat on the floor and the foot pointed (as in the crouch); both fists
+## up in the stance's guard (never over the face, never on the floor); chin down looking ahead
+static var SLIDE := _slide({ "tl": -0.85, "hd": 0.55, "fl1": -1.5, "fl2": 0.05, "ff": -0.9 })
+## the dash-slide at full speed: lower and flatter still, laid right back
+static var SLIDE_LOW := _slide({ "tl": -1.15, "hd": 0.8, "fl1": -1.6, "fl2": 0.0, "ff": -0.95 })
+const SLIDE_SHIN := 4.0   # the folded back shin's line this far above the floor (rig units: the shin's half-thickness)
+
+
+## a slide pose from its body and lead leg: the back leg folded under (thigh forward and down, the shin level and flat on
+## the floor, the foot pointed 15° short of straight on from it) and the guard held as in the stance, set against the world
+static func _slide(v: Dictionary) -> Dictionary:
+	var q := make(v)
+	var legs := Rig._legs(Transform2D.IDENTITY, q, 1.0)
+	var floor_y := -1e9   # the slide's floor: the lead foot's lowest point (as Rig.build finds it)
+	for p in Rig.SOLE_TIP:
+		floor_y = maxf(floor_y, ((legs.f_ft as Transform2D) * p).y)
+	var hip: Vector2 = (legs.b_up as Transform2D).origin
+	q.bl1 = -acos(clampf((floor_y - SLIDE_SHIN - hip.y) / Rig.LEN_UPPER_LEG, -1.0, 1.0))
+	q.bl2 = PI / 2.0 - q.bl1   # the shin straight back, level
+	q.bf = q.bl1 + q.bl2 + PI / 2.0 - TOE_PAINT.angle() - deg_to_rad(STANCE.crouch_point)
+	var ch: float = q.tl + q.hp + q.ab + q.ch
+	var fa := Rig.arm_ik(ch, STANCE.front_fist)
+	var ba := Rig.arm_ik(ch, STANCE.back_fist)
+	q.fa1 = fa.x
+	q.fa2 = fa.y
+	q.fa3 = STANCE.front_aim - ch - fa.x - fa.y
+	q.ba1 = ba.x
+	q.ba2 = ba.y
+	q.ba3 = STANCE.back_aim - ch - ba.x - ba.y
+	return q
 ## fast fall: lead foot stamped straight down, toe pointed, other knee tucked up, guard held tight
 static var FASTFALL := make({ "tl": -0.04, "hd": 0.05, "fa1": -1.0, "fa2": -1.85, "ba1": -0.55, "ba2": -2.1, "fl1": 0.12, "fl2": 0.05, "bl1": -1.35, "bl2": 2.15, "ff": 1.25, "bf": 0.5 })
 static var JUMP := make({ "tl": 0.24, "hd": -0.12, "fa1": -0.85, "fa2": -1.75, "ba1": -0.3, "ba2": -2.0, "fl1": -1.35, "fl2": 1.75, "bl1": -0.25, "bl2": 1.25, "ff": 0.45, "bf": 0.6 })
