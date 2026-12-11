@@ -80,7 +80,7 @@ to the fists' moves (`Moves._sword_pick`).
 
 | Move | Input | Notes |
 |---|---|---|
-| Draw Cut | Attack | Raised over the head, blade laid back; steps in and cuts down through them two-handed. An `opener`: never chains from a link. |
+| Draw Cut | Attack | Quick wind-up: hands at the shoulder, blade laid over the far shoulder behind the head; then a full-arm swing over the top and down through them on the diagonal, ending low in front. An `opener`: never chains from a link. |
 | Sweeping Cut | Attack again | Two-handed horizontal slash: hands swept back past the rear hip (blade level behind), then the hips turn through and it comes round flat at waist height, wrapping behind the lead shoulder (`far`) and back round to guard. |
 | Lunge Thrust | Side + Attack (also the string ender) | Off hand reaching out to measure, sword hand cocked back; a long low one-handed lunge. Kill blow. |
 | Rising Moon | Up + Attack | Blade low in front edge-up; meets them at the knees and sweeps up over the head. Launcher, jump-cancel on hit. |

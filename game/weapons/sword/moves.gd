@@ -16,29 +16,29 @@ const H := PI / 2.0
 
 const MOVES := {
 	# ---------------------------------------------------------------- the two swings: Draw Cut > Sweeping Cut
-	# Draw Cut: from the guard both hands lift the sword over the front of the head, the blade laid back over the shoulder,
-	# weight settling onto the back foot (the tell); then the front foot steps in and the hands drive forward and down, the
-	# wrists snapping the blade over the top so it meets them out at full reach and cuts down through them on a diagonal,
-	# ending low in front with the arms long. The wide cone (56 degrees above level to 24 below).
+	# Draw Cut (Attack): a quick wind-up, the hands meeting at the shoulder with the elbows bent and the blade laid back over the
+	# far shoulder behind the head (`far`), the weight back; then the front foot steps in and the arms swing it out at full
+	# stretch over the top and down through them on the diagonal, the hips dropping and the body leaning in, ending low in
+	# front on the near side (where the Sweeping Cut picks it up and brings it back the other way).
 	"sword_draw": {
 		"name": "draw cut", "air": false, "startup": 15, "active": 4, "recovery": 22, "link": 21, "next": 1, "share": 0.4,
 		"hitbox": [["blade", 4]], "r": 6.0, "stun": 50, "kb": 110.0, "pop": 0.0, "lock": 108.0, "gap": 108.0, "push": 14.0,
 		"lunge": [7, 8, 225.0], "rec": 11.0, "weight": 1, "reuse": 5, "group": "string", "hold": 5, "plant": true, "opener": true,
 		"steps": [["f", 7, 14], ["b", 10, 19]], "grip": true, "two_hand": true, "front": true, "blade_dir": -1,
 		"keys": [
-			{ "f": 5, "tl": -0.06, "hd": 0.04, "dx": -2.0, "fl": [12.0, 23.5], "bl": [-14.0, 23.5], "ff": 0.0, "bf": 0.0,
-				"arm": [-2.3, 0.7], "blade": -3.4, "twist": 1.0 },
-			{ "f": 9, "tl": -0.14, "hd": 0.06, "dx": -4.0, "fl": [12.0, 24.6], "bl": [-13.0, 24.4],
-				"arm": [-2.62, 0.76], "blade": -3.75, "stop": true },
-			{ "f": 11, "tl": -0.16, "hd": 0.07, "dx": -4.5, "arm": [-2.68, 0.74], "blade": -3.85, "stop": true },
-			{ "f": 13, "tl": 0.16, "hd": -0.02, "dx": 0.5, "fl": [15.0, 23.4], "bl": [-17.0, 23.6], "bf": 0.3,
-				"arm": [-2.6, 0.82], "blade": -3.35 },
+			{ "f": 4, "tl": -0.06, "hd": 0.05, "dx": -2.0, "fl": [12.0, 23.5], "bl": [-14.0, 23.5], "ff": 0.0, "bf": 0.0,
+				"arm": [-2.45, 0.42], "blade": -4.35, "twist": 1.0, "len": 1.0, "sp": -1.5, "far": true },
+			{ "f": 7, "tl": -0.14, "hd": 0.08, "dx": -4.0, "fl": [12.0, 24.6], "bl": [-13.0, 24.4],
+				"arm": [-2.3, 0.3], "blade": -4.5, "len": 0.95, "sp": -3.0, "stop": true },
+			{ "f": 10, "tl": -0.16, "hd": 0.09, "dx": -4.5, "arm": [-2.28, 0.28], "blade": -4.58, "sp": -3.2, "stop": true },
+			{ "f": 12, "tl": 0.06, "hd": 0.02, "dx": -1.0, "fl": [14.5, 23.6], "bl": [-16.0, 23.8], "bf": 0.3,
+				"arm": [-2.9, 0.72], "blade": -3.5, "len": 0.75, "sp": -0.5, "far": false },
 			{ "f": 15, "tl": 0.5, "hd": -0.2, "dx": 5.0, "fl": [16.5, 21.6], "bl": [-18.5, 22.2], "bf": 0.6,
-				"arm": [-2.4, 0.95], "blade": -2.55 },
-			{ "f": 19, "tl": 0.72, "hd": -0.3, "dx": 6.5, "fl": [17.0, 20.4], "bl": [-19.5, 21.0], "arm": [-1.6, 0.95],
-				"blade": -1.17 },
-			{ "f": 24, "tl": 0.66, "hd": -0.32, "dx": 6.0, "fl": [17.0, 20.6], "bl": [-19.5, 21.2], "arm": [-1.38, 0.86],
-				"blade": -1.02, "stop": true },
+				"arm": [-2.25, 0.98], "blade": -2.35, "len": 1.0, "sp": 3.0 },
+			{ "f": 19, "tl": 0.72, "hd": -0.3, "dx": 6.5, "fl": [17.0, 20.4], "bl": [-19.5, 21.0], "arm": [-1.45, 0.98],
+				"blade": -1.3, "sp": 4.0 },
+			{ "f": 24, "tl": 0.66, "hd": -0.32, "dx": 6.0, "fl": [17.0, 20.6], "bl": [-19.5, 21.2], "arm": [-1.32, 0.86],
+				"blade": -1.02, "sp": 3.0, "stop": true },
 		],
 	},
 	# Sweeping Cut (the 2nd swing; id sword_sting): a two-handed horizontal cut. Out of the Draw Cut the hands sweep back past

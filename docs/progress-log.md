@@ -14,7 +14,9 @@ What's done and what's next, newest first. Details and file references for each 
 ## 2026-12-11: Ray's sword pass, the ground string
 
 - Draw Cut: the body moves with the swing (weight back and up as it's raised, then the hips drop and the body leans in
-  and down through the cut, head following).
+  and down through the cut, head following). Then (Ray's 2nd note): a quick wind-up with the hands at the shoulder and the
+  blade laid over the far shoulder behind the head (`far`), and a full-arm swing out over the top and down on the diagonal,
+  so it comes from the other side to the Sweeping Cut (a two-part swing).
 - Sting replaced by the Sweeping Cut (id still sword_sting): a two-handed horizontal slash drawn side-on with `len`
   (blade level behind the rear hip, round flat at waist height, wrapping behind the lead shoulder, back round to guard);
   new key `far` draws the blade behind the body; the torso turns with it (`sp`, move `twist`). Same reach and numbers.
