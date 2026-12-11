@@ -83,7 +83,8 @@ class World:
         B["combo"] += 1
         had = B["stun"]
         stun = int(round(h["stun"] * max(STUN_FLOOR, 1.0 - STUN_DECAY * (B["combo"] - 1))))
-        ev = {"f": self.f, "move": mid, "hit": i, "had": had, "free_for": self.free_for, "first": B["combo"] == 1,
+        ev = {"f": self.f, "move": mid, "hit": i, "had": had, "free_for": self.free_for,
+              "first": B["combo"] == 1 and not getattr(self, "caught", False),
               "kill": bool(mv.get("kill")), "stun": stun, "a": (A["x"], A["y"]), "b": (B["x"], B["y"]),
               "a_pose": self.a_pose(), "b_pose": self.b_pose()}
         self.events.append(ev)
@@ -191,6 +192,17 @@ class World:
                          "a_pose": self.a_pose(), "b_pose": self.b_pose(), "stun": B["stun"] if not B["ko"] else 0,
                          "ko": bool(B["ko"]), "ground": A["ground"]})
 
+    def catch(self):
+        """the Riposte catches their hit: it's stopped, they're held, and the cut starts"""
+        A, B = self.A, self.B
+        cut = D.MOVES["riposte_cut"]
+        self.caught = True
+        B["stun"] = cut["stagger"]
+        self.events.append({"f": self.f, "move": "riposte", "hit": None, "catch": True, "had": 0, "free_for": 0,
+                            "first": True, "kill": False, "stun": cut["stagger"], "a": (A["x"], A["y"]),
+                            "b": (B["x"], B["y"]), "a_pose": "stand", "b_pose": self.b_pose()})
+        self.start("riposte_cut")
+
     @property
     def free_for(self):
         return 0 if self.B["stun"] > 0 else self.f - getattr(self, "free_at", self.f)
@@ -207,12 +219,20 @@ def hits_of(w, mid):
 
 def play(shapes, setup, route):
     """plays a route; each aerial's timing (and the jump before it) is searched: the earliest true combo, else the earliest hit"""
-    w = World(shapes, **setup)
+    w = World(shapes, **{k: v for k, v in setup.items() if k != "jab_at"})
     plan = []   # [(frame, what)]
     prev = None
     for k, step in enumerate(route):
         mid = step
         mv = D.MOVES[mid]
+        if prev is None and mid == "riposte":   # their jab lands in the catch window
+            w.start("riposte")
+            plan.append((w.f, "riposte"))
+            run_until(w, setup.get("jab_at", 9))
+            w.catch()
+            plan.append((w.f, "riposte_cut"))
+            prev, prev_at = "riposte_cut", w.f
+            continue
         if prev is None:
             if mid == "dash":
                 plan.append((w.f, "dash"))
@@ -283,12 +303,12 @@ def play(shapes, setup, route):
 ROUTES = [
     ("Bread and butter", "the KO you'll land most", dict(b=(150, 0)), ["n1", "n2", "side"]),
     ("Up and out", "vertical KO", dict(b=(150, 0)), ["n1", "n2", "up", "uair"]),
-    ("Trip and carry", "toward the edge", dict(b=(150, 0)), ["n1", "n2", "down", "sair"]),
+    ("Riposte", "they swing at you", dict(b=(104, 0)), ["riposte", "n2", "side"]),
+    ("Riposte up", "they swing at you", dict(b=(104, 0)), ["riposte", "up", "uair"]),
     ("Dash in", "from range", dict(b=(220, 0)), ["dash", "n2", "side"]),
     ("Slide under", "from a slide", dict(b=(190, 0)), ["slide", "nair", "uair"]),
     ("Anti-air", "they jump at you", dict(b=(80, -260), bv=(-60, 200), b_air=True), ["up", "uair"]),
     ("Air string", "both in the air", dict(a=(0, -200), b=(96, -200), a_air=True, b_air=True), ["nair", "sair"]),
-    ("Low poke", "from a crouch", dict(b=(140, 0)), ["down", "nair", "uair"]),
     ("Edgeguard", "a read: they recover from below", dict(a=(120, -150), b=(230, 90), bv=(0, -700), a_air=True, b_air=True,
                                                           edge=150), ["dair"]),
 ]
@@ -343,6 +363,18 @@ def panel(shapes, w, ev, prev_f, ghost=None):
         t.d.rectangle([0, 0, PW * SS - 1, PH * SS - 1], outline=V.INK, width=int(1.5 * SS))
         return t.im
     mv = D.MOVES[ev["move"]]
+    if ev.get("catch"):
+        cz = [t.pt(ax + x, ay + y) for x, y in D.box_poly(mv["catch_box"], shapes["stand"])]
+        t.overlay(lambda dd: dd.polygon(cz, fill=V.COUNTER + (80,)))
+        t.d.line(cz + [cz[0]], fill=V.COUNTER + (255,), width=int(2 * SS))
+        jab = [t.pt(x, y) for x, y in D.box_poly(["line", [bx - 34, ay - 62], [ax + 40, ay - 62], 6], shapes["stand"])]
+        t.overlay(lambda dd: dd.polygon(jab, fill=(150, 150, 150, 120)))
+        xc = t.pt(ax + 40, ay - 62)
+        for s2 in (1, -1):
+            t.d.line([(xc[0] - 7 * SS, xc[1] - 7 * SS * s2), (xc[0] + 7 * SS, xc[1] + 7 * SS * s2)], fill=V.COUNTER,
+                     width=int(3 * SS))
+        t.d.rectangle([0, 0, PW * SS - 1, PH * SS - 1], outline=V.INK, width=int(1.5 * SS))
+        return t.im
     h = D.hits(mv)[ev["hit"]]
     V.draw_box(t, h["box"], shapes[mv["pose"]], ax, ay, V.ROLE[mv["role"]], blade=False)
     if ev["kill"]:
@@ -357,6 +389,8 @@ def panel(shapes, w, ev, prev_f, ghost=None):
 
 
 def verdict(ev):
+    if ev.get("catch"):
+        return "start", "caught: their hit stopped, held %d f" % ev["stun"]
     if ev["first"]:
         return "start", "opener"
     if ev["had"] > 0:
@@ -370,13 +404,17 @@ def timeline(d, x, y, w, sim, plan, end):
     d.text((x * SS, (y + 20) * SS), "them", fill=V.INK, font=V.font(11, True))
     x0 = x + 40
     px = (w - 40) / end
+    starts = [f for f, what in plan if what in D.MOVES]
     for f, what in plan:
         if what in D.MOVES:
             mv = D.MOVES[what]
             cx = x0 + f * px
+            stop = min([g for g in starts if g > f] or [10 ** 6])
+            left = stop - f
             for ph in ("startup", "active", "recovery"):
-                n = mv[ph]
-                col = V.PHASE[ph] or V.ROLE[mv["role"]]
+                n = min(mv[ph], max(0, left))
+                left -= n
+                col = V.PHASE[ph] or (V.COUNTER if "catch" in mv else V.ROLE[mv["role"]])
                 d.rectangle([cx * SS, y * SS, (cx + n * px) * SS, (y + 11) * SS], fill=col, outline=V.INK, width=SS)
                 cx += n * px
         else:
@@ -444,13 +482,13 @@ def combos_sheet(shapes, out_dir):
                 d.text(((x + 6) * SS, (py + PH + 4) * SS), (txt + ", " if kind != "start" else "") + txt2,
                        fill=LINKC["ko"] if kind != "gap" else LINKC["gap"], font=V.font(12, True))
             else:
-                d.text(((x + 6) * SS, (py + PH + 4) * SS), txt + ("" if kind == "start" else "") +
-                       ("  ·  stuns %d f" % e["stun"]), fill=LINKC[kind], font=V.font(12, True))
+                d.text(((x + 6) * SS, (py + PH + 4) * SS), txt + ("" if e.get("catch") else "  ·  stuns %d f" % e["stun"]),
+                       fill=V.COUNTER if e.get("catch") else LINKC[kind], font=V.font(12, True))
             x += PW + 8
             prev_f = e["f"]
             # where it leaves them: the frame the next move starts (not between the hits of one move)
             later = [(f, m) for f, m in plan if f >= e["f"] and m in D.MOVES and m != e["move"]]
-            if later and not e["kill"]:
+            if later and not e["kill"] and not e.get("catch"):
                 f, m = later[0]
                 pre = [what for pf, what in plan if e["f"] <= pf <= f and what not in D.MOVES]
                 im.paste(leave_panel(shapes, sim, f, m, prev_f), (x * SS, py * SS))

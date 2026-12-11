@@ -13,6 +13,7 @@ FONT, FONT_I = _F + "/Gelasio.ttf", _F + "/Gelasio-Italic.ttf"
 SS = 2   # supersampling
 PAPER, INK, WASH, TARGET = (243, 236, 221), (25, 22, 20), (205, 196, 178), (190, 200, 205)
 ROLE = {"light": (222, 168, 38), "launch": (226, 112, 34), "kill": (196, 42, 30)}
+COUNTER = (70, 110, 170)   # the Riposte's catch window
 PHASE = {"startup": (150, 140, 124), "active": None, "recovery": (210, 203, 188)}
 
 
@@ -144,7 +145,7 @@ def frame_bar(d, x, y, w, mv, scale=70.0):
     cx = x
     for ph in ("startup", "active", "recovery"):
         n = mv[ph]
-        col = PHASE[ph] or ROLE[mv["role"]]
+        col = PHASE[ph] or (COUNTER if "catch" in mv else ROLE[mv["role"]])
         d.rectangle([cx * SS, y * SS, (cx + n * px) * SS, (y + 9) * SS], fill=col, outline=INK, width=SS)
         cx += n * px
     d.text(((cx + 6) * SS, (y - 3) * SS), "%d f" % (mv["startup"] + mv["active"] + mv["recovery"]), fill=INK, font=font(12))
@@ -156,7 +157,7 @@ SCALE = 1.25
 # where each tile puts the attacker's feet, and the target ([dx, dy] from the attacker's feet, its pose)
 LAYOUT = {
     "n1": (120, 318, [108, 0, "stand"]), "n2": (100, 318, [140, 0, "stand"]), "side": (100, 318, [140, 0, "stand"]),
-    "up": (150, 362, [76, -92, "air"]), "down": (120, 318, [108, 0, "stand"]), "dash": (120, 318, [112, 0, "stand"]),
+    "up": (150, 362, [76, -92, "air"]), "riposte": (130, 318, [104, 0, "stand"]), "dash": (120, 318, [112, 0, "stand"]),
     "slide": (120, 318, [96, 0, "stand"]), "nair": (120, 318, [94, 0, "air"]), "sair": (110, 318, [120, -4, "air"]),
     "uair": (205, 402, [14, -126, "air"]), "dair": (150, 270, [88, 66, "air"]),
 }
@@ -184,6 +185,21 @@ def move_tile(shapes, mid):
     draw_body(t, body, 0, 0, False, WASH)
     col = ROLE[mv["role"]]
     hs = D.hits(mv)
+    cut = None
+    if "catch" in mv:   # the Riposte: their jab stopped in the catch window, then the cut back
+        cut = D.MOVES["riposte_cut"]
+        cz = [t.pt(x, y) for x, y in D.box_poly(mv["catch_box"], body)]
+        t.overlay(lambda dd: dd.polygon(cz, fill=COUNTER + (70,)))
+        t.d.line(cz + [cz[0]], fill=COUNTER + (255,), width=int(2.2 * SS))
+        jab = [t.pt(x, y) for x, y in D.box_poly(["line", [tx - 34, -62], [40, -62], 7], body)]
+        t.overlay(lambda dd: dd.polygon(jab, fill=(150, 150, 150, 110)))
+        t.d.line(jab + [jab[0]], fill=(110, 110, 110, 255), width=int(1.5 * SS))
+        xc = t.pt(40, -62)
+        for s1, s2 in ((1, 1), (1, -1)):
+            t.d.line([(xc[0] - 8 * SS * s1, xc[1] - 8 * SS * s2), (xc[0] + 8 * SS * s1, xc[1] + 8 * SS * s2)], fill=COUNTER,
+                     width=int(3 * SS))
+        t.d.text(t.pt(44, -112), "their jab: stopped", fill=(90, 90, 90), font=font(11, True), anchor="mm")
+        hs = D.hits(cut)
     for i, h in enumerate(hs):
         draw_box(t, h["box"], body, 0, 0, col, label=str(i + 1) if len(hs) > 1 else None,
                  blade=len(hs) == 1)
@@ -206,9 +222,16 @@ def move_tile(shapes, mid):
     d.line([(16 * SS, fy0 * SS), ((TW - 16) * SS, fy0 * SS)], fill=WASH, width=SS)
     frame_bar(d, 16, fy0 + 12, 330, mv)
     dmg = "+".join("%g" % h["dmg"] for h in hs)
-    d.text((16 * SS, (fy0 + 28) * SS), "startup %d  ·  active %d  ·  recovery %d      dmg %s%%   kb %d / pop %d" %
-           (mv["startup"], mv["active"], mv["recovery"], dmg, last["kb"], last["pop"]), fill=INK, font=font(12))
-    wrap(d, mv["note"], 16, fy0 + 50, TW - 32, font(12, True))
+    if cut:
+        d.text((16 * SS, (fy0 + 28) * SS), "stance %d  ·  catch window %d  ·  whiff recovery %d" %
+               (mv["startup"], mv["active"], mv["recovery"]), fill=INK, font=font(12))
+        d.text((16 * SS, (fy0 + 44) * SS), "cut: startup %d · active %d · recovery %d   dmg %s%%   they're held %d f" %
+               (cut["startup"], cut["active"], cut["recovery"], dmg, cut["stagger"]), fill=INK, font=font(12))
+        wrap(d, mv["note"], 16, fy0 + 62, TW - 32, font(11, True), lh=15)
+    else:
+        d.text((16 * SS, (fy0 + 28) * SS), "startup %d  ·  active %d  ·  recovery %d      dmg %s%%   kb %d / pop %d" %
+               (mv["startup"], mv["active"], mv["recovery"], dmg, last["kb"], last["pop"]), fill=INK, font=font(12))
+        wrap(d, mv["note"], 16, fy0 + 50, TW - 32, font(12, True))
     d.rectangle([0, 0, TW * SS - 1, TH * SS - 1], outline=INK, width=int(2 * SS))
     return t.im
 
@@ -222,7 +245,8 @@ def legend_tile():
     for col, txt in [(WASH, "you (the real hurt shapes)"), (TARGET, "the target, where the hit lands"),
                      (ROLE["light"], "light hitbox: a string swing, combos"),
                      (ROLE["launch"], "launcher / medium: sets up a follow-up"),
-                     (ROLE["kill"], "KO: a kill blow, telegraphed, parryable")]:
+                     (ROLE["kill"], "KO: a kill blow, telegraphed, parryable"),
+                     (COUNTER, "Riposte's catch window: a hit here is stopped")]:
         d.rectangle([20 * SS, y * SS, 44 * SS, (y + 16) * SS], fill=col, outline=INK, width=SS)
         d.text((56 * SS, (y - 1) * SS), txt, fill=INK, font=font(14))
         y += 28
@@ -235,7 +259,7 @@ def legend_tile():
         y = wrap(d, txt, 20, y, TW - 40, font(13, True)) + 8
     d.text((20 * SS, y * SS), "Sword: the all-rounder", fill=INK, font=font(18))
     y += 28
-    wrap(d, "Medium speed, damage and reach. 3 KOs (side, up air, down air), on different inputs than the fists' KOs. "
+    wrap(d, "Medium speed, damage and reach. 3 KOs (side, up air, down air), on different inputs than the fists' KOs, and a counter (down). "
             "Two swings on Attack (a wide cone, then a long thin stab), then you pick the next move with a direction.",
          20, y, TW - 40, font(13))
     d.rectangle([0, 0, TW * SS - 1, TH * SS - 1], outline=INK, width=int(2 * SS))

@@ -26,13 +26,17 @@ Damage is at a base-10 sword (the weapon's rolled damage scales it). Timing in f
 | Sting | Attack again | light, 2nd swing | 16 / 4 / 24 | 4.5 | 140 / 0 |
 | Lunge Thrust | Side + Attack | ko, sideways | 26 / 4 / 38 | 7 | 540 / 200 |
 | Rising Moon | Up + Attack | launcher, anti-air | 18 / 6 / 26 | 5 | 30 / 780 |
-| Shin Cutter | Down + Attack (crouched) | launcher, low | 15 / 5 / 24 | 4.5 | 130 / 600 |
+| Riposte | Down + Attack | counter, then a light cut | 3 / 17 / 22 | 4 | 110 / 0 |
 | Passing Slash | Attack in / out of a dash | light, dash in | 11 / 5 / 26 | 4 | 130 / 0 |
-| Slide Upcut | Attack while sliding | launcher, out of a slide | 9 / 6 / 24 | 4.5 | 120 / 740 |
+| Slide Cutter | Attack while sliding | launcher, out of a slide | 8 / 7 / 22 | 4.5 | 120 / 700 |
 | Crosscut | Attack in the air | light, two hits | 10 / 12 / 10 | 2+3 | 150 / 480 |
 | Sky Draw | Side + Attack in the air | medium, carry | 13 / 5 / 16 | 5 | 220 / 280 |
 | Zenith | Up + Attack in the air | ko, upward | 16 / 5 / 24 | 6.5 | 40 / 860 |
 | Falling Cleave | Down + Attack in the air | ko, down and away | 18 / 6 / 22 | 6 | 420 / -380 |
+
+Riposte: the active frames are its catch window; a hit from in front in the window is stopped dead mid-swing, they're held
+24 frames, and the Riposte Cut comes out (startup 6, active 4, recovery 18; counts as the 1st swing, so Sting chains off it).
+A whiff leaves you open for the recovery.
 
 ## v2 (Ray, 2026-12-11)
 
@@ -41,11 +45,13 @@ Damage is at a base-10 sword (the weapon's rolled damage scales it). Timing in f
 - Zenith impales them on the point, holds them a beat, then flings them off (a KO).
 - Neutral air is Crosscut (two big diagonal cuts, an X starting over your own body): the first hangs them, the second lifts them.
 - Falling Cleave chops downward: from straight ahead down to under your feet.
+- Shin Cutter is now the Riposte (down + Attack: a counter). Its floor skim moved onto the slide: Slide Cutter (replaces
+  Slide Upcut).
 - Falling Cleave is an edgeguard read (a target launched off the edge falls faster than you can chase at full gravity).
 
 ## Combos (tests/sword_combos.py plays each one frame by frame with the game's numbers)
 
-All true at 0%: Draw Cut > Sting > Lunge Thrust · Draw > Sting > Rising Moon > (short hop) Zenith · Draw > Sting > Shin
-Cutter > (short hop) Sky Draw · Passing Slash > Sting > Lunge Thrust · Slide Upcut > Crosscut > Zenith · Rising Moon > (jump)
-Zenith · Crosscut > Sky Draw · Shin Cutter > Crosscut > Zenith. Edgeguard read: Falling Cleave.
-Tight ones to watch when built: Slide Upcut and Shin Cutter routes into Zenith (2-3 frames of stun to spare).
+All true at 0%: Draw Cut > Sting > Lunge Thrust · Draw > Sting > Rising Moon > (short hop) Zenith · Riposte (catch) >
+Sting > Lunge Thrust · Riposte > Rising Moon > Zenith · Passing Slash > Sting > Lunge Thrust · Slide Cutter > Crosscut >
+Zenith · Rising Moon > (jump) Zenith · Crosscut > Sky Draw. Edgeguard read: Falling Cleave.
+Tight one to watch when built: Slide Cutter > Crosscut > Zenith (2 frames of stun to spare).

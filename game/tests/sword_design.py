@@ -23,18 +23,22 @@ MOVES = {
            "box": ["arc", "sh", 44, 140, -4, 92], "startup": 18, "active": 6, "recovery": 26,
            "dmg": 5, "stun": 46, "kb": 30, "pop": 780, "jc": True, "gap": 84, "lunge": 44,
            "note": "From in front of your chest up over your head (a quarter turn, not the half circle). Pops them straight up: jump after them."},
-    "down": {"name": "Shin Cutter", "input": "Down + Attack (crouched)", "role": "launch", "tag": "LAUNCHER  low",
-             "pose": "crouch", "box": ["line", [26, -14], [152, -12], 10], "startup": 15, "active": 5, "recovery": 24,
-             "dmg": 4.5, "stun": 44, "kb": 130, "pop": 600, "jc": True, "gap": 106, "lunge": 36,
-             "note": "Stays low: the blade skims flat along the floor into the shins and trips them into a low hop."},
+    "riposte": {"name": "Riposte", "input": "Down + Attack", "role": "light", "tag": "COUNTER  then a light cut",
+                "pose": "stand", "catch": [3, 20], "catch_box": ["oval", [20, -56], 32, 52, 0],
+                "startup": 3, "active": 17, "recovery": 22, "hits": [], "gap": 100,
+                "note": "Blade across in front. A hit from in front during the window is stopped dead and they're held; you cut back. Nothing comes: you're open."},
+    "riposte_cut": {"name": "Riposte Cut", "input": "(after a catch)", "role": "light", "tag": "LIGHT  counts as the 1st swing",
+                    "pose": "stand", "box": ["arc", "sh", 46, 146, 38, -12], "startup": 6, "active": 4, "recovery": 18,
+                    "link": 14, "dmg": 4, "stun": 54, "kb": 110, "pop": 0, "lock": True, "push": 14, "gap": 110, "lunge": 50,
+                    "stagger": 24},
     "dash": {"name": "Passing Slash", "input": "Attack in / out of a dash", "role": "light", "tag": "LIGHT  dash in",
              "pose": "stand", "box": ["arc", "sh", 48, 148, 22, -18], "startup": 11, "active": 5, "recovery": 26, "link": 21,
              "dmg": 4, "stun": 52, "kb": 130, "pop": 0, "lock": True, "push": 12, "gap": 112, "lunge": 90,
              "note": "The dash's speed carries into a short, flat cut. Counts as the 1st swing: Sting chains off it."},
-    "slide": {"name": "Slide Upcut", "input": "Attack while sliding", "role": "launch", "tag": "LAUNCHER  out of a slide",
-              "pose": "crouch", "box": ["arc", "sh", 38, 140, -6, 56], "startup": 9, "active": 6, "recovery": 24,
-              "dmg": 4.5, "stun": 46, "kb": 120, "pop": 740, "jc": True, "gap": 96, "lunge": 70,
-              "note": "Laid back on the slide, the blade flicks up off the floor in front and lifts them. The slide carries on."},
+    "slide": {"name": "Slide Cutter", "input": "Attack while sliding", "role": "launch", "tag": "LAUNCHER  out of a slide",
+              "pose": "crouch", "box": ["line", [20, -12], [156, -10], 10], "startup": 8, "active": 7, "recovery": 22,
+              "dmg": 4.5, "stun": 46, "kb": 120, "pop": 700, "jc": True, "gap": 100, "lunge": 70,
+              "note": "Low on the slide, the blade skims flat along the floor into their shins and trips them up into the air. The slide carries on under them."},
     "nair": {"name": "Crosscut", "input": "Attack in the air", "role": "light", "tag": "LIGHT  two hits", "pose": "air",
              "startup": 10, "active": 12, "recovery": 10, "two_hits": True,
              "hits": [
@@ -56,11 +60,11 @@ MOVES = {
              "dmg": 6, "stun": 30, "kb": 420, "pop": -380, "kill": True, "gap": 92,
              "note": "A hang, then a chop down in front as you drop. An edgeguard: catches them recovering below the edge (a read, not a combo ender)."},
 }
-ORDER = ["n1", "n2", "side", "up", "down", "dash", "slide", "nair", "sair", "uair", "dair"]
+ORDER = ["n1", "n2", "side", "up", "riposte", "dash", "slide", "nair", "sair", "uair", "dair"]
 
 
 def hits(mv):
-    """the hit windows: [{at, frames, box, dmg, stun, kb, pop}]"""
+    """the hit windows: [{at, frames, box, dmg, stun, kb, pop}] (the Riposte has none: its cut is riposte_cut)"""
     if "hits" in mv:
         return mv["hits"]
     return [{"at": mv["startup"], "frames": mv["active"], "box": mv["box"], "dmg": mv["dmg"], "stun": mv["stun"],
