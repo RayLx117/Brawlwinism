@@ -36,6 +36,8 @@ extends RefCounted
 ##   float     aerials drift a little toward their direction at the strike: [vx toward facing (added, capped at vx_cap), vy]
 ##   grav      aerials: gravity multiplier [during startup, during active]
 ##   land      aerials: landing on the floor ends the move with this many frames of landing lag
+## Look (view only):
+##   swing     the swing effect (fx/fx_view.gd): "split" = air parting around the striking limb; otherwise ink hairlines
 ## Animation (keys): the body is keyed, frame by frame. Each key is { f: frame, e: easing into it, channels... }; a channel holds
 ##   its last key until the hit frames are over, and the recovery eases everything back to the stance at rate rec (per second).
 ##   Channels: tl hd dx sp ff bf, fa1 fa2 ba1 ba2 fl1 fl2 bl1 bl2 (angles, see rig.gd), fl / bl = [x, y] ankle target from the hip
@@ -67,7 +69,7 @@ static var MOVES := {
 	"jab": {
 		"name": "jab", "air": false, "startup": 14, "active": 3, "recovery": 21, "link": 21, "next": 1,
 		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 2.5, "stun": 59, "kb": 110.0, "pop": 0.0, "lock": 92.0, "gap": 82.0, "push": 14.0, "jc": true,
-		"lunge": [6, 9, 114.0], "rec": 11.0, "weight": 0, "reuse": 5, "group": "string", "hold": 8, "plant": true, "twist": 0.5, "steps": [["f", 6, 14], ["b", 16, 24]],
+		"lunge": [6, 9, 114.0], "rec": 11.0, "weight": 0, "reuse": 5, "group": "string", "hold": 8, "plant": true, "twist": 0.5, "steps": [["f", 6, 14], ["b", 16, 24]], "swing": "split",
 		"keys": [
 			{ "f": 8, "e": "io", "tl": 0.2, "hp": -0.08, "hd": -0.25, "dx": -2.0, "sp": -1.5, "fa": [14.0, -6.0], "fa3": -0.3,
 				"ba": [12.0, -8.0], "fl": [12.0, 22.0], "bl": [-15.0, 22.0], "bf": 0.0, "st": 1.0 },
@@ -225,7 +227,7 @@ static var MOVES := {
 	"nair": {
 		"name": "split kick", "air": true, "startup": 10, "active": 7, "recovery": 18,
 		"hitbox": [["fl", 3], ["bl", 3]], "r": 8.0, "dmg": 2.5, "stun": 40, "kb": 150.0, "pop": 300.0, "two_sided": true, "jc": true,
-		"grav": [0.5, 0.5], "rec": 14.0, "weight": 0, "reuse": 5, "hold": 8,
+		"grav": [0.5, 0.5], "rec": 14.0, "weight": 0, "reuse": 5, "hold": 8, "swing": "split",
 		"keys": [
 			{ "f": 6, "e": "io", "fl1": -1.3, "fl2": 2.3, "bl1": -1.0, "bl2": 2.2, "ff": 0.4, "bf": 0.4, "tl": -0.15, "hd": 0.05,
 				"fa1": -1.6, "fa2": -1.4, "ba1": -1.6, "ba2": -1.4, "dx": 0.0, "sp": 0.0 },

@@ -1,7 +1,8 @@
 extends Node2D
 ## Hit effects, drawn from sim events and the fighters' bodies (never changes the sim). Everything is ink on paper: no glows.
 ##   - the swing (fists, kicks, headbutt): thin, fading ink hairlines left by points along the live hitbox capsules (the
-##     same look as the sword's; HAIR_LIMB);
+##     same look as the sword's; HAIR_LIMB), on the limbs as drawn; moves marked swing "split" (the jab, the split kick)
+##     instead part the air: curved ink lines open from the fist or foot's front and stream back along its sides (SPLIT);
 ##   - the telegraph: on a kill blow's wind-up, ink motes are drawn in onto the striking limb;
 ##   - the impact: a jagged ink star at the contact point, tapered ink spikes thrown out from it along the hit,
 ##     and ink drops flung after it that splat where they land. All of it scales with the hit's weight (light, medium, heavy,
@@ -20,6 +21,7 @@ const Effects = preload("res://cards/effects.gd")
 const Attack = preload("res://characters/fighter/attack.gd")
 const Stage = preload("res://stages/stage.gd")
 const Ragdoll = preload("res://animations/ragdoll.gd")
+const FighterView = preload("res://characters/fighter/fighter_view.gd")
 const Ink = preload("res://art/ink.gd")
 const DebrisView = preload("res://fx/debris_view.gd")
 
@@ -39,6 +41,11 @@ const HAIR := { "n": 21, "from": 0.18, "life": [0.012, 0.09], "width": 0.9, "alp
 ## the same hairlines for fists, feet and the head: n points spread along each live hitbox capsule (its chain of joints, out to
 ## the capsule's end at the tip)
 const HAIR_LIMB := { "n": 9, "life": [0.012, 0.09], "width": 0.9, "alpha": 0.42, "speed": [450.0, 1100.0], "sub": 3 }
+## the air split: per live frame where the tip moves at least `speed` px/s, `lanes` lines a side open from the tip's front out
+## to the capsule's side (gap past its radius, then `step` px between lanes) and stream back `back` of the frame's travel,
+## flaring out `flare` px; each lasts `life` s, drifting outward as it fades; width, alpha of the inner lane
+const SPLIT := { "speed": 350.0, "lanes": 3, "gap": 1.5, "step": 3.5, "back": [0.9, 0.55], "min_len": 12.0, "max_len": 46.0,
+	"flare": 5.0, "drift": 7.0, "life": 0.13, "width": 1.4, "alpha": 0.75 }
 const SHED := { "speed": 520.0, "rate": 1.0 / 16.0, "max": 3 }   # ink shed off a fast blade: from this tip speed, flecks per px
 
 var sim: Dictionary
@@ -53,6 +60,7 @@ var _motes := []       # telegraph motes { from, id, limb, t, life }
 var _ticks := []       # parry ticks { p, a, len, t }
 var debris: Node2D     # stage debris (fx/debris_view.gd), drawn over the stage and the fighters
 var _hair := {}        # fighter id -> { lines: [[{ p, t, life } or null, ...] per point], life: [per point], live, prev, tip, cfg }
+var _splits := []     # air splits { strokes: [[PackedVector2Array, side normal, lane]], t, life }
 var _limb_hair := {}   # fighter id -> the same for fists, feet and the head (prev: last frame's hitbox points)
 
 
@@ -113,6 +121,7 @@ func _limbs(f: Dictionary) -> void:
 		if not old.is_empty():
 			old.live = false
 			old.prev = []
+			old.tips = []
 		return
 	var h: Dictionary = _limb_hair.get(f.id, {})
 	if h.is_empty():
@@ -122,10 +131,23 @@ func _limbs(f: Dictionary) -> void:
 	for L in h.lines:
 		while not L.is_empty() and (L[0] == null or now - L[0].t > L[0].life):
 			L.pop_front()
-	var cur := _capsule_pts(f, mv)
+	var B: Dictionary = f.R.duplicate()
+	FighterView._fit_arms(B)   # the limbs as drawn
+	var cur := _capsule_pts(B, mv)
 	var prev: Array = h.prev
 	h.prev = cur
 	var live: bool = f.mt >= mv.startup and f.mt < mv.startup + mv.active
+	if mv.get("swing", "") == "split":
+		var tips: Array = h.get("tips", [])
+		var now_tips := []
+		for hb in mv.hitbox:
+			now_tips.append(Attack.limb_chain(B, hb[0], 2))
+		h.tips = now_tips
+		if live and tips.size() == now_tips.size():
+			for i in now_tips.size():
+				_split(tips[i][0], now_tips[i][0], now_tips[i][1], float(mv.r))
+		h.live = live
+		return
 	if not live:
 		h.live = false
 		return
@@ -151,16 +173,43 @@ func _limbs(f: Dictionary) -> void:
 		h.lines[i].append({ "p": cur[i], "t": now, "life": h.life[i] })
 
 
-## HAIR_LIMB.n points spread evenly along each of a move's hitbox capsules: from the capsule's end past the tip (by its
-## radius) back along the joints the hitbox uses
-static func _capsule_pts(f: Dictionary, mv: Dictionary) -> Array:
+## one frame of air parting round a striking tip that moved from `from` to `tip` (`base`: the next joint back): the lines
+## open at the fist or foot's face and run back along the limb's sides, never out ahead of it
+func _split(from: Vector2, tip: Vector2, base: Vector2, r: float) -> void:
+	var mv := tip - from
+	var sp := mv.length() * 60.0
+	if sp < SPLIT.speed:
+		return
+	var d := (tip - base).normalized()   # along the limb, so the stream hugs it
+	var n := Vector2(-d.y, d.x)
+	var len: float = clampf(mv.length(), SPLIT.min_len, SPLIT.max_len)
+	var strokes := []
+	for side in [-1.0, 1.0]:
+		for k in SPLIT.lanes:
+			var o: float = r + SPLIT.gap + SPLIT.step * k
+			var front: Vector2 = tip + n * side * (o * 0.35) - d * (r * 0.5 + k * 1.5)   # where the air splits, on the face
+			var flank: Vector2 = tip + n * side * o - d * (r * 1.1 + k * 2.0)
+			var back: float = len * lerpf(SPLIT.back[0], SPLIT.back[1], float(k) / maxf(1.0, SPLIT.lanes - 1))
+			var tail: Vector2 = flank - d * back + n * side * SPLIT.flare * (1.0 + k * 0.5)
+			var pts := PackedVector2Array()
+			for j in 9:   # the bend round the front, then the stream back along the side
+				var u := j / 8.0
+				var a := front.lerp(flank, u)
+				var b := flank.lerp(tail, u)
+				pts.append(a.lerp(b, u))
+			strokes.append([pts, n * side, k])
+	_splits.append({ "strokes": strokes, "t": 0.0, "life": SPLIT.life * _rng.randf_range(0.85, 1.15) })
+
+
+## HAIR_LIMB.n points spread evenly along each of a move's hitbox capsules, on bones B (the limbs as drawn): from the tip
+## back along the joints the hitbox uses
+static func _capsule_pts(B: Dictionary, mv: Dictionary) -> Array:
 	var out := []
 	for hb in mv.hitbox:
-		var ch: Array = Attack.limb_chain(f.R, hb[0], hb[1])
+		var ch: Array = Attack.limb_chain(B, hb[0], hb[1])
 		if ch.size() < 2:
 			continue
-		var path: Array = [ch[0] + (ch[0] - ch[1]).normalized() * float(mv.r)]
-		path.append_array(ch)
+		var path: Array = ch.duplicate()
 		var total := 0.0
 		for i in range(1, path.size()):
 			total += (path[i] as Vector2).distance_to(path[i - 1])
@@ -378,6 +427,9 @@ func _parry(e: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	for sp in _splits:
+		sp.t += delta
+	_splits = _splits.filter(func(sp): return sp.t < sp.life)
 	for im in _impacts:
 		im.t += delta
 	_impacts = _impacts.filter(func(im): return im.t < im.life + 0.05)
@@ -405,6 +457,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	for sp in _splits:
+		_draw_split(sp)
 	for hd in [_hair, _limb_hair]:
 		for id in hd:
 			var f = _fighter(id)
@@ -441,6 +495,24 @@ func _fighter(id: int):
 		if f.id == id:
 			return f
 	return null
+
+
+## an air split: each line tapers in at both ends, drifts outward and fades; the tail end dries away first
+func _draw_split(sp: Dictionary) -> void:
+	var u: float = sp.t / sp.life
+	for st in sp.strokes:
+		var pts: PackedVector2Array = st[0]
+		var k: int = st[2]
+		var off: Vector2 = (st[1] as Vector2) * SPLIT.drift * u
+		var al: float = SPLIT.alpha * (1.0 - u) * (1.0 - 0.25 * k)
+		var cut: int = int(floor(u * 0.7 * (pts.size() - 1)))   # the tail shortens toward the front
+		var m := pts.size() - cut
+		for j in range(1, m):
+			var v := float(j) / (m - 1)
+			var w: float = SPLIT.width * (1.0 - 0.3 * k) * sin(PI * clampf(v * 0.9 + 0.05, 0.0, 1.0)) * (1.0 - 0.4 * u)
+			if w < 0.15:
+				continue
+			draw_line(pts[j - 1] + off * (j - 1) / (pts.size() - 1), pts[j] + off * j / (pts.size() - 1), Color(Ink.INK, al), w, true)
 
 
 ## the impact: a jagged ink star stabs out at the contact point and shrinks away into its points while longer spikes fly off
