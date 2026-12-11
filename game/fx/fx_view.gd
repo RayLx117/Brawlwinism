@@ -1,6 +1,7 @@
 extends Node2D
 ## Hit effects, drawn from sim events and the fighters' bodies (never changes the sim). Everything is ink on paper: no glows.
-##   - the swing: a dry-brush swoosh that follows the striking fist or foot through the strike and dries off behind it;
+##   - the swing (fists, kicks, headbutt): thin, fading ink hairlines left by points along the live hitbox capsules (the
+##     same look as the sword's; HAIR_LIMB);
 ##   - the telegraph: on a kill blow's wind-up, ink motes are drawn in onto the striking limb;
 ##   - the impact: a jagged ink star at the contact point, tapered ink spikes thrown out from it along the hit,
 ##     and ink drops flung after it that splat where they land. All of it scales with the hit's weight (light, medium, heavy,
@@ -22,9 +23,6 @@ const Ragdoll = preload("res://animations/ragdoll.gd")
 const Ink = preload("res://art/ink.gd")
 const DebrisView = preload("res://fx/debris_view.gd")
 
-const TRAIL_LEAD := 2        # frames before the strike the swoosh starts
-const TRAIL_LEN := 7         # sim frames of tip path the swoosh keeps
-const TRAIL_DRY := 0.1      # s: the swoosh dries off after the strike
 const SPIKES := [5, 7, 9, 12]           # impact spikes for light, medium, heavy, kill
 const SPIKE_LEN := [22.0, 30.0, 40.0, 58.0]
 const SPIKE_W := [3.6, 4.6, 5.8, 7.4]
@@ -38,6 +36,9 @@ const MAX_DROPS := 260
 ## swing (s), so they trail different lengths; width (px), alpha, speed (px/s) where a line starts to show / is at full
 ## strength, sub = samples per sim frame
 const HAIR := { "n": 21, "from": 0.18, "life": [0.012, 0.09], "width": 0.9, "alpha": 0.42, "speed": [700.0, 1400.0], "sub": 3 }
+## the same hairlines for fists, feet and the head: n points spread along each live hitbox capsule (its chain of joints, out to
+## the capsule's end at the tip)
+const HAIR_LIMB := { "n": 9, "life": [0.012, 0.09], "width": 0.9, "alpha": 0.42, "speed": [450.0, 1100.0], "sub": 3 }
 const SHED := { "speed": 520.0, "rate": 1.0 / 16.0, "max": 3 }   # ink shed off a fast blade: from this tip speed, flecks per px
 
 var sim: Dictionary
@@ -46,13 +47,13 @@ var camera: RefCounted
 var alpha := 1.0
 
 var _rng := RandomNumberGenerator.new()
-var _trails := {}      # fighter id -> { move, pts: [[tip, ...] per frame], dry: s since the strike ended (-1 live), heavy }
 var _impacts := []     # { p, dir: Vector2, w (0-3), t, spikes: [[angle, len, width, delay]] }
 var _drops := []       # { p, v, r, t, floor, splat (-1 flying, else s since landing), sx }
 var _motes := []       # telegraph motes { from, id, limb, t, life }
 var _ticks := []       # parry ticks { p, a, len, t }
 var debris: Node2D     # stage debris (fx/debris_view.gd), drawn over the stage and the fighters
-var _hair := {}        # fighter id -> { lines: [[{ p, t, life } or null, ...] per point], life: [per point], live, prev, tip }
+var _hair := {}        # fighter id -> { lines: [[{ p, t, life } or null, ...] per point], life: [per point], live, prev, tip, cfg }
+var _limb_hair := {}   # fighter id -> the same for fists, feet and the head (prev: last frame's hitbox points)
 
 
 func _ready() -> void:
@@ -92,32 +93,86 @@ func on_frame(events: Array) -> void:
 
 func _track(f: Dictionary) -> void:
 	_blade(f)
-	var tr: Dictionary = _trails.get(f.id, {})
+	_limbs(f)
 	if f.st == "attack" and not f.R.is_empty() and f.move != "" and Moves.MOVES[f.move].hitbox[0][0] != "blade":
 		var mv: Dictionary = Moves.MOVES[f.move]
-		var t: int = f.mt
-		var live: bool = t >= mv.startup - TRAIL_LEAD and t < mv.startup + mv.active
-		if tr.is_empty() or tr.move != f.move or tr.get("start", -1) != f.time - t:
-			tr = { "move": f.move, "start": f.time - t, "pts": [], "dry": -1.0, "w": _weight(mv) }
-			_trails[f.id] = tr
-		if live:
-			var tips := []
-			for hb in mv.hitbox:
-				tips.append(_tip(f, hb[0]))
-			tr.pts.append(tips)
-			if tr.pts.size() > TRAIL_LEN:
-				tr.pts.pop_front()
-		elif t >= mv.startup + mv.active and tr.dry < 0.0 and not tr.pts.is_empty():
-			tr.dry = 0.0
-		if mv.get("tele", false) and t < mv.startup - 2 and t % 2 == 0:   # the telegraph: ink drawn in onto the limb
+		if mv.get("tele", false) and f.mt < mv.startup - 2 and f.mt % 2 == 0:   # the telegraph: ink drawn in onto the limb
 			for i in 3:
 				var a := _rng.randf() * TAU
 				var tip: Vector2 = _tip(f, mv.hitbox[0][0])
 				_motes.append({ "from": tip + Vector2.from_angle(a) * _rng.randf_range(26.0, 44.0), "id": f.id,
 					"limb": mv.hitbox[0][0], "t": 0.0, "life": _rng.randf_range(0.14, 0.22), "r": _rng.randf_range(1.0, 2.0) })
-	elif not tr.is_empty():
-		if tr.dry < 0.0:
-			tr.dry = 0.0
+
+
+## a fist, foot or head strike's hairlines, once per sim frame: points along each live hitbox capsule leave fading lines,
+## filled in between frames (straight lerp of the points)
+func _limbs(f: Dictionary) -> void:
+	var mv: Dictionary = Moves.MOVES[f.move] if f.st == "attack" and f.move != "" and not f.R.is_empty() else {}
+	if mv.is_empty() or mv.hitbox[0][0] == "blade":
+		var old: Dictionary = _limb_hair.get(f.id, {})
+		if not old.is_empty():
+			old.live = false
+			old.prev = []
+		return
+	var h: Dictionary = _limb_hair.get(f.id, {})
+	if h.is_empty():
+		h = { "lines": [], "life": [], "live": false, "prev": [], "cfg": HAIR_LIMB }
+		_limb_hair[f.id] = h
+	var now: float = f.time / 60.0
+	for L in h.lines:
+		while not L.is_empty() and (L[0] == null or now - L[0].t > L[0].life):
+			L.pop_front()
+	var cur := _capsule_pts(f, mv)
+	var prev: Array = h.prev
+	h.prev = cur
+	var live: bool = f.mt >= mv.startup and f.mt < mv.startup + mv.active
+	if not live:
+		h.live = false
+		return
+	if not h.live:   # a new strike: fresh lines (kept apart from the last one's) and a fresh life per point
+		h.live = true
+		if h.lines.size() != cur.size():
+			h.lines = []
+			for i in cur.size():
+				h.lines.append([])
+		else:
+			for L in h.lines:
+				if not L.is_empty():
+					L.append(null)
+		h.life = []
+		for i in cur.size():
+			h.life.append(_rng.randf_range(HAIR_LIMB.life[0], HAIR_LIMB.life[1]))
+	if prev.size() == cur.size():   # in between this frame and the last
+		for s_ in range(1, HAIR_LIMB.sub):
+			var k: float = float(s_) / HAIR_LIMB.sub
+			for i in cur.size():
+				h.lines[i].append({ "p": (prev[i] as Vector2).lerp(cur[i], k), "t": now - (1.0 - k) / 60.0, "life": h.life[i] })
+	for i in cur.size():
+		h.lines[i].append({ "p": cur[i], "t": now, "life": h.life[i] })
+
+
+## HAIR_LIMB.n points spread evenly along each of a move's hitbox capsules: from the capsule's end past the tip (by its
+## radius) back along the joints the hitbox uses
+static func _capsule_pts(f: Dictionary, mv: Dictionary) -> Array:
+	var out := []
+	for hb in mv.hitbox:
+		var ch: Array = Attack.limb_chain(f.R, hb[0], hb[1])
+		if ch.size() < 2:
+			continue
+		var path: Array = [ch[0] + (ch[0] - ch[1]).normalized() * float(mv.r)]
+		path.append_array(ch)
+		var total := 0.0
+		for i in range(1, path.size()):
+			total += (path[i] as Vector2).distance_to(path[i - 1])
+		for j in HAIR_LIMB.n:
+			var d: float = total * j / (HAIR_LIMB.n - 1)
+			var i := 1
+			while i < path.size() - 1 and d > (path[i] as Vector2).distance_to(path[i - 1]):
+				d -= (path[i] as Vector2).distance_to(path[i - 1])
+				i += 1
+			var seg: float = maxf(1e-4, (path[i] as Vector2).distance_to(path[i - 1]))
+			out.append((path[i - 1] as Vector2).lerp(path[i], clampf(d / seg, 0.0, 1.0)))
+	return out
 
 
 ## a sword's hairlines and shed ink, once per sim frame (times are the fighter's own sim clock, in seconds)
@@ -128,7 +183,7 @@ func _blade(f: Dictionary) -> void:
 			_hair.erase(f.id)
 		return
 	if h.is_empty():
-		h = { "lines": [], "life": [], "live": false, "prev": [], "tip": Vector2.INF }
+		h = { "lines": [], "life": [], "live": false, "prev": [], "tip": Vector2.INF, "cfg": HAIR }
 		for i in HAIR.n:
 			h.lines.append([])
 		_hair[f.id] = h
@@ -194,9 +249,10 @@ static func _hair_pts(hand: Transform2D, w: float, tw: float, fs: float) -> Arra
 
 func _draw_hair(f: Dictionary, h: Dictionary) -> void:
 	var now: float = f.time / 60.0
+	var cfg: Dictionary = h.cfg
 	for i in h.lines.size():
 		var L: Array = h.lines[i]
-		var tip_k: float = 0.55 + 0.45 * i / (HAIR.n - 1)   # a touch stronger toward the tip
+		var tip_k: float = 0.55 + 0.45 * (1.0 - float(i % cfg.n) / (cfg.n - 1)) if cfg == HAIR_LIMB else 0.55 + 0.45 * i / (cfg.n - 1)   # a touch stronger toward the tip
 		for j in range(1, L.size()):
 			var a = L[j - 1]
 			var b = L[j]
@@ -207,10 +263,10 @@ func _draw_hair(f: Dictionary, h: Dictionary) -> void:
 			if age >= 1.0 or len < 0.5:
 				continue
 			var v: float = len / maxf(1e-4, b.t - a.t)
-			var al: float = HAIR.alpha * tip_k * (1.0 - age) * clampf((v - HAIR.speed[0]) / (HAIR.speed[1] - HAIR.speed[0]), 0.0, 1.0)
+			var al: float = cfg.alpha * tip_k * (1.0 - age) * clampf((v - cfg.speed[0]) / (cfg.speed[1] - cfg.speed[0]), 0.0, 1.0)
 			if al < 0.02:
 				continue
-			draw_line(a.p, b.p, Color(Ink.INK, al), HAIR.width * (0.5 + 0.5 * (1.0 - age)) * (0.7 + 0.3 * tip_k), true)
+			draw_line(a.p, b.p, Color(Ink.INK, al), cfg.width * (0.5 + 0.5 * (1.0 - age)) * (0.7 + 0.3 * tip_k), true)
 
 
 ## the striking end of a hitbox limb (a sword's point for "blade")
@@ -322,12 +378,6 @@ func _parry(e: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
-	for id in _trails.keys():
-		var tr: Dictionary = _trails[id]
-		if tr.dry >= 0.0:
-			tr.dry += delta
-			if tr.dry > TRAIL_DRY:
-				_trails.erase(id)
 	for im in _impacts:
 		im.t += delta
 	_impacts = _impacts.filter(func(im): return im.t < im.life + 0.05)
@@ -355,12 +405,11 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	for id in _trails:
-		_draw_trail(_trails[id])
-	for id in _hair:
-		var f = _fighter(id)
-		if f != null:
-			_draw_hair(f, _hair[id])
+	for hd in [_hair, _limb_hair]:
+		for id in hd:
+			var f = _fighter(id)
+			if f != null:
+				_draw_hair(f, hd[id])
 	for m in _motes:
 		var f = _fighter(m.id)
 		if f == null or f.R.is_empty():
@@ -392,57 +441,6 @@ func _fighter(id: int):
 		if f.id == id:
 			return f
 	return null
-
-
-## the swing's swoosh: a brush stroke along the tip's path, solid ink at the head running out into dry bristle lanes at the
-## tail. Once the strike is over the tail catches up with the head and it's gone.
-func _draw_trail(tr: Dictionary) -> void:
-	var n: int = tr.pts.size()
-	if n < 2:
-		return
-	var cut: float = 0.0 if tr.dry < 0.0 else smoothstep(0.0, 1.0, tr.dry / TRAIL_DRY)   # the tail catching up
-	var w: float = [12.0, 14.0, 17.0, 21.0][tr.w]
-	for limb in tr.pts[0].size():
-		var path := PackedVector2Array()
-		for fr in tr.pts:
-			path.append(fr[limb])
-		if path[0].distance_to(path[n - 1]) < 10.0:
-			continue
-		path = Ink.catmull(path, 4)
-		var m := path.size()
-		var norms := PackedVector2Array()
-		var hw := PackedFloat32Array()
-		for i in m:
-			var u := float(i) / (m - 1)   # 0 tail, 1 head
-			var tan := (path[mini(i + 1, m - 1)] - path[maxi(i - 1, 0)]).normalized()
-			norms.append(Vector2(-tan.y, tan.x))
-			var v := clampf((u - cut) / maxf(0.001, 1.0 - cut), 0.0, 1.0)   # along what's left of it
-			hw.append(w * 0.5 * pow(v, 0.7) * (1.0 - 0.7 * smoothstep(0.82, 1.0, u)) * (1.0 - 0.5 * cut) if u >= cut else 0.0)
-		var solid := maxf(cut, 0.0) + (1.0 - cut) * 0.45   # the head half is solid ink...
-		var left := PackedVector2Array()
-		var right := PackedVector2Array()
-		for i in m:
-			if float(i) / (m - 1) >= solid:
-				left.append(path[i] + norms[i] * hw[i])
-				right.append(path[i] - norms[i] * hw[i])
-		if left.size() >= 2:
-			right.reverse()
-			left.append_array(right)
-			if Geometry2D.triangulate_polygon(left).size() > 0:
-				draw_colored_polygon(left, Color(Ink.INK, 0.92))
-		# ...the tail half runs out into bristle lanes, each breaking off at its own point
-		for lane in 7:
-			var off := -0.8 + lane * 0.8 / 3.0
-			var hsh: int = (lane * 37 + tr.start * 11) % 7
-			var start: float = cut + (solid - cut) * (0.15 + 0.6 * absf(off) + 0.04 * hsh)
-			var pts := PackedVector2Array()
-			for i in m:
-				var u := float(i) / (m - 1)
-				if u < start or u > solid + 0.04:
-					continue
-				pts.append(path[i] + norms[i] * hw[i] * off)
-			if pts.size() >= 2:
-				draw_polyline(pts, Color(Ink.INK, 0.9 - 0.3 * absf(off)), maxf(1.2, w * 0.13), true)
 
 
 ## the impact: a jagged ink star stabs out at the contact point and shrinks away into its points while longer spikes fly off

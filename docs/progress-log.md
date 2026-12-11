@@ -2,6 +2,13 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## 2026-12-11: swing effects
+
+- [x] The fists' black teardrop swoosh is gone. Fists, kicks and the headbutt now leave the sword's thin fading ink
+      hairlines: 9 points spread along each live hitbox capsule (out to its end past the tip) trail lines while the hitbox
+      is live, filled in between frames (fx_view.gd `_limbs`, HAIR_LIMB: lower speed threshold than the sword's).
+- Next: Ray's feedback on the hairlines; then the impact star and spikes.
+
 ## 2026-12-10: shadows and the run's feet
 
 - [x] Run and sprint: feet land flat and stay flat, the heel peels up first (poses.gd GAIT land_ff / mid_ff 0, new `peel`).
