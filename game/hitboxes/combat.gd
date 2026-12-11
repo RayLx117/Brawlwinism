@@ -15,7 +15,7 @@ const Rig = preload("res://characters/rig.gd")
 const Moves = preload("res://weapons/fists/moves.gd")
 const Ragdoll = preload("res://animations/ragdoll.gd")
 const State = preload("res://characters/fighter/state.gd")
-const Plunge = preload("res://weapons/sword/plunge.gd")
+const Impale = preload("res://weapons/sword/impale.gd")
 const Effects = preload("res://cards/effects.gd")
 const General = preload("res://companions/general/general.gd")
 const GR = preload("res://companions/general/rig.gd")
@@ -110,7 +110,7 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		b.combo = 0
 		sim.events.append({ "type": "parried", "f": b.id, "by": a.id, "x": pt.x, "y": pt.y, "move": mv.name })
 		return
-	Plunge.clear(sim, b)   # a hit knocks anyone off a blade they're on, and makes anyone carrying someone let go
+	Impale.clear(sim, b)   # a hit knocks anyone off a blade they're on, and makes anyone carrying someone let go
 	# contact soaks up the lunge, so you don't carry on through them (a slide kick slides on under them)
 	a.vx *= float(mv.get("keep", 0.7 if mv.air else 0.3))
 	var was_stunned: bool = b.st == "hitstun" or not b.ground
@@ -191,7 +191,7 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 				b.ground = false
 		launch = Vector2(b.vx, b.vy)
 		if mv.get("impale", false):   # run through and carried down on the blade
-			Plunge.impale(sim, a, b)
+			Impale.impale(sim, a, b)
 		if a.st == "attack":   # the hit is confirmed: a moment to chase it (Shift + direction), and an aerial holds you up
 			a.confirm = State.F_CONFIRM
 			if not a.ground and mv.air:

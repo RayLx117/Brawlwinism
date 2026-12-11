@@ -50,29 +50,17 @@ static func start(sim: Dictionary, f: Dictionary, id: String, dir: int) -> void:
 
 
 ## one frame of an attack: chaining the string, lunges and hops, aerial floats, and the end
-static func tick(sim: Dictionary, f: Dictionary, dir: int, down: bool, held := false) -> void:
+static func tick(sim: Dictionary, f: Dictionary, dir: int, down: bool, held := false, up := false) -> void:
 	var t0: int = f.mt
 	f.mt += 1
 	var mv: Dictionary = Moves.MOVES[f.move]
 	Effects.wind(f, mv)   # a weapon's Quick (or its curse) runs the wind-up faster (or slower)
 	var t: int = f.mt
-	if mv.has("plunge") and t >= mv.startup and t <= mv.startup + mv.active:   # the plunge stab: driven down while held
-		if down and held:   # (it stays out as long as they're held)
-			f.mt = mini(t, mv.startup + mv.active - 1)
-			t = f.mt
-			f.vy = float(mv.plunge)
-			f.vx *= 0.97
-			f.fastfall = false
-		else:
-			f.mt = mv.startup + mv.active
-			t = f.mt
-			if f.pin >= 0:
-				preload("res://weapons/sword/plunge.gd").release(sim, f)
 	if f.abuf > 0 and mv.has("link") and t >= mv.startup / 2:
 		f.queued = true
 		f.abuf = 0
 	if f.queued and mv.has("link") and t >= mv.link and f.ground:
-		var ctx := { "ground": true, "slide": false, "dash": false, "crouch": false, "dir": dir, "up": false, "down": down,
+		var ctx := { "ground": true, "slide": false, "dash": false, "crouch": false, "dir": dir, "up": up, "down": down,
 			"chain": f.chain, "wpn": f.wpn }
 		start(sim, f, Moves.pick(ctx), dir)
 		return

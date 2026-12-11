@@ -14,7 +14,6 @@ const Anim = preload("res://animations/fighter_anim.gd")
 const State = preload("res://characters/fighter/state.gd")
 const Sword = preload("res://weapons/sword/sword.gd")
 const Effects = preload("res://cards/effects.gd")
-const Plunge = preload("res://weapons/sword/plunge.gd")
 const SWORD_TEX := preload("res://weapons/sword/sword.png")
 const NoScopeView = preload("res://cards/no_scope_view.gd")
 const Tuning = preload("res://core/tuning.gd")
@@ -397,8 +396,6 @@ func _draw_shadow(ci: CanvasItem, id: int) -> void:
 				w = lerp_angle(float(f.sw_prev), w, alpha)
 				tw = lerpf(float(f.tw_prev), tw, alpha)
 			var sm := Sword.frame(B.fa_hd, w, tw, Effects.reach(f))
-			if Plunge.in_floor(f):
-				continue
 			var sr := Sword.TEX_RECT
 			_clipped_tex(ci, SWORD_TEX, Shadow.at(map, sm * sr.get_center(), fy) * sm * Transform2D(0.0, sr.size, 0.0, sr.position), clip)
 			continue
@@ -517,8 +514,8 @@ func _order(f: Dictionary) -> Array:
 	return order
 
 
-## the held sword (Ray's traced ink katana) in the lead hand. While the plunge stab's point is in the floor it's cut off at the
-## floor line, with a dark slit where it went in
+## the held sword (Ray's traced ink katana) in the lead hand. A swing that dips low is cut off at the floor line: the blade
+## never shows through a floor
 func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
 	var w: float = f.sw
 	var tw: float = f.tw
@@ -526,10 +523,8 @@ func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
 		w = lerp_angle(float(f.sw_prev), w, alpha)
 		tw = lerpf(float(f.tw_prev), tw, alpha)
 	var m := Sword.frame(hand, w, tw, Effects.reach(f))
-	var cut := NAN   # the floor line the blade goes into (world y): it never shows through a floor (the plunge stab's point goes
-	if Plunge.in_floor(f):   # in; a swing that dips low just grazes it)
-		cut = f.stuck_y
-	elif f.st != "ragdoll" and f.st != "dead":
+	var cut := NAN   # the floor line under the blade (world y)
+	if f.st != "ragdoll" and f.st != "dead":
 		var tip: Vector2 = m * Sword.centre(1.0)
 		var fy := Stage.floor_below(Stage.get_map(sim.map_id), tip.x, (m * Sword.centre(0.0)).y)
 		if not is_nan(fy) and tip.y > fy:
@@ -550,15 +545,6 @@ func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
 		for p in poly:
 			uv.append(((inv * p) - r.position) / r.size)
 		ci.draw_polygon(poly, PackedColorArray([Color.WHITE]), uv, SWORD_TEX)
-	if Plunge.in_floor(f):   # the slit round the blade, and two little cracks off it
-		var x: float = f.stuck_x
-		var ink := Ink.INK
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 10, cut + 1), Vector2(x - 4, cut + 2.2), Vector2(x, cut + 3.4),
-			Vector2(x + 5, cut + 2.4), Vector2(x + 10, cut + 1), Vector2(x + 4, cut + 0.2), Vector2(x - 4, cut + 0.2)]), ink)
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 6, cut + 1.6), Vector2(x - 13, cut + 4.6), Vector2(x - 18, cut + 6.2),
-			Vector2(x - 12.5, cut + 5.2), Vector2(x - 6, cut + 2.6)]), ink)
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(x + 6, cut + 1.6), Vector2(x + 11, cut + 6), Vector2(x + 10.4, cut + 6.2),
-			Vector2(x + 5.5, cut + 2.5)]), ink)
 
 
 ## the fighter's skin colour index (the pause menu's colour switch sets it; view only)

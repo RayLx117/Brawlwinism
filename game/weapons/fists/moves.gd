@@ -392,19 +392,10 @@ static func track_value(track: Array, t: int, v0: float) -> float:
 ## which move a press brings out. ctx: { ground, slide, dash (in or just out of a ground dash), crouch, dir (-1/0/1), up, down,
 ## chain (the string's next step: 0 jab, 1 cross, 2 finisher), wpn (the weapon held, "" for fists) }
 static func pick(ctx: Dictionary) -> String:
-	if ctx.get("wpn", "") == "sword":   # the sword's moves replace these; the rest stay the fists' (Ray's design)
-		if not ctx.ground:
-			if ctx.down and not ctx.up:
-				return "sword_dair"
-			if not ctx.up and ctx.dir == 0:
-				return "sword_nair"
-		elif not ctx.slide:
-			if ctx.chain == 1:
-				return "sword_over"   # a sword's string is two slashes
-			if ctx.dash:
-				return "sword_dash"
-			if not ctx.crouch and ctx.chain == 0:
-				return "sword_rise"
+	if ctx.get("wpn", "") == "sword":   # the sword's own kit (docs/sword-moveset.md); a move not built yet stays the fists'
+		var id := _sword_pick(ctx)
+		if MOVES.has(id):
+			return id
 	if not ctx.ground:
 		if ctx.down and not ctx.up:
 			return "dair"
@@ -429,3 +420,30 @@ static func pick(ctx: Dictionary) -> String:
 	if ctx.crouch:
 		return "low_kick"
 	return "jab"
+
+
+## the sword: two swings (Draw Cut, Sting), then your call by direction; on the ground the direction is read on every press
+static func _sword_pick(ctx: Dictionary) -> String:
+	if not ctx.ground:
+		if ctx.down and not ctx.up:
+			return "sword_dair"
+		if ctx.up:
+			return "sword_uair"
+		if ctx.dir != 0:
+			return "sword_sair"
+		return "sword_nair"
+	if ctx.slide:
+		return "sword_quickdraw"
+	if ctx.up:
+		return "sword_rising"
+	if ctx.down or ctx.crouch:
+		return "sword_riposte"
+	if ctx.dir != 0 and ctx.chain != 0:
+		return "sword_lunge"   # (a direction held into a string press: the ender)
+	if ctx.dash:
+		return "sword_passing"
+	if ctx.dir != 0:
+		return "sword_lunge"
+	if ctx.chain == 1:
+		return "sword_sting"
+	return "sword_draw"

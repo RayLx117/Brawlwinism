@@ -9,7 +9,7 @@ const Moves = preload("res://weapons/fists/moves.gd")
 const Move = preload("res://characters/fighter/move.gd")
 const State = preload("res://characters/fighter/state.gd")
 const Sword = preload("res://weapons/sword/sword.gd")
-const Plunge = preload("res://weapons/sword/plunge.gd")
+const Impale = preload("res://weapons/sword/impale.gd")
 const NoScope = preload("res://cards/no_scope_shot.gd")
 
 const WRAP := ["fa1", "ba1", "fl1", "bl1"]   # joints that can swing all the way round
@@ -245,16 +245,8 @@ static func animate(f: Dictionary) -> void:
 			f.src = "attack"
 			spin(f)
 			return
-		"stuck":   # the sword planted in the floor: the pull-out
-			Plunge.pose(f, target)
-			f.src = "stuck"
-			if not Plunge.gripping(f):
-				var h := Sword.hold(f, f.pose)
-				Sword.turn_wrist(f, h[1], h[2])
-			spin(f)
-			return
-		"pinned":   # run through on someone's blade (Plunge.place puts the body where it's held)
-			Plunge.pinned_pose(f)
+		"pinned":   # run through on someone's blade (Impale.place puts the body where it's held)
+			Impale.pinned_pose(f)
 			f.src = "pinned"
 			if f.wpn != "":
 				Sword.turn_wrist(f, NAN, 30.0)
@@ -291,11 +283,14 @@ static func animate_attack(f: Dictionary, base: Dictionary) -> void:
 	var mv: Dictionary = Moves.MOVES[f.move]
 	if f.wpn != "":
 		var held := Sword.hold(f, base)
-		_attack_body(f, mv, held[0])
-		if mv.get("grip", false) and Sword.key_pose(f, mv, float(f.mt)):   # a keyed swing sets the arms and the wrist itself
+		var keyed: bool = mv.get("grip", false) and float(f.mt) <= Sword.keys_last(f)
+		_attack_body(f, mv, held[0], not keyed)
+		if keyed and Sword.key_pose(f, mv, float(f.mt)):   # a keyed swing sets the arms and the wrist itself
 			if mv.get("free_arm", false):   # the free arm out behind for balance
 				f.pose.ba1 = 1.05 - f.pose.tl
 				f.pose.ba2 = -0.45
+			if mv.get("plant", false) and f.ground:   # the feet hold their spots under the keyed legs
+				Feet.apply(f, mv, f.mt, mv.startup + mv.active + mv.recovery)
 			return
 		Sword.turn_wrist(f, held[1], held[2])
 		if mv.get("two_hand_pose", false):   # both hands on the grip
@@ -304,7 +299,7 @@ static func animate_attack(f: Dictionary, base: Dictionary) -> void:
 	_attack_body(f, mv, base)
 
 
-static func _attack_body(f: Dictionary, mv: Dictionary, base: Dictionary) -> void:
+static func _attack_body(f: Dictionary, mv: Dictionary, base: Dictionary, feet := true) -> void:
 	var tracks: Dictionary = Moves.TRACKS[f.move]
 	var t: int = f.mt
 	if mv.get("crouch", false):
@@ -319,7 +314,7 @@ static func _attack_body(f: Dictionary, mv: Dictionary, base: Dictionary) -> voi
 				f.pose[key] += (base[key] - f.pose[key]) * (1.0 - exp(-20.0 * T.DT))
 		if tracks.has("st"):
 			f.stretch = Moves.track_value(tracks.st, t, f.mfrom.st)
-		if mv.get("plant", false) and f.ground:
+		if feet and mv.get("plant", false) and f.ground:
 			Feet.apply(f, mv, t, mv.startup + mv.active + mv.recovery)
 		return
 	var k := 1.0 - exp(-float(mv.rec) * T.DT)

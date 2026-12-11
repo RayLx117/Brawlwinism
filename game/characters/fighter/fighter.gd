@@ -27,7 +27,7 @@ const Move = preload("res://characters/fighter/move.gd")
 const Body = preload("res://characters/fighter/body.gd")
 const Anim = preload("res://animations/fighter_anim.gd")
 const KO = preload("res://characters/fighter/ko.gd")
-const Plunge = preload("res://weapons/sword/plunge.gd")
+const Impale = preload("res://weapons/sword/impale.gd")
 const Effects = preload("res://cards/effects.gd")
 const NoScope = preload("res://cards/no_scope_shot.gd")
 
@@ -44,10 +44,9 @@ static func create(id: int, map: Dictionary) -> Dictionary:
 		"move": "", "mt": 0, "mhit": [], "mfrom": {}, "queued": false, "chain": 0, "chain_win": 0, "since_atk": 999, "lunged": false, "hopped": false,
 		"floated": false, "cds": {}, "mgrip": [],
 		# a weapon (weapons/): its id ("" = fists), per-hit damage; the sword's wrist turn and edge (sw, tw; and last frame's),
-		# who's pinned on the plunge stab's blade (pin) or whose blade you're pinned on (pin_by), the pull-out's timer
+		# who's run through on your blade (pin) or whose blade you're run through on (pin_by)
 		"wpn": "", "wpn_spec": {}, "wst": {}, "cards": [], "wpn_dmg": 10.0, "last_hit": -9999, "parry_at": -9999, "whits": 0, "bleed": 0,
 		"gb_at": 0, "anchor_used": false, "qacc": 0.0, "snipe": {}, "card_cd": {}, "no_card_cd": false, "sw": 0.0, "tw": 1.0, "sw_prev": 0.0, "tw_prev": 1.0, "pin": -1, "pin_by": -1, "pin_at": Vector2.ZERO,
-		"stuck_t": 0, "stuck_x": 0.0, "stuck_y": 0.0, "stuck_on": false,
 		# movement
 		"walk_t": 0, "boost_t": 0, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES, "coyote": 0, "jbuf": 0, "abuf": 0, "dbuf": 0, "dbuf_v": Vector2.ZERO,
 		"dash_v": Vector2.ZERO, "dash_t": 0, "dash_cd": 0, "airdash_cd": 0, "airdash_ready": 0, "since_dash": 999, "carry": false,
@@ -84,7 +83,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 		Ragdoll.step(sim, f, map)
 		_finish(sim, f, map)
 		return
-	if f.st == "pinned":   # run through on someone's blade: carried by them (Plunge.carry places you), nothing else
+	if f.st == "pinned":   # run through on someone's blade: carried by them (Impale.carry places you), nothing else
 		f.vx = 0.0
 		f.vy = 0.0
 		f.ground = false
@@ -100,7 +99,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			f.parry_cd = f.parry_cd_was
 			State.event(sim, "parry_cancel", f)
 			Dash.try_dash(sim, f, Dash.snap8(a) if not f.ground else a, true)
-	var locked: bool = f.st in ["hitstun", "parried", "parry", "parrylock", "land", "stuck", "snipe"]
+	var locked: bool = f.st in ["hitstun", "parried", "parry", "parrylock", "land", "snipe"]
 	var dir := 0 if locked else In.dir_x(inp)
 	var down := not locked and In.held(inp, In.DOWN)
 	var up := not locked and In.held(inp, In.UP)
@@ -196,9 +195,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			if f.stun <= 0:
 				State.set_state(f, "free")
 		"attack":
-			Attack.tick(sim, f, dir, down, In.held(inp, In.ATTACK))
-		"stuck":   # the sword planted in the floor: the pull-out
-			Plunge.stuck(sim, f)
+			Attack.tick(sim, f, dir, down, In.held(inp, In.ATTACK), up)
 		"snipe":
 			NoScope.step(sim, f)
 
@@ -301,7 +298,7 @@ static func _finish(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	f.slide_k += ((1.0 if f.slide_hold else Anim.slide_down(f)) - f.slide_k) * (1.0 - exp(-(30.0 if f.st == "slide" else 22.0) * T.DT))
 	f.R = Body.build_rig(f)
 	if f.st == "pinned":
-		Plunge.place(f)   # where the blade holds you
+		Impale.place(f)   # where the blade holds you
 	if f.st == "ragdoll":
 		Ragdoll.collide(sim, f, map)
 	else:
@@ -310,9 +307,8 @@ static func _finish(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	if f.st == "attack":
 		Attack.hitbox(f)
 		Effects.on_swing(sim, f)   # (a weapon's Phantom keeps a copy of the strike)
-		Plunge.check(sim, f, map)
 	if f.pin >= 0:
-		Plunge.carry(sim, f)
+		Impale.carry(sim, f)
 	if Stage.off_screen(map, Vector2(f.x, f.y - 50.0)) and not Effects.anchor(sim, f, map):   # (a weapon's Anchor saves it once)
 		KO.ko(sim, f)
 

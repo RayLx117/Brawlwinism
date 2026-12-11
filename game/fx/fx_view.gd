@@ -104,18 +104,6 @@ func on_frame(events: Array) -> void:
 				_parry(e)
 			"ko":
 				_ko(e)
-			"planted":   # the plunge stab's point driven into the floor: grit and ink thrown up, the view jolts down
-				_spray(e.at + Vector2(0, -2), -PI / 2.0, 1.1, 14, 180.0, 520.0, 2.6)
-				if camera != null:
-					camera.kick(Vector2.DOWN, 6.0)
-			"tug":
-				var f = _fighter(e.f)
-				if f != null:
-					_spray(Vector2(f.stuck_x, f.stuck_y - 2.0), -PI / 2.0, 0.8, 4, 90.0, 220.0, 1.6)
-			"unplanted":   # wrenched out
-				_spray(e.at + Vector2(0, -2), -PI / 2.0, 0.9, 8, 140.0, 380.0, 2.0)
-				if camera != null:
-					camera.kick(Vector2.UP, 2.5)
 	for f in sim.fighters:
 		_track(f)
 

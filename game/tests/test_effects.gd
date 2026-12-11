@@ -11,8 +11,18 @@ const Effects = preload("res://cards/effects.gd")
 const Stage = preload("res://stages/stage.gd")
 
 
+## fixed reference hits for these numbers (so the sword's own moves can change): a combo hit for half the weapon's damage and
+## a kill blow for all of it (Ray's default shares), landed straight through combat.gd
+const REF_CUT := { "name": "ref cut", "air": false, "startup": 14, "active": 5, "recovery": 24, "hitbox": [], "r": 6.0,
+	"stun": 30, "kb": 0.0, "pop": 860.0, "fixed_pop": true, "keep_vx": true, "weight": 1, "keys": [] }
+const REF_KILL := { "name": "ref kill", "air": false, "startup": 30, "active": 5, "recovery": 36, "hitbox": [], "r": 6.0,
+	"stun": 30, "kb": 560.0, "pop": -70.0, "kill": true, "spin": -8.0, "weight": 2, "keys": [] }
+
+
 ## two fighters on the floor, a holding a sword copy with these modifiers (10% base), b close in front
 func _setup(mods: Array, gap := 85.0) -> Dictionary:
+	Moves.MOVES["ref_cut"] = REF_CUT
+	Moves.MOVES["ref_kill"] = REF_KILL
 	var s := Sim.create()
 	for i in 30:
 		Sim.step(s, [In.empty(), In.empty()])
@@ -67,53 +77,53 @@ func _frames_to_free(mods: Array) -> int:
 func run(t) -> void:
 	# damage: Keen, Opener, Executioner, Skyborne; the combo share is half
 	var s := _setup([{ "key": "keen" }])
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	t.near(s.fighters[1].damage, 5.5, 0.001, "Keen: +10% on a combo hit (5 > 5.5)")
 	s = _setup([{ "key": "opener" }])
 	s.fighters[0].last_hit = -9999
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	t.near(s.fighters[1].damage, 10.0, 0.001, "Opener: the first hit in 3 s does double")
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	t.near(s.fighters[1].damage, 15.0, 0.001, "...and the next one doesn't")
 	s = _setup([{ "key": "executioner" }])
 	s.fighters[1].damage = 120.0
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	t.near(s.fighters[1].damage, 126.3, 0.001, "Executioner: +25% on anyone over 100% (6.25, to 0.1)")
 	s = _setup([{ "key": "skyborne" }])
 	s.fighters[0].ground = false
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	t.near(s.fighters[1].damage, 6.0, 0.001, "Skyborne: +20% in the air")
 
 	# Life Steal heals the attacker; Heavy pushes harder; Dazing stuns longer
 	s = _setup([{ "key": "lifesteal" }])
 	s.fighters[0].damage = 40.0
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	t.near(s.fighters[0].damage, 40.0 - 5.0 * 0.15, 0.001, "Life Steal heals 15% of the damage dealt")
 	var plain := _setup([])
-	_hit(plain, "sword_rise")
+	_hit(plain, "ref_cut")
 	s = _setup([{ "key": "heavy" }])
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	t.check(s.fighters[1].vy < plain.fighters[1].vy * 1.1, "Heavy: knocked further (%.0f vs %.0f)" % [s.fighters[1].vy, plain.fighters[1].vy])
 	s = _setup([{ "key": "dazing" }])
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	t.check(s.fighters[1].stun == plain.fighters[1].stun + Effects.DAZE, "Dazing: 0.15 s more stun")
 
 	# Echo strikes again every 3rd hit; Bleeding Ink adds 1% a second for 3 s
 	s = _setup([{ "key": "echo" }])
 	for i in 3:
-		_hit(s, "sword_rise")
+		_hit(s, "ref_cut")
 	var before: float = s.fighters[1].damage
 	_steps(s, Effects.ECHO_DELAY + 1)
 	t.near(s.fighters[1].damage - before, 5.0, 0.001, "Echo: the 3rd hit lands again 0.13 s later")
 	s = _setup([{ "key": "bleed" }])
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	before = s.fighters[1].damage
 	_steps(s, 240)
 	t.near(s.fighters[1].damage - before, 3.0, 0.01, "Bleeding Ink: +3% over 3 s")
 
 	# kill blows: Thunderclap's crests pop anyone on the floor they pass; Ink Pool leaves a puddle that slows; Rending launches further
 	s = _setup([{ "key": "thunderclap" }, { "key": "inkpool" }], 400.0)
-	var mv: Dictionary = Moves.MOVES.sword_over
+	var mv: Dictionary = Moves.MOVES.ref_kill
 	var b: Dictionary = s.fighters[1]
 	var a: Dictionary = s.fighters[0]
 	Effects.on_hit(s, a, b, mv, Vector2(b.x, b.y - 50.0), 10.0)
@@ -131,17 +141,17 @@ func run(t) -> void:
 	# parries: Guard Breaker goes through one (then waits 5 s); Mirror sends the damage back
 	s = _setup([{ "key": "guardbreak" }])
 	s.fighters[1].st = "parry"
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	t.check(s.fighters[0].st != "parried" and s.fighters[1].damage > 0.0, "Guard Breaker: the hit goes through the parry")
 	s.fighters[1].st = "parry"
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	t.check(s.fighters[0].st == "parried", "...and the next parry inside 5 s holds")
 	s = _setup([])
 	var d: Dictionary = s.fighters[1]
 	d.wpn = "sword"
 	d.wst = Mods.stats({ "id": "sword", "rarity": "uncommon", "base": 10.0, "mods": [{ "key": "mirror" }] })
 	d.st = "parry"
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
 	t.near(s.fighters[0].damage, 5.0, 0.001, "Mirror: a parried hit's damage goes back to the attacker")
 
 	# Anchor: the first launch off the screen stops dead inside the camera edge, once a round
@@ -186,12 +196,12 @@ func run(t) -> void:
 		for e in s.events:
 			if e.type == "wdmg":
 				got.append(e.dmg)
-	t.check(got == [2.5], "...and it strikes for half the swing's damage (%s)" % str(got))
+	t.check(got == [2.0], "...and it strikes for half the swing's damage (Draw Cut: 4) (%s)" % str(got))
 
 	# all of it in the saved state: a restore replays the same
 	s = _setup([{ "key": "echo" }, { "key": "bleed" }, { "key": "thunderclap" }, { "key": "fate" }])
-	_hit(s, "sword_rise")
-	_hit(s, "sword_rise")
+	_hit(s, "ref_cut")
+	_hit(s, "ref_cut")
 	Effects.on_hit(s, s.fighters[0], s.fighters[1], mv, Vector2(s.fighters[1].x, s.fighters[1].y - 50.0), 10.0)
 	var saved := Sim.save(s)
 	_steps(s, 40)

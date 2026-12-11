@@ -111,8 +111,8 @@ animations/
 weapons/
   fists/moves.gd             the fist moveset table and the combat standard; pick() chooses a move (sword moves merged in)
   sword/sword.gd             the held katana: grip, stances, keyed swings, blade points; sword.png is Ray's traced sword
-  sword/moves.gd             the sword moveset (rising slash > overhead, dash stab, spin, plunge stab, pull-out kick)
-  sword/plunge.gd            the plunge stab past its hit: impale, stick in the floor, the pull-out and kick
+  sword/moves.gd             the sword moveset (docs/sword-moveset.md; being built: Draw Cut > Sting so far)
+  sword/impale.gd            someone run through on the blade: carried on it, then let go
 hitboxes/
   combat.gd                  all hits collected, then applied together: knockback, parry, kills
 stages/

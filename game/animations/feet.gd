@@ -30,6 +30,7 @@ static func clear(f: Dictionary) -> void:
 ## after the move's keys have set f.pose for frame t (of total): hold the feet, step them, re-solve both legs
 static func apply(f: Dictionary, mv: Dictionary, t: int, total: int) -> void:
 	var q: Dictionary = f.pose
+	q.ly = 0.0   # planted: the soles are on the floor line (a lunge's speed must not read as a walk's bob)
 	var st: float = f.stretch
 	var legs := Rig._legs(Transform2D(Vector2(S, 0), Vector2(0, S), Vector2.ZERO), q, st)
 	var ft := [(legs.f_ft as Transform2D).origin / S, (legs.b_ft as Transform2D).origin / S]   # keyed ankles (units)

@@ -85,11 +85,11 @@ func run(t) -> void:
 	o.x = a.x + 60.0
 	o.facing = -1
 	Sim.step(s, [In.empty(), In.empty()])
-	o.move = "sword_rise"
+	o.move = "cross"
 	o.wpn = "sword"
 	a.mhit = []
 	o.mhit = []
-	Combat.land(s, o, a, (a.R.centre as Vector2), "sword_rise")
+	Combat.land(s, o, a, (a.R.centre as Vector2), "cross")
 	_steps(s, 1)
 	t.check(a.st != "snipe" and (a.snipe as Dictionary).is_empty(), "getting hit cancels the shot")
 

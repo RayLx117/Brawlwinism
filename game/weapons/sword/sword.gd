@@ -10,7 +10,8 @@ extends RefCounted
 ##
 ## Keyed swings (moves with "grip"): each key places the grip (arm: [its direction from the shoulder in the body frame,
 ## 0 down, -pi/2 forward, +-pi up; its reach as a share of the full arm]), the blade's angle in the same frame (blade, or spin:
-## its turn from where it started), which way the edge faces (twist) and the body (tl hd dx and the legs). Values follow a
+## its turn from where it started), which way the edge faces (twist) and the body (tl hd dx sp, the legs by angle or by
+## ankle: fl / bl = [x, y] from the hip, and the feet). Values follow a
 ## smooth curve through the keys (Hermite; zero speed at a stop, the start and the end); both arms are solved to the grip
 ## every frame with the elbows bending the natural way, and the wrist turns the blade to its angle. Ported from the prototype
 ## (index.html swordTrack / swordKeyPose), with its times in frames.
@@ -108,6 +109,12 @@ static func track(f: Dictionary, mv: Dictionary) -> Array:
 	for k in mv.keys:
 		var p: Dictionary = tr[-1]
 		var n: Dictionary = k.duplicate()
+		for leg in ["fl", "bl"]:   # a leg keyed by its ankle (from the hip, rig units): solved to angles here
+			if n.has(leg):
+				var a := Rig.leg_ik(float(n[leg][0]), float(n[leg][1]))
+				n[leg + "1"] = a.x
+				n[leg + "2"] = a.y
+				n.erase(leg)
 		if n.has("spin"):
 			n.blade = float(from.blade) + float(n.spin)
 		for c in BODY_KEYS + ["twist"]:
@@ -149,6 +156,11 @@ static func key_pose(f: Dictionary, mv: Dictionary, t: float) -> bool:
 	if mv.get("two_hand", false):
 		off_hand(q, blade, f.tw)
 	return true
+
+
+## the last keyed frame of the swing in progress (-1: none)
+static func keys_last(f: Dictionary) -> float:
+	return -1.0 if (f.mgrip as Array).is_empty() else float(f.mgrip[-1].f)
 
 
 static func _herm(tr: Array, i: int, u: float, h: float, get: Callable) -> float:

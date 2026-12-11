@@ -51,8 +51,6 @@ func on_frame(sim: Dictionary) -> void:
 				var f: Dictionary = sim.fighters[e.f]
 				var s: Array = SWING[_weight(Moves.MOVES[e.move])]
 				play("swing", Vector2(f.x, f.y - 50.0), s[0], s[1])
-			"unplanted":   # the sword wrenched out of the floor
-				play("swing", e.at, -12.0, 1.1)
 			"airdash":
 				play("swing", Vector2(e.x, e.y), -17.0, 1.3)
 			"dg_boom", "dg_throw":   # the Divine General (companions/general/)

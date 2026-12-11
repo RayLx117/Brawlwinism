@@ -56,8 +56,6 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 				f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)
 			else:
 				air_control(f, 0, false)
-		"stuck":
-			pass   # (set by the pull-out: weapons/sword/plunge.gd)
 		"attack":
 			var mv: Dictionary = Moves.MOVES[f.move]
 			if f.ground:
@@ -289,11 +287,7 @@ static func land(sim: Dictionary, f: Dictionary, floor_y: float) -> void:
 	f.float_t = 0
 	match f.st:
 		"attack":
-			var mv: Dictionary = Moves.MOVES[f.move]
-			if mv.has("plunge") and f.mt >= mv.startup and f.mt < mv.startup + mv.active \
-					and preload("res://weapons/sword/plunge.gd").land(sim, f, floor_y):
-				pass   # the plunge stab: stuck in the floor
-			# (any other aerial plays out on the ground: only a dash, a parry or a hit cuts an attack short, Ray 2026-12-10)
+			pass   # (an aerial plays out on the ground: only a dash, a parry or a hit cuts an attack short, Ray 2026-12-10)
 		"airdash":
 			if f.dash_v.y > 0.3 and absf(f.dash_v.x) > 0.3:   # diagonally down into the floor: the dash-slide, even faster
 				Dash.start_slide(sim, f, int(signf(f.dash_v.x)), true)

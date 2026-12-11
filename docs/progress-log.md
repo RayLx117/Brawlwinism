@@ -4,13 +4,23 @@ What's done and what's next, newest first. Details and file references for each 
 
 ## Next (Ray, 2026-12-11)
 
-- The sword: moveset v2 (Ray's notes: narrower swings at full reach, Sting, Zenith impales, Crosscut nair) and a
-  frame-by-frame combo sheet (tests/sword_combos.py); docs/sword-moveset.md; sheets previews/sword-moves-sheet.png and
-  sword-combos-sheet.png). WAITING for Ray's okay on the sheets; then strip the old sword moves (rise, over, dash, spin,
-  plunge.gd) and build the new ones one at a time, each through the review loop.
+- The sword (Ray: "build the sword moves", 2026-12-11; design docs/sword-moveset.md, sheets in previews/): building one
+  move at a time through the review loop. Done: old kit stripped (plunge.gd > impale.gd, kept for Zenith), Draw Cut, Sting.
+  Next: Lunge Thrust, Rising Moon; then Riposte (+ cut), Passing Slash, Quickdraw (slide hold at the hip); then the aerials
+  (Crosscut two hits, Sky Draw, Zenith impale + fling, Falling Cleave); then combo tests in the real sim. Unbuilt inputs fall
+  back to the fists' moves (Moves._sword_pick).
 - Drowned Tower: Ray liked the faded, foggy look (previews/drowned-tower-painted.gif); Gemini redos (docs/stage-art/drowned.md
   critique in chat) are optional, and if any come back, ease stage_art_drowned.py FADE so it still looks the same. Open: a
   thunder sound (needs a recorded file), the name (no water any more).
+
+## 2026-12-11: the new sword, first two swings
+
+- Old sword kit removed (rising slash, overhead, dash stab, spin, plunge stab, pull-out kick); the impale kept as
+  weapons/sword/impale.gd. Sword input routing: Moves._sword_pick (direction read on every ground press).
+- Draw Cut: raise over the head (blade laid back), step in, two-handed diagonal cut through them at reach, stops just
+  under level. Sting: hands drawn to the chest with the point on them, then a two-handed straight thrust at shoulder height.
+- Keyed sword swings can plant the feet (`plant`, `steps`) and key legs by ankle (fl / bl); planted feet pin the body's
+  lift (ly) to 0 (a lunge's speed was sinking the feet up to 8 px into the floor).
 
 ## 2026-12-11: Drowned Tower painted (Gemini's art in)
 
