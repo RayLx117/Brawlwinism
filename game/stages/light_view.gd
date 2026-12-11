@@ -7,7 +7,7 @@ const Stage = preload("res://stages/stage.gd")
 const Tower = preload("res://stages/tower_view.gd")
 
 const UP_A := 0.32       # the city's light at the bottom of the art
-const UP_H := 900.0      # how far up it reaches (px over the art's bottom)
+const UP_H := 560.0      # how far up it reaches (px over the art's bottom)
 const RED := Color(1.0, 0.16, 0.1)
 const FLASH := Color(0.62, 0.68, 0.85)   # the lightning's light over the stage, at its brightest
 
