@@ -27,6 +27,8 @@ const OVER_K := 3.0          # ...along exp(K * share of the way) (higher: more 
 const LAUNCH_GROW := 1.755   # how much damage adds to knockback: at full damage, launches are 1 + this times as strong
 const KILL_MIN := 0.5        # kill blows only: at 0% they launch this share of their table numbers, growing to the same
 const KILL_POW := 1.5        # 1 + LAUNCH_GROW at full damage along (damage / full) ^ this (a wide spread: 50% ~0.9, 100% ~1.7)
+const LINEAR_KEYS := ["dx", "sp", "ly"]   # pose keys that are lengths, not angles
+const STAND_EDGE := 14.0     # px: getting up, the feet come down at least this far in from the end of the floor
 const GETUP := 0.45          # seconds from the end of the ragdoll to control: flat the first half, rolling upright the second
 const MAX_FALL := 1600.0
 
@@ -51,7 +53,10 @@ const SPINE_POSE := { "tl": 0.08, "hp": 0.0, "ab": 0.0, "ch": 0.0, "dx": 0.0, "s
 
 # ---- the skeleton's points
 enum { P, CB, CF, BB, BF, NK, HD, FE, FW, BE, BW, FK, FA, FT, BK, BA, BT, N_PTS }
-const RAD := [7.0, 4.0, 4.0, 4.0, 4.0, 5.0, 13.0, 4.0, 6.0, 4.0, 6.0, 5.0, 4.0, 3.0, 5.0, 4.0, 3.0]   # px (collision)
+## px (collision), sized to Ray's painted parts (2026-12-11; they are chunkier than the old vector body): the helmet round its
+## painted middle (HEAD_C), knees and elbows the limbs' half-width, ankles down to the boot's sole, the fists
+const RAD := [7.0, 6.0, 6.0, 5.0, 5.0, 8.0, 18.0, 6.0, 8.0, 6.0, 8.0, 7.0, 9.0, 4.0, 7.0, 9.0, 4.0]
+const HEAD_C := Vector2(6.0, -19.5)   # the painted helmet's middle, head space (the head point sits here)
 const MASS := [3.0, 3.0, 3.0, 3.0, 3.0, 2.0, 3.0, 1.0, 1.0, 1.0, 1.0, 1.5, 1.0, 0.5, 1.5, 1.0, 0.5]
 const TORSO := [P, CB, CF, BB, BF, NK]
 ## each joint's moving points and what they hang off (fixed lists: nothing built while it runs)
@@ -154,7 +159,7 @@ static func _points(R: Dictionary) -> Array:
 	pts[BB] = R.abdomen * Vector2(-8.5, -6.5)
 	pts[BF] = R.abdomen * Vector2(8.5, -6.5)
 	pts[NK] = R.chest * Rig.NECK
-	pts[HD] = R.head * Rig.HEAD_MID
+	pts[HD] = R.head * HEAD_C
 	pts[FE] = (R.fa_lo as Transform2D).origin
 	pts[FW] = (R.fa_hd as Transform2D).origin
 	pts[BE] = (R.ba_lo as Transform2D).origin
@@ -192,7 +197,7 @@ static func cal() -> Dictionary:
 		"hf": (R.fl_up as Transform2D).origin - o,                # the hips
 		"hb": (R.bl_up as Transform2D).origin - o,
 		"spine": SPINE_POSE.tl + SPINE_POSE.hp + SPINE_POSE.ab + SPINE_POSE.ch,   # the chest's turn on the body
-		"head": Rig.HEAD_MID.angle(),                             # neck to the head's middle, in head space
+		"head": HEAD_C.angle(),                                   # neck to the head point, in head space
 		"toe": Rig.TOE_TIP.angle(),                               # ankle to toe, in foot space
 		"ua": (pts[FE] - (R.chest * Rig.SHOULDER)).length(), "fa": (pts[FW] - pts[FE]).length(),
 		"ul": (pts[FK] - (R.fl_up as Transform2D).origin).length(), "ll": (pts[FA] - pts[FK]).length(),
@@ -300,16 +305,25 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 			elif not g.down or g.left < -240:
 				g.phase = "recover"
 		return
-	if g.phase == "recover":   # snap upright mid-air and fall normally from there
+	if g.phase == "recover":   # snap upright mid-air and fall normally from there (landing on a floor it reaches: it
+		# finishes righting itself standing on it, never sinking through)
+		var y0: float = f.y
 		f.vy = minf(T.MAX_FALL, f.vy + T.GRAVITY * dt)
 		f.x += f.vx * dt
 		f.y += f.vy * dt
 		f.vx *= pow(0.3, dt)
+		if f.vy > 0.0:
+			var land := Stage.landing(map, f.x, y0, f.y)
+			if not is_nan(land):
+				f.y = land
+				f.vy = 0.0
+				f.vx *= 0.5
 		var k := 1.0 - exp(-28.0 * dt)
 		f.rot = wrapf(f.rot, -PI, PI) * (1.0 - k)
 		_ease_pose(f, Poses.air(clampf(f.vy / 700.0, -1.0, 1.0), 0.0, 0.0), k)
 		if absf(f.rot) < 0.08:
 			f.rot = 0.0
+			_settle_angles(f, Poses.air(clampf(f.vy / 700.0, -1.0, 1.0), 0.0, 0.0))
 			f.rag = {}
 			f.st = "free"
 			f.st_t = 0
@@ -342,21 +356,31 @@ static func step(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 			var w := fmod(u, 0.5) * 2.0 if u < 1.0 else 1.0
 			var sm := w * w * (3.0 - 2.0 * w)
 			f.rot = lerpf(r0, r1, sm)
-			for q in Rig.KEYS:
-				f.pose[q] = lerpf(float(a[q]), float(b[q]), sm)
+			for q in Rig.KEYS:   # (joint angles the short way round: a limb never whips through a whole turn)
+				f.pose[q] = lerpf(float(a[q]), float(b[q]), sm) if q in LINEAR_KEYS else lerp_angle(float(a[q]), float(b[q]), sm)
 		if g.gt >= n:
 			f.rag = {}
 			f.st = "free"
 			f.st_t = 0
 			f.rot = 0.0
-			var fy := Stage.floor_below(map, f.x, f.y - 8.0)
-			f.y = fy if not is_nan(fy) else f.y
+			_settle_angles(f, Poses.idle(f.time * dt))
+			f.x = g.get("sx", f.x)
+			f.y = g.get("sy", f.y)   # (the floor it got up on: standing on it, never off its end)
 			f.ground = true
 
 
 static func _ease_pose(f: Dictionary, target: Dictionary, k: float) -> void:
+	for q in Rig.KEYS:   # (angles the short way round)
+		var d: float = target[q] - f.pose[q]
+		f.pose[q] += (d if q in LINEAR_KEYS else wrapf(d, -PI, PI)) * k
+
+
+## handing the body back to the animation: every joint angle put within a half turn of the pose it is heading for, so the
+## animation's easing never swings a limb the long way round (the ragdoll's angles can be whole turns off)
+static func _settle_angles(f: Dictionary, target: Dictionary) -> void:
 	for q in Rig.KEYS:
-		f.pose[q] += (target[q] - f.pose[q]) * k
+		if not q in LINEAR_KEYS:
+			f.pose[q] = float(target[q]) + wrapf(float(f.pose[q]) - float(target[q]), -PI, PI)
 
 
 ## one frame of the skeleton: sub-steps of gravity, drag, the bones and joints, the stage, then bounce and friction
@@ -409,6 +433,13 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 					var n := _stage(blocks, plats, p, x0, i)
 					if n != Vector2.ZERO:
 						hit[i] = n
+		for it in (2 if any else 0):   # a hard landing can crush a joint past its range against the floor: open it back up,
+			_bones(p, fc, c)             # then out of the stage again
+			_joints(p, fc, c, false, not g.get("landed", false))
+			for i in N_PTS:
+				var n := _stage(blocks, plats, p, x0, i)
+				if n != Vector2.ZERO:
+					hit[i] = n
 		for i in N_PTS:
 			var nv: Vector2 = (p[i] - x0[i]) / h
 			if hit[i] != null:
@@ -473,7 +504,8 @@ static func _physics(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	if flung:
 		_follow(g, p, v, map, fc, c)
 		best = impact
-	if not skid.is_empty() and (skid.vt as Vector2).length() > SKID_V and g.t % SKID_EVERY == 0:
+	if not skid.is_empty() and (skid.vt as Vector2).length() > SKID_V and g.t - int(g.get("skid_t", -99)) >= SKID_EVERY:
+		g.skid_t = g.t   # (the first puff comes the frame it starts sliding)
 		Stage.skid(sim, skid.at, skid.n, skid.vt, "body")
 	if not best.is_empty():
 		Stage.debris(sim, best.at, best.n, best.v, "body", best.vt)
@@ -502,6 +534,11 @@ static func _follow(g: Dictionary, p: Array, v: Array, map: Dictionary, fc: int,
 		p[i] = (p[i] as Vector2) + dp
 		v[i] = (v[i] as Vector2) + dv
 	var near := _near(map, p, was)
+	var plats := []   # a drop-through platform holds the skeleton only where the ball is on it (else the ball, gone
+	for pl in near[1]:   # through it, and the points caught on top would tear the body apart between them)
+		if (g.fl.c as Vector2).y <= float(pl[2]) - float(Fling.FLING.r) + 1.0:
+			plats.append(pl)
+	near[1] = plats
 	for it in 3:   # (the bones settled again round anything pushed out)
 		for i in N_PTS:
 			_stage(near[0], near[1], p, was, i)
@@ -726,20 +763,58 @@ static func _stage(blocks: Array, plats: Array, p: Array, x0: Array, i: int) -> 
 ## the drawn body is placed on the skeleton (its pelvis on the pelvis point); while getting up it stays on the floor
 static func collide(sim: Dictionary, f: Dictionary, map: Dictionary) -> void:
 	var g: Dictionary = f.rag
-	if g.is_empty() or g.phase == "recover":
+	if g.is_empty():
 		return
-	if g.phase == "getup":
-		var box := Rig.bounds(f.R)
-		var fy := Stage.floor_below(map, f.x, box.get_center().y)
-		if not is_nan(fy):
-			f.y -= box.end.y - fy
+	if g.phase == "recover":   # righting itself: the turning body never dips into a floor under it
+		var rb := Rig.bounds(f.R)
+		var ry := Stage.floor_below(map, f.x, rb.get_center().y)
+		if not is_nan(ry) and rb.end.y > ry:
+			f.y -= rb.end.y - ry
 			f.R = Rig.build(f.x, f.y, f.facing, f.pose, f.rot)
+		return
+	if g.phase == "getup":   # on the floor it lies on: the body eases (never snaps) to rest on it, and slides in from the
+		# end of it to where it can stand (lying over the edge, it gets up on the floor, not off it)
+		var box := Rig.bounds(f.R)
+		if not g.has("sy"):
+			var st := _stand(map, f.x, box)
+			g.sy = st.y
+			g.sx = st.x
+			g.x0 = f.x
+			g.e0 = box.end.y - st.y   # how far the lying body's bottom was off the floor as the get-up began
+		var n := T.F(GETUP)
+		var k := smoothstep(0.0, float(n) * 0.5, float(g.gt))
+		f.x = lerpf(float(g.x0), float(g.sx), k)
+		f.R = Rig.build(f.x, f.y, f.facing, f.pose, f.rot)
+		box = Rig.bounds(f.R)
+		f.y -= box.end.y - (float(g.sy) + float(g.e0) * (1.0 - k))
+		f.R = Rig.build(f.x, f.y, f.facing, f.pose, f.rot)
 		return
 	var d: Vector2 = (g.p[P] as Vector2) - (f.R.hips as Transform2D).origin
 	if d.length() > 0.01:
 		f.x += d.x
 		f.y += d.y
 		f.R = Rig.build(f.x, f.y, f.facing, f.pose, f.rot)
+
+
+## where a body lying with this box (feet x) gets up: on the floor its bottom rests on, the feet at least STAND_EDGE in from
+## that floor's ends (the nearest such spot). Returns Vector2(x, floor y)
+static func _stand(map: Dictionary, x: float, box: Rect2) -> Vector2:
+	var best := Vector2(x, box.end.y)
+	var bd := INF
+	for t in Stage.geo(map).tops:
+		var ty: float = t[2]
+		if ty < box.get_center().y - 4.0 or ty > box.end.y + 40.0:   # (a floor under the body, about where its bottom is)
+			continue
+		var a: float = t[0] + STAND_EDGE
+		var b: float = t[1] - STAND_EDGE
+		if a > b:
+			continue
+		var sx := clampf(x, a, b)
+		var d := absf(sx - x) + absf(ty - box.end.y) * 2.0
+		if d < bd:
+			bd = d
+			best = Vector2(sx, ty)
+	return best
 
 
 ## the torso and head (what a limp body hits the stage with), a box round their shapes

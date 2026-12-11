@@ -20,6 +20,13 @@ What's done and what's next, newest first. Details and file references for each 
       crouch_drop / crouch_roll; it used to fold so far the knee sat under its own ankle); the low kick's back-leg keys
       match it.
 - [x] KO skull over the portrait: Ray's new watercolour skull (ui/skull.png), sized by DEATH.w.
+- [x] Crouch: the back knee bends at a right angle, the calf lifted just so the ball of the foot rests on the floor
+      (poses.gd `_crouch_back_leg`, STANCE crouch_knee / crouch_roll).
+- [x] Ragdolls with the painted parts (ragdoll.gd): collision radii sized to the paint (head point at the helmet's middle,
+      HEAD_C); righting itself mid-air lands on floors instead of sinking through; the get-up eases onto the floor (no pop)
+      and picks a standing spot at least STAND_EDGE in from the floor's end (no sliding off edges); joint angles blend the
+      short way round; an extra joint pass after hard landings; the first skid puff comes as the slide starts; a body
+      flung under a drop-through platform no longer gets torn between the platform and the fling's ball.
 - Next: Ray's feedback.
 
 ## 2026-12-10: Ray's painted skins
