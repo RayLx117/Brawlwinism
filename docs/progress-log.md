@@ -25,6 +25,8 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Crouch, Ray's final: hips at the old crouch height (crouch_drop), the back thigh straight up and down, knee at 95°,
       the foot pointed on from the shin bent only 15° (STANCE crouch_knee / crouch_point); its toe reaches a little past the
       floor line onto the ground's top face while the body stays on the front foot (idle sets ly).
+- [x] Crouch walk keeps that back leg (thigh down, knee 95, foot 15), its toe dragging along the floor while the front foot
+      steps; the walk rides at the crouch's height (GAIT.crouch height 21.5).
 - [x] Ragdolls with the painted parts (ragdoll.gd): collision radii sized to the paint (head point at the helmet's middle,
       HEAD_C); righting itself mid-air lands on floors instead of sinking through; the get-up eases onto the floor (no pop)
       and picks a standing spot at least STAND_EDGE in from the floor's end (no sliding off edges); joint angles blend the

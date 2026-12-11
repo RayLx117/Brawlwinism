@@ -135,7 +135,7 @@ const GAIT := {
 		"arm_less": 0.3,     # ...and a little smaller (share)
 	},
 	"crouch": {   # the crouch walk: a low, guarded shuffle (blended in by how far into the crouch, c)
-		"cad": 2.6, "duty": 0.7, "height": 19.0, "bob": 0.5, "centre": -2.0, "spread": 17.0, "land_ff": 0.0, "mid_ff": 0.0, "off_ff": 0.35, "peel": 0.55,
+		"cad": 2.6, "duty": 0.7, "height": 21.5, "bob": 0.5, "centre": -2.0, "spread": 17.0, "land_ff": 0.0, "mid_ff": 0.0, "off_ff": 0.35, "peel": 0.55,
 		"kick": Vector2(-1.5, 6.0), "reach": Vector2(4.0, 6.0),
 		"lean": 0.74, "pelvis": -0.06, "head": -0.14,
 	},
@@ -216,7 +216,21 @@ static func gait(p: float, speed: float, s: float, c := 0.0, bs := 0.0) -> Dicti
 	var arm_k := smoothstep(0.15, 0.85, s)
 	for key in guard:
 		q[key] = guard[key] + (pump[key] - guard[key]) * arm_k
-	return make(q)
+	q = make(q)
+	if c > 0.0:   # the crouch walk (Ray, 2026-12-11): the back leg keeps the crouch's kneel (thigh straight down, knee 95,
+		# foot pointed) and drags its toe along the floor while the front foot steps; the body rides at the floor line, the
+		# pointed toe reaching a little past it as in the crouch
+		var cb := crouch_back()
+		q.bl1 = lerpf(q.bl1, 0.0, c)
+		q.bl2 = lerpf(q.bl2, cb.x, c)
+		q.bf = lerpf(q.bf, cb.y, c)
+		var legs := Rig._legs(Transform2D(Vector2(Rig.S, 0), Vector2(0, Rig.S), Vector2.ZERO), q, 1.0)
+		var lo := -1e9
+		for side in ["f_ft", "b_ft"]:
+			for pt in Rig.SOLE:
+				lo = maxf(lo, (legs[side] * pt).y)
+		q.ly = lerpf(q.ly, floor_y - lo / Rig.S, c)
+	return q
 
 
 ## Stopping and turning: the skid. The stance, sunk lower and braced wider, the body leaning back against the slide
