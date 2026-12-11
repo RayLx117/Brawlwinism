@@ -158,7 +158,7 @@ SCALE = 1.25
 LAYOUT = {
     "n1": (120, 318, [108, 0, "stand"]), "n2": (100, 318, [140, 0, "stand"]), "side": (100, 318, [140, 0, "stand"]),
     "up": (150, 362, [76, -92, "air"]), "riposte": (130, 318, [104, 0, "stand"]), "dash": (120, 318, [112, 0, "stand"]),
-    "slide": (120, 318, [96, 0, "stand"]), "nair": (120, 318, [94, 0, "air"]), "sair": (110, 318, [120, -4, "air"]),
+    "slide": (150, 318, [100, 0, "stand"]), "nair": (120, 318, [94, 0, "air"]), "sair": (110, 318, [120, -4, "air"]),
     "uair": (205, 402, [14, -126, "air"]), "dair": (150, 270, [88, 66, "air"]),
 }
 
@@ -183,6 +183,15 @@ def move_tile(shapes, mid):
         t.d.line([a0, a1], fill=INK, width=SS)
         arrow(t.d, a0, a1, INK, SS)
     draw_body(t, body, 0, 0, False, WASH)
+    if mv.get("held"):   # where the sword rides before the move (the slide: at the hip, as if sheathed)
+        (h0, h1) = mv["held"]
+        p0, p1 = t.pt(*h0), t.pt(*h1)
+        for k in range(10):
+            if k % 2 == 0:
+                a = (p0[0] + (p1[0] - p0[0]) * k / 10, p0[1] + (p1[1] - p0[1]) * k / 10)
+                b = (p0[0] + (p1[0] - p0[0]) * (k + 1) / 10, p0[1] + (p1[1] - p0[1]) * (k + 1) / 10)
+                t.d.line([a, b], fill=INK, width=int(3 * SS))
+        t.d.text(t.pt(h1[0] - 6, h1[1] - 34), "at the hip while sliding", fill=INK, font=font(11, True))
     col = ROLE[mv["role"]]
     hs = D.hits(mv)
     cut = None
