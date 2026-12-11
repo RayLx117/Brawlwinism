@@ -5,8 +5,8 @@ extends Node2D
 ##   rain      = how much rain (0..1): thin ink streaks falling, slanted by the wind
 ##   wind      = the wind's base strength (0..1); gusts come and go on top of it, leaning the rain harder and blowing pale
 ##               spray streaks across
-##   lightning = true: now and then a strike far off, a forked ink bolt with a paper-white core in the sky and the sky flashing paper-white twice
-##               (the stage stays dark in front of it; no glow, just the paper showing through)
+##   lightning = true: now and then a strike far off, one of the map's painted bolts (bolts, set by stage_view; never the
+##               same one twice running) in the sky, and the sky flashing paper-white twice
 
 const Ink = preload("res://art/ink.gd")
 
@@ -19,6 +19,7 @@ const GUST_EVERY := [4.0, 9.0]       # s between gusts
 const STRIKE_EVERY := [7.0, 16.0]    # s between lightning strikes
 const FLASH_A := 0.28       # the sky's flash at its brightest
 const BOLT_T := 0.32        # s a bolt stays
+const BOLT_H := [0.42, 0.62]         # a bolt's height, a share of the screen's (it hangs from the top, ending above the city)
 
 var cfg := {}
 var dark := false           # a night map: the rain and the bolt in light instead of ink
@@ -32,7 +33,9 @@ var _gust_to := 0.0
 var _next_gust := 3.0
 var _strike_t := 99.0       # s since the last strike
 var _next_strike := 5.0
-var _bolt := []             # the bolt's branches: PackedVector2Array each (screen px)
+var bolts := []             # the painted bolts (Texture2D each)
+var _bolt := -1             # the bolt striking now...
+var _bolt_rect := Rect2()   # ...where (screen px; a negative width mirrors it)
 
 
 func _ready() -> void:
@@ -91,24 +94,17 @@ func _process(delta: float) -> void:
 
 func _strike() -> void:
 	_strike_t = 0.0
-	_bolt = []
+	if bolts.is_empty():
+		return
+	var n := _r.randi_range(0, bolts.size() - 1)
+	if n == _bolt and bolts.size() > 1:   # never the same bolt twice running
+		n = (n + 1 + _r.randi_range(0, bolts.size() - 2)) % bolts.size()
+	_bolt = n
+	var tex: Texture2D = bolts[n]
+	var h := GH * _r.randf_range(BOLT_H[0], BOLT_H[1])
+	var w := h * tex.get_width() / tex.get_height() * (-1.0 if _r.randf() < 0.5 else 1.0)
 	var x := _r.randf_range(GW * 0.08, GW * 0.92)
-	var main := _jag(Vector2(x, -10.0), Vector2(x + _r.randf_range(-160.0, 160.0), GH * _r.randf_range(0.45, 0.7)), 14, 26.0)
-	_bolt.append(main)
-	for i in _r.randi_range(1, 3):   # forks off the main line
-		var at := main[_r.randi_range(3, main.size() - 4)]
-		var to := at + Vector2(_r.randf_range(-140.0, 140.0), _r.randf_range(60.0, 160.0))
-		_bolt.append(_jag(at, to, 6, 14.0))
-
-
-## a jagged line from a to b in n steps, wandering up to w px sideways
-func _jag(a: Vector2, b: Vector2, n: int, w: float) -> PackedVector2Array:
-	var out := PackedVector2Array([a])
-	var side := (b - a).orthogonal().normalized()
-	for i in range(1, n):
-		out.append(a.lerp(b, float(i) / n) + side * _r.randf_range(-w, w))
-	out.append(b)
-	return out
+	_bolt_rect = Rect2(x - w * 0.5, -6.0, w, h)
 
 
 ## the flash now (0..1): two quick pulses, the second weaker (light_view.gd lights the stage with it too)
@@ -121,14 +117,9 @@ func _draw() -> void:
 	var f := flash()
 	if f > 0.0:
 		draw_rect(Rect2(-40.0, -40.0, GW + 80.0, GH + 80.0), Color(Ink.PAPER, FLASH_A * f * (1.6 if dark else 1.0)))
-	if _strike_t < BOLT_T and not _bolt.is_empty():
+	if _strike_t < BOLT_T and _bolt >= 0:
 		var a := 1.0 - _strike_t / BOLT_T
-		a = a * a * (0.6 + 0.4 * f)
-		for i in _bolt.size():
-			var w := 3.0 if i == 0 else 1.6
-			var edge := Color(0.7, 0.78, 1.0, 0.35 * a) if dark else Color(Ink.INK, 0.45 * a)
-			draw_polyline(_bolt[i], edge, w + 3.0 * (2.0 if dark else 1.0), true)   # a far ink crack (pale on a night map)...
-			draw_polyline(_bolt[i], Color(Ink.PAPER, 0.9 * a), w * (0.8 if dark else 0.5), true)  # ...with a paper-white core
+		draw_texture_rect(bolts[_bolt], _bolt_rect, false, Color(1, 1, 1, a * a * (0.6 + 0.4 * f)))
 	var k := lean()
 	for d in _drops:
 		var p := Vector2(d[0], d[1])

@@ -126,9 +126,12 @@ When an image comes back, check: its size and proportions, that it lines up with
 
 ---
 
-## Once the images are in (code steps)
+## In the game (2026-12-11)
 
-- The tower and beacon drop in like Practice's surfaces; the beacon's two frames replace the code-drawn mast.
-- Sky and city layers become `image:` backdrop layers (sky 0.9, lights 0.8, far 0.65, near 0.45, low buildings 0.06).
-- A cutter for green images, and an "added" image kind for the black ones (lights, fog, uplight, beacon bloom).
-- Lightning: the sheet cut into six bolts; each strike draws a different one than the last.
+Gemini's images are in `docs/stage-art/drowned/gemini/`; `python3 game/tests/stage_art_drowned.py` turns them into
+`game/stages/art/drowned/`: the sheet cut into the tower's faces and the mast, the sky and tower darkened into the night (its
+`DIM` table), green keyed out of the buildings, black turned to transparency in the lights, fog and lightning, the lightning
+cut into six bolts. Re-run it after replacing any image.
+
+- Both beacon frames came back the same (the lamp too small to tell), so the game keeps one mast and draws the lamp's blink.
+- The lit windows are two of the painted panes with warm light added (stage.gd `tower.lit`).

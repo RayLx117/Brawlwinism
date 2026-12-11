@@ -4,9 +4,17 @@ What's done and what's next, newest first. Details and file references for each 
 
 ## Next (Ray, 2026-12-11)
 
-- Ray's feedback on the night Drowned Tower (previews/drowned-tower-night.gif). Painted art: Ray runs the prompts in
-  docs/stage-art/drowned.md; then the code steps listed at its end (light-added image layers, green cut-out, the beacon
-  frames). A thunder sound would need a recorded file. The name may not fit any more (no water).
+- Ray's feedback on the painted Drowned Tower. A thunder sound would need a recorded file. The name may not fit any more
+  (no water).
+
+## 2026-12-11: Drowned Tower painted (Gemini's art in)
+
+- [x] tests/stage_art_drowned.py: Gemini's images (docs/stage-art/drowned/gemini/) -> stages/art/drowned/ (sheet cut, sky and
+      tower darkened, green keyed, black to transparency, six lightning bolts).
+- [x] Tower faces as painted surfaces; sky, city lights, far/near city, two fog layers, low buildings as `image:` layers
+      (.png or .webp, backdrop_view.art()); the code-drawn night layers removed.
+- [x] Painted mast (lamp blink drawn); painted city uplight and beacon bloom in light_view; lit windows as added light in
+      two painted panes; strikes use the painted bolts, never the same one twice running.
 
 ## 2026-12-11: Drowned Tower at night (Ray's second pass)
 

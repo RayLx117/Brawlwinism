@@ -14,9 +14,11 @@ extends RefCounted
 ##               camera leans toward (a centred stage, whose edges the camera rarely passes)
 ##   dark      = a night map (looks only): the HUD's ink turns pale, the weather draws in light
 ##   tower     = night lighting and the tower's own details (looks only, optional; stages/tower_view.gd and light_view.gd):
-##               windows = the blocks whose fronts get rows of windows; beacon = [x, mast height]: a blinking red light on a
-##               mast at the back of the roof; uplight = the city's light colour [r, g, b], rising from below
-##   weather   = background weather (looks only, optional): { rain, wind, lightning } (stages/weather_view.gd)
+##               lit = the painted front's windows that are lit, their middles [x, y]; beacon = [x, lamp height]: the painted
+##               mast (art beacon.png) at the back of the roof, its red lamp blinking; uplight = the strength of the painted
+##               city light rising from below (art light_city), bloom = the beacon's (art light_beacon)
+##   weather   = background weather (looks only, optional): { rain, wind, lightning } (stages/weather_view.gd); lightning
+##               uses the map art's painted bolts (bolt_0.png, bolt_1.png, ...)
 ##   paint     = the colours of its surfaces, [r, g, b] each: "top" (floors), "side" (walls), "front" (the faces towards us).
 ##               The ground is painted in them and debris knocked off a surface takes them (optional: PAINT otherwise)
 ##
@@ -56,7 +58,8 @@ const MAPS := {
 	# Drowned Tower: the roof of a brutalist tower over a dark city in a storm. A wide block (1200 px) in the middle, its cliffs
 	# running down off the screen; both sides are walls (wall slide, wall jump, ledge pop) and their faces turn into view on
 	# the side the camera leans toward. Lower buildings stand behind it, seen only near its edges. Lit from below by the city,
-	# by a blinking red beacon on its roof and by the lightning. Code-drawn for now (painted art later: docs/stage-art/drowned.md)
+	# by a blinking red beacon on its roof and by the lightning. Painted by Gemini (docs/stage-art/drowned.md), cut and keyed into
+	# stages/art/drowned/ by tests/stage_art_drowned.py
 	"drowned": {
 		"name": "Drowned Tower",
 		"blocks": [[40.0, 540.0, 1240.0, 3200.0]],
@@ -64,9 +67,17 @@ const MAPS := {
 		"turn": 5.0,
 		"dark": true,
 		"paint": { "top": [84, 88, 98], "side": [48, 52, 61], "front": [60, 64, 74] },
-		"backdrop": [["night", 0.9], ["city_haze", 0.8], ["city_far", 0.65], ["city_mid", 0.45], ["lowrise", 0.06]],
+		"art": "res://stages/art/drowned/",
+		"backdrop": [["image:sky", 0.9], ["image:city_lights", 0.8], ["image:city_far", 0.65], ["image:fog_far", 0.6, 0.8],
+			["image:city_near", 0.45], ["image:fog_near", 0.4, 0.6], ["image:lowrise", 0.06]],
+		"surfaces": {
+			"b0_top": ["roof_top", 8.0, 520.0, 1272.0, 560.0],
+			"b0_front": ["tower_front", 40.0, 560.0, 1240.0, 990.0],
+			"b0_side_l": ["tower_side_l", 0.0, 560.0, 0.0, 990.0],
+			"b0_side_r": ["tower_side_r", 0.0, 560.0, 0.0, 990.0],
+		},
 		"weather": { "rain": 1.0, "wind": 0.3, "lightning": true },
-		"tower": { "windows": [0], "beacon": [900.0, 92.0], "uplight": [255, 168, 96] },
+		"tower": { "lit": [[341.0, 652.0], [1138.0, 790.0]], "beacon": [900.0, 80.0], "uplight": 0.35, "bloom": 0.9 },
 		"camera": [-480.0, -310.0, 1760.0, 950.0],   # 16:9, the block's middle under the box's middle
 		"offscreen": [240.0, 240.0, 240.0, 240.0],
 		"spawns": [[420.0, 540.0, 1], [860.0, 540.0, -1]],

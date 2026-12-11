@@ -41,7 +41,7 @@ func run(t) -> void:
 		var bd = StageView.BackdropView.new()
 		for layer in m.get("backdrop", []):
 			var k: String = layer[0]
-			var known := ResourceLoader.exists(m.get("art", "") + k.substr(6) + ".png") if k.begins_with("image:") else bd.has_method("_paint_" + k)
+			var known := StageView.BackdropView.art(m, k.substr(6)) != null if k.begins_with("image:") else bd.has_method("_paint_" + k)
 			t.check(known and float(layer[1]) >= 0.0 and float(layer[1]) < 1.0,
 				tag + "backdrop layer %s is a known kind (or painted image) at a depth in 0..1" % [layer])
 		for key in m.get("surfaces", {}):

@@ -37,6 +37,10 @@ func _ready() -> void:
 		weather = WeatherView.new()
 		weather.cfg = map.weather
 		weather.dark = map.get("dark", false)
+		var i := 0
+		while BackdropView.art(map, "bolt_%d" % i) != null:   # the map's painted lightning bolts
+			weather.bolts.append(BackdropView.art(map, "bolt_%d" % i))
+			i += 1
 		add_child(weather)
 	vignette = VignetteView.new()
 	add_child(vignette)
