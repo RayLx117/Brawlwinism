@@ -63,6 +63,7 @@ const MAPS := {
 	# a test map (tests only, never played): every kind of shape, walls facing both ways, a floating block with a ceiling
 	"lab": {
 		"name": "Lab",
+		"test": true,
 		"blocks": [
 			[100.0, 540.0, 1100.0, 2000.0],    # the ground, open at both ends
 			[1000.0, 100.0, 1100.0, 540.0],    # a pillar on the right end of the ground (wall facing left)
@@ -85,6 +86,11 @@ const BODY_H := 92.0       # a standing fighter's height above the feet, for cei
 
 static func get_map(id: String) -> Dictionary:
 	return MAPS[id]
+
+
+## the maps a player can pick (every map but the test-only ones), in MAPS order
+static func played() -> Array:
+	return MAPS.keys().filter(func(id): return not MAPS[id].get("test", false))
 
 
 # ---------------------------------------------------------------- the shapes, worked out once per map

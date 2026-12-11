@@ -41,6 +41,7 @@ var bot := Bot.new()
 var controls: Node
 var world: Node2D
 var stage_view: Node2D
+var offscreen: Node2D
 var fighter_view: Node2D
 var fx_view: Node2D
 var general_view: Node2D
@@ -117,7 +118,7 @@ func _ready() -> void:
 	hud_view.map_id = sim.map_id
 	hud.add_child(hud_view)
 	_apply_video()
-	var offscreen := OffscreenView.new()
+	offscreen = OffscreenView.new()
 	offscreen.sim = sim
 	offscreen.camera = camera
 	offscreen.fighter_view = fighter_view
@@ -283,6 +284,27 @@ func restart_round() -> void:
 	camera.snap()
 
 
+## play on another map: its views rebuilt, a fresh round
+func set_map(id: String) -> void:
+	start_map = id
+	sim.map_id = id
+	var map := Stage.get_map(id)
+	var i := stage_view.get_index()
+	stage_view.queue_free()
+	stage_view = StageView.new()
+	stage_view.map_id = id
+	world.add_child(stage_view)
+	world.move_child(stage_view, i)
+	camera.box = Stage.camera_box(map)
+	fx_view.map = map
+	fx_view.debris.map = map
+	offscreen.map = map
+	hud_view.map_id = id
+	hud_view.queue_redraw()
+	restart_round()
+	stage_view.look(camera.view)
+
+
 # ---- the pause menu's rows (pause_view.gd calls these)
 
 func act(id: String) -> void:
@@ -330,6 +352,8 @@ func toggle(id: String) -> bool:
 
 ## a choice row: its value's name, and stepping it (d = -1 / +1, wrapping)
 func choice(id: String) -> String:
+	if id == "stage":
+		return Stage.get_map(sim.map_id).name
 	if id.begins_with("v"):
 		return Video.label(video, id)
 	var i := 0 if id == "colour" else 1
@@ -337,12 +361,17 @@ func choice(id: String) -> String:
 
 
 func choice_tint(id: String) -> Color:
-	if id.begins_with("v"):
+	if id.begins_with("v") or id == "stage":
 		return Color(0, 0, 0, 0)
 	return Skins.COLOURS[colours[0 if id == "colour" else 1]][2]
 
 
 func step_choice(id: String, d: int) -> void:
+	if id == "stage":
+		var ids := Stage.played()
+		set_map(ids[posmod(ids.find(sim.map_id) + d, ids.size())])
+		_save_settings()
+		return
 	if id.begins_with("v"):
 		Video.step(video, id, d)
 		_apply_video()
@@ -408,13 +437,15 @@ func _load_settings() -> void:
 			if typeof(c) == TYPE_ARRAY and c.size() == 2:
 				colours = [posmod(int(c[0]), Skins.COLOURS.size()), posmod(int(c[1]), Skins.COLOURS.size())]
 			video = Video.clean(d.get("video", {}))
+			if Stage.played().has(d.get("stage", "")):
+				start_map = d.stage
 	_apply_volume()
 
 
 func _save_settings() -> void:
 	var f := FileAccess.open("user://settings.json", FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({ "volume": volume, "colours": colours, "video": video }))
+		f.store_string(JSON.stringify({ "volume": volume, "colours": colours, "video": video, "stage": start_map }))
 
 
 func set_toggle(id: String, on: bool) -> void:

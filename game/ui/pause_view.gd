@@ -61,6 +61,7 @@ const TABS := {
 	"practice": [
 		["Round", "", "head"],
 		["Restart Round", "restart", "act"],
+		["Stage", "stage", "choice"],
 		["Select Cards", "cards", "act"],
 		["Bot’s Cards", "botcards", "act"],
 		["Training", "", "head"],

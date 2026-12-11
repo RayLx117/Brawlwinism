@@ -13,6 +13,8 @@ const MAX_ZOOM := 1.2   # the closest the camera gets (camera_view.gd)
 
 func run(t) -> void:
 	_shapes(t)
+	t.check(Stage.played().has("practice") and Stage.played().has("mesa") and not Stage.played().has("lab"),
+		"the Stage row offers every map but the test-only ones (got %s)" % [Stage.played()])
 	for id in Stage.MAPS:
 		var m: Dictionary = Stage.get_map(id)
 		var tag := "map %s: " % id
