@@ -4,8 +4,24 @@ What's done and what's next, newest first. Details and file references for each 
 
 ## Next (Ray, 2026-12-11)
 
-- Ray's feedback on Drowned Tower and its weather. Painted art later (surface sheet from tests/stage_sheet.py, generalised
-  to any map, plus a Gemini prompt); a thunder sound would need a recorded file.
+- Ray's feedback on the night Drowned Tower (previews/drowned-tower-night.gif). Painted art: Ray runs the prompts in
+  docs/stage-art/drowned.md; then the code steps listed at its end (light-added image layers, green cut-out, the beacon
+  frames). A thunder sound would need a recorded file. The name may not fit any more (no water).
+
+## 2026-12-11: Drowned Tower at night (Ray's second pass)
+
+- [x] No water (water_view.gd removed). Stage 30% wider again: 1200 px (block 40..1240), camera box -480..1760.
+- [x] Night: `night` sky (dark washes, cloud undersides lit by the city, city haze low at the horizon); map `dark` turns
+      the HUD title pale and draws the rain and bolt in light.
+- [x] City in fog: `city_haze` / `city_far` / `city_mid` / `lowrise` layers. Few, abstract buildings (soft washes, lights as
+      soft dabs in loose bands), heavy layered mist between the layers (only the lights pierce the furthest), and no roof
+      above the tower's (the city shows past the tower's edges). Low buildings stand just past each end.
+- [x] stages/tower_view.gd (map `tower`): big tower windows, two lit; the beacon mast at the back of the roof with a
+      blinking red lamp. stages/light_view.gd: additive light: the city's uplight, the beacon's red glow on the roof, the
+      lightning lighting the stage.
+- [x] Gemini asset plan with prompts: docs/stage-art/drowned.md; surface sheet docs/stage-sheet/drowned-surface-sheet.png
+      (tests/stage_sheet_drowned.py make / cut).
+- Note: captures under Xvfb need `--fixed-fps 60` (software rendering is slow, so real-time effects skip past frames).
 
 ## 2026-12-11: Drowned Tower (Ray picked it from the Mesa mock-ups)
 
