@@ -185,6 +185,19 @@ static func keys_last(f: Dictionary) -> float:
 	return -1.0 if (f.mgrip as Array).is_empty() else float(f.mgrip[-1].f)
 
 
+## the blade is on the far side of the body (a key's `far`, held until a later key says otherwise): drawn behind it
+static func far(f: Dictionary) -> bool:
+	if f.st != "attack" or (f.mgrip as Array).is_empty() or float(f.mt) > keys_last(f):
+		return false
+	var on := false
+	for k in f.mgrip:
+		if float(k.f) > float(f.mt):
+			break
+		if k.has("far"):
+			on = bool(k.far)
+	return on
+
+
 static func _herm(tr: Array, i: int, u: float, h: float, get: Callable) -> float:
 	var u2 := u * u
 	var u3 := u2 * u

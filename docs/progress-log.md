@@ -5,10 +5,19 @@ What's done and what's next, newest first. Details and file references for each 
 ## Next (Ray, 2026-12-11)
 
 - The sword (Ray: "build the sword moves", 2026-12-11; design docs/sword-moveset.md): all 11 moves built and every combo
-  route tested in the real sim. Waiting on Ray's look in the test build; then the review GIFs if Ray wants them.
+  route tested in the real sim. Ray is going through the moves one by one (body and head movement on each); done: the
+  ground string (Draw Cut, Sweeping Cut).
 - Drowned Tower: Ray liked the faded, foggy look (previews/drowned-tower-painted.gif); Gemini redos (docs/stage-art/drowned.md
   critique in chat) are optional, and if any come back, ease stage_art_drowned.py FADE so it still looks the same. Open: a
   thunder sound (needs a recorded file), the name (no water any more).
+
+## 2026-12-11: Ray's sword pass, the ground string
+
+- Draw Cut: the body moves with the swing (weight back and up as it's raised, then the hips drop and the body leans in
+  and down through the cut, head following).
+- Sting replaced by the Sweeping Cut (id still sword_sting): a two-handed horizontal slash drawn side-on with `len`
+  (blade level behind the rear hip, round flat at waist height, wrapping behind the lead shoulder, back round to guard);
+  new key `far` draws the blade behind the body; the torso turns with it (`sp`, move `twist`). Same reach and numbers.
 
 ## 2026-12-11: the new sword, aerials and combos
 

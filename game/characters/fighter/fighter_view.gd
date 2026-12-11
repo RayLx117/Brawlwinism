@@ -498,6 +498,9 @@ func _order(f: Dictionary) -> Array:
 	var parry: bool = (f.st == "parry" or f.st == "parrylock") and f.wpn == ""   # (with a sword the off arm stays behind)
 	var cross_front: bool = parry   # (the back hand's punches stay behind the body, Ray 2026-12-10)
 	var order := []
+	var behind: bool = f.wpn != "" and f.st != "snipe" and Sword.far(f)
+	if behind:   # a swing wrapping round past you: the blade is on the far side of the body
+		order.append(["sword", "", false])
 	if not cross_front:
 		order.append_array([["ba_up", "upper_arm", true], ["ba_lo", "forearm", true], ["ba_hd", "hand", true]])
 	order.append_array([["bl_up", "upper_leg", true], ["bl_ft", "foot", true], ["bl_lo", "lower_leg", true]])
@@ -510,7 +513,7 @@ func _order(f: Dictionary) -> Array:
 	if f.st == "snipe":
 		order.append(["rifle", "", false])   # No Scope's rifle, between the arms
 	order.append_array([["fa_up", "upper_arm", false], ["fa_lo", "forearm", false]])
-	if f.wpn != "" and f.st != "snipe":   # (the sword is put away while the rifle is out)
+	if f.wpn != "" and f.st != "snipe" and not behind:   # (the sword is put away while the rifle is out)
 		order.append(["sword", "", false])   # held in the lead fist: drawn under it, so the fingers wrap the grip
 	order.append(["fa_hd", "hand", false])
 	return order

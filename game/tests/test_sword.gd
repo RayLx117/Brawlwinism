@@ -106,7 +106,7 @@ func _route(gap: float, opener: Dictionary, held: int, steps: Array, air := fals
 
 
 func run(t) -> void:
-	# the two swings: Draw Cut > Sting, a true combo (never out of hitstun between), half the weapon's damage and a bit
+	# the two swings: Draw Cut > Sweeping Cut, a true combo (never out of hitstun between), half the weapon's damage and a bit
 	var s0 := _setup(140.0)
 	var b0: Dictionary = s0.fighters[1]
 	var moves0 := []
@@ -119,11 +119,11 @@ func run(t) -> void:
 				hits[0] += 1
 		if hits[0] == 1 and ss.fighters[1].st != "hitstun":
 			free_between[0] = true)
-	t.check(moves0 == ["sword_draw", "sword_sting"], "Attack, Attack: Draw Cut > Sting (%s)" % ", ".join(moves0))
+	t.check(moves0 == ["sword_draw", "sword_sting"], "Attack, Attack: Draw Cut > Sweeping Cut (%s)" % ", ".join(moves0))
 	t.check(hits[0] == 2 and not free_between[0], "...both land, a true combo")
 	t.check(absf(b0.damage - 8.5) < 0.01, "...for 4 + 4.5 at a base-10 sword (%.1f)" % b0.damage)
 
-	# a third plain Attack never chains: it waits out the Sting and the string's reuse, so it can't loop as a true combo
+	# a third plain Attack never chains: it waits out the Sweeping Cut and the string's reuse, so it can't loop as a true combo
 	s0 = _setup(140.0)
 	moves0 = []
 	var freed := [false]
@@ -135,10 +135,10 @@ func run(t) -> void:
 				nh[0] += 1
 		if nh[0] == 2 and ss.fighters[1].st != "hitstun":
 			freed[0] = true)
-	t.check(moves0 == ["sword_draw", "sword_sting", "sword_draw"], "Attack x3: Draw Cut, Sting, Draw Cut again (%s)" % ", ".join(moves0))
+	t.check(moves0 == ["sword_draw", "sword_sting", "sword_draw"], "Attack x3: Draw Cut, Sweeping Cut, Draw Cut again (%s)" % ", ".join(moves0))
 	t.check(freed[0], "...and they're free before the third swing (no loop)")
 
-	# Draw Cut > Sting > side: the Lunge Thrust ends it, a kill blow
+	# Draw Cut > Sweeping Cut > side: the Lunge Thrust ends it, a kill blow
 	s0 = _setup(140.0)
 	b0 = s0.fighters[1]
 	moves0 = []
@@ -162,7 +162,7 @@ func run(t) -> void:
 	t.check(moves0 == ["sword_rising"], "up + Attack: Rising Moon (%s)" % ", ".join(moves0))
 	t.check(y0 - top[0] > 100.0, "...launches them up (%.0f px)" % (y0 - top[0]))
 
-	# Riposte: a jab into the stance is caught (no damage), the jabber held, and the Riposte Cut lands; Sting chains off it
+	# Riposte: a jab into the stance is caught (no damage), the jabber held, and the Riposte Cut lands; the Sweeping Cut chains off it
 	s0 = _setup(100.0)
 	var a0: Dictionary = s0.fighters[0]
 	b0 = s0.fighters[1]
@@ -174,7 +174,7 @@ func run(t) -> void:
 		Sim.step(s0, [In.make(p0, p0), In.make(p1, p1)])
 		_moves(moves0).call(s0, i)
 		held[0] = held[0] or s0.fighters[1].st == "parried"
-	t.check(moves0.slice(0, 3) == ["sword_riposte", "sword_riposte_cut", "sword_sting"], "down + Attack, caught: Riposte > Riposte Cut > Sting (%s)" % ", ".join(moves0))
+	t.check(moves0.slice(0, 3) == ["sword_riposte", "sword_riposte_cut", "sword_sting"], "down + Attack, caught: Riposte > Riposte Cut > Sweeping Cut (%s)" % ", ".join(moves0))
 	t.check(held[0] and a0.damage == 0.0, "...the jab is stopped dead (no damage) and they're held")
 	t.check(absf(b0.damage - 8.5) < 0.01, "...then cut and stung for 4 + 4.5 (%.1f)" % b0.damage)
 
@@ -246,13 +246,13 @@ func run(t) -> void:
 	var A := In.ATTACK
 	var slide := { 0: In.RIGHT, 22: In.DOWN, 30: A }
 	for r in [
-			["Draw > Sting > Rising Moon > (hop) Zenith", _route(140.0, { 0: A }, 0, [[A, "sword_sting"], [A | In.UP, "sword_rising"],
+			["Draw > Sweeping Cut > Rising Moon > (hop) Zenith", _route(140.0, { 0: A }, 0, [[A, "sword_sting"], [A | In.UP, "sword_rising"],
 				[A | In.UP, "sword_uair", 2]]), 4],
-			["Riposte > Sting > Lunge Thrust", _route(100.0, { 0: A | In.DOWN }, 0, [[A, "sword_sting"], [A | In.RIGHT, "sword_lunge"]],
+			["Riposte > Sweeping Cut > Lunge Thrust", _route(100.0, { 0: A | In.DOWN }, 0, [[A, "sword_sting"], [A | In.RIGHT, "sword_lunge"]],
 				false, true), 3],
 			["Riposte > Rising Moon > Zenith", _route(100.0, { 0: A | In.DOWN }, 0, [[A | In.UP, "sword_rising"],
 				[A | In.UP, "sword_uair", 2]], false, true), 3],
-			["Passing Slash > Sting > Lunge Thrust", _route(260.0, { 0: In.SHIFT | In.RIGHT, 3: A }, 20, [[A, "sword_sting"],
+			["Passing Slash > Sweeping Cut > Lunge Thrust", _route(260.0, { 0: In.SHIFT | In.RIGHT, 3: A }, 20, [[A, "sword_sting"],
 				[A | In.RIGHT, "sword_lunge"]]), 3],
 			["Quickdraw > (hop) Crosscut > Zenith", _route(300.0, slide, 30, [[A, "sword_nair", 2], [0, "sword_nair"],
 				[A | In.UP, "sword_uair"]]), 4],

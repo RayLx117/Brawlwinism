@@ -81,7 +81,7 @@ to the fists' moves (`Moves._sword_pick`).
 | Move | Input | Notes |
 |---|---|---|
 | Draw Cut | Attack | Raised over the head, blade laid back; steps in and cuts down through them two-handed. An `opener`: never chains from a link. |
-| Sting | Attack again | Hands drawn to the chest, point on them; a two-handed straight thrust at shoulder height. |
+| Sweeping Cut | Attack again | Two-handed horizontal slash: hands swept back past the rear hip (blade level behind), then the hips turn through and it comes round flat at waist height, wrapping behind the lead shoulder (`far`) and back round to guard. |
 | Lunge Thrust | Side + Attack (also the string ender) | Off hand reaching out to measure, sword hand cocked back; a long low one-handed lunge. Kill blow. |
 | Rising Moon | Up + Attack | Blade low in front edge-up; meets them at the knees and sweeps up over the head. Launcher, jump-cancel on hit. |
 | Riposte | Down + Attack | Crouched hasso; a hit from in front in its window is caught (no damage, they're held) and the Riposte Cut comes down. |
@@ -96,4 +96,4 @@ to the fists' moves (`Moves._sword_pick`).
 smooth curves, `stop` brings one to rest. A key gives `arm` (the grip's direction from the shoulder, body frame: 0 down, -π/2
 forward, ±π up, and its reach share), `blade` (angle, turned at the wrist) or `spin`, `twist` (edge as drawn 1, turned over
 -1), `len` (signed blade length: shortens toward you, below 0 it points the other way; how a 2D draw turns round the hips),
-`off` (the free arm, with `off_keys`), and the body (`tl hd dx sp`, legs by bend or by ankle `fl`/`bl`, feet `ff bf`).
+`off` (the free arm, with `off_keys`), `far` (the blade on the far side of the body: drawn behind it, held until a later key says otherwise), and the body (`tl hd dx sp`, legs by bend or by ankle `fl`/`bl`, feet `ff bf`).

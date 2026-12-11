@@ -58,7 +58,7 @@ extends RefCounted
 ##             drops one) }];
 ##             the hitbox is live only in the windows, and each window can hit the same fighter again (Crosscut)
 ##   opener    starts a string: a press during another move never chains into it; it comes out once that move ends, after
-##             its reuse delay (the sword's Draw Cut, so Draw Cut > Sting never loops as a true combo)
+##             its reuse delay (the sword's Draw Cut, so Draw Cut > Sweeping Cut never loops as a true combo)
 
 const H := PI / 2.0
 const GUARD_FA := { "fa1": -0.15, "fa2": -2.1 }
@@ -450,7 +450,7 @@ static func pick(ctx: Dictionary) -> String:
 	return "jab"
 
 
-## the sword: two swings (Draw Cut, Sting), then your call by direction; on the ground the direction is read on every press
+## the sword: two swings (Draw Cut, Sweeping Cut), then your call by direction; on the ground the direction is read on every press
 static func _sword_pick(ctx: Dictionary) -> String:
 	if not ctx.ground:
 		if ctx.down and not ctx.up:

@@ -15,7 +15,7 @@ extends RefCounted
 const H := PI / 2.0
 
 const MOVES := {
-	# ---------------------------------------------------------------- the two swings: Draw Cut > Sting
+	# ---------------------------------------------------------------- the two swings: Draw Cut > Sweeping Cut
 	# Draw Cut: from the guard both hands lift the sword over the front of the head, the blade laid back over the shoulder,
 	# weight settling onto the back foot (the tell); then the front foot steps in and the hands drive forward and down, the
 	# wrists snapping the blade over the top so it meets them out at full reach and cuts down through them on a diagonal,
@@ -26,35 +26,50 @@ const MOVES := {
 		"lunge": [7, 8, 225.0], "rec": 11.0, "weight": 1, "reuse": 5, "group": "string", "hold": 5, "plant": true, "opener": true,
 		"steps": [["f", 7, 14], ["b", 10, 19]], "grip": true, "two_hand": true, "front": true, "blade_dir": -1,
 		"keys": [
-			{ "f": 9, "tl": 0.16, "hd": 0.08, "dx": -2.5, "fl": [12.0, 22.5], "bl": [-15.0, 22.5], "ff": 0.0, "bf": 0.0,
-				"arm": [-2.62, 0.76], "blade": -3.75, "twist": 1.0, "stop": true },
-			{ "f": 11, "tl": 0.14, "dx": -3.0, "arm": [-2.68, 0.74], "blade": -3.85, "stop": true },
-			{ "f": 13, "tl": 0.34, "hd": -0.1, "dx": 1.5, "fl": [15.0, 22.5], "bl": [-17.0, 23.0], "bf": 0.3,
+			{ "f": 5, "tl": -0.06, "hd": 0.04, "dx": -2.0, "fl": [12.0, 23.5], "bl": [-14.0, 23.5], "ff": 0.0, "bf": 0.0,
+				"arm": [-2.3, 0.7], "blade": -3.4, "twist": 1.0 },
+			{ "f": 9, "tl": -0.14, "hd": 0.06, "dx": -4.0, "fl": [12.0, 24.6], "bl": [-13.0, 24.4],
+				"arm": [-2.62, 0.76], "blade": -3.75, "stop": true },
+			{ "f": 11, "tl": -0.16, "hd": 0.07, "dx": -4.5, "arm": [-2.68, 0.74], "blade": -3.85, "stop": true },
+			{ "f": 13, "tl": 0.16, "hd": -0.02, "dx": 0.5, "fl": [15.0, 23.4], "bl": [-17.0, 23.6], "bf": 0.3,
 				"arm": [-2.6, 0.82], "blade": -3.35 },
-			{ "f": 15, "tl": 0.5, "hd": -0.28, "dx": 4.5, "fl": [16.0, 23.0], "bl": [-18.0, 23.5], "bf": 0.6,
+			{ "f": 15, "tl": 0.5, "hd": -0.2, "dx": 5.0, "fl": [16.5, 21.6], "bl": [-18.5, 22.2], "bf": 0.6,
 				"arm": [-2.4, 0.95], "blade": -2.55 },
-			{ "f": 19, "tl": 0.58, "hd": -0.35, "dx": 5.5, "arm": [-1.6, 0.95], "blade": -1.17 },
-			{ "f": 24, "tl": 0.55, "hd": -0.3, "dx": 5.0, "arm": [-1.38, 0.86], "blade": -1.02, "stop": true },
+			{ "f": 19, "tl": 0.72, "hd": -0.3, "dx": 6.5, "fl": [17.0, 20.4], "bl": [-19.5, 21.0], "arm": [-1.6, 0.95],
+				"blade": -1.17 },
+			{ "f": 24, "tl": 0.66, "hd": -0.32, "dx": 6.0, "fl": [17.0, 20.6], "bl": [-19.5, 21.2], "arm": [-1.38, 0.86],
+				"blade": -1.02, "stop": true },
 		],
 	},
-	# Sting: both hands draw the sword back to the chest, elbows tucked, the point turned level on them at shoulder height and
-	# the weight sitting back (the aim); then the front foot steps in and the arms drive it straight out along that line, the
-	# body following the point, and it's drawn back the way it went. The long narrow line out to the Lunge Thrust's length.
+	# Sweeping Cut (the 2nd swing; id sword_sting): a two-handed horizontal cut. Out of the Draw Cut the hands sweep back past
+	# the rear hip, the blade turning round level behind you (drawn side-on: it shortens toward you and points back) as the
+	# torso winds away and the weight settles back; then the front foot steps in, the hips and shoulders turn through, and
+	# the blade comes round flat at chest height (short as it turns toward the target, full length at contact), carries on
+	# across, and wraps round past the lead shoulder behind you (`far`: drawn behind the body), the body leaning into it.
 	"sword_sting": {
-		"name": "sting", "air": false, "startup": 16, "active": 4, "recovery": 24, "link": 22, "next": 2, "share": 0.45,
+		"name": "sweeping cut", "air": false, "startup": 16, "active": 4, "recovery": 24, "link": 22, "next": 2, "share": 0.45,
 		"hitbox": [["blade", 4]], "r": 6.0, "stun": 50, "kb": 140.0, "pop": 0.0, "lock": 132.0, "gap": 132.0, "push": 16.0,
 		"lunge": [9, 8, 225.0], "rec": 11.0, "weight": 1, "reuse": 5, "group": "string", "hold": 4, "plant": true,
-		"steps": [["f", 9, 16], ["b", 12, 21]], "grip": true, "two_hand": true, "front": true,
+		"steps": [["f", 9, 16], ["b", 12, 21]], "grip": true, "two_hand": true, "front": true, "twist": 0.8,
 		"keys": [
-			{ "f": 8, "tl": 0.12, "hd": 0.05, "dx": -3.0, "fl": [13.0, 23.0], "bl": [-16.0, 22.5], "ff": 0.0, "bf": 0.0,
-				"arm": [0.15, 0.26], "blade": -1.78, "twist": 1.0, "stop": true },
-			{ "f": 11, "tl": 0.1, "dx": -3.5, "arm": [0.2, 0.24], "blade": -1.76, "stop": true },
-			{ "f": 14, "tl": 0.36, "hd": -0.12, "dx": 1.5, "fl": [16.0, 23.0], "bl": [-17.0, 23.5], "bf": 0.4,
-				"arm": [-1.2, 0.6], "blade": -1.64 },
-			{ "f": 16, "tl": 0.55, "hd": -0.3, "dx": 5.0, "fl": [17.0, 23.0], "bl": [-19.0, 23.5], "bf": 0.7,
-				"arm": [-1.55, 0.97], "blade": -1.57 },
-			{ "f": 20, "tl": 0.6, "hd": -0.34, "dx": 6.0, "arm": [-1.57, 1.0], "blade": -1.57 },
-			{ "f": 24, "tl": 0.5, "hd": -0.28, "dx": 5.0, "arm": [-1.5, 0.88], "blade": -1.55, "stop": true },
+			{ "f": 4, "tl": 0.3, "hd": -0.1, "dx": 2.0, "arm": [-0.4, 0.55], "blade": -1.3, "len": 0.5, "twist": 1.0, "sp": -1.0 },
+			{ "f": 8, "tl": -0.04, "hd": 0.08, "dx": -3.5, "fl": [13.0, 22.8], "bl": [-15.0, 23.0], "ff": 0.0, "bf": 0.0,
+				"arm": [0.55, 0.42], "blade": -1.4, "len": -0.95, "sp": -4.0, "stop": true },
+			{ "f": 11, "tl": -0.07, "hd": 0.1, "dx": -4.0, "fl": [13.0, 22.6], "bl": [-14.5, 22.8], "arm": [0.62, 0.4],
+				"blade": -1.36, "len": -1.0, "sp": -4.5, "stop": true },
+			{ "f": 14, "tl": 0.22, "hd": -0.04, "dx": 1.0, "fl": [16.0, 23.0], "bl": [-17.0, 23.5], "bf": 0.4,
+				"arm": [-0.55, 0.62], "blade": -1.5, "len": -0.2, "sp": 0.0 },
+			{ "f": 16, "tl": 0.48, "hd": -0.14, "dx": 5.5, "fl": [17.0, 21.6], "bl": [-19.0, 22.2], "bf": 0.7,
+				"arm": [-1.38, 0.96], "blade": -1.57, "len": 1.0, "sp": 4.5 },
+			{ "f": 18, "tl": 0.54, "hd": -0.18, "dx": 6.5, "arm": [-1.25, 0.82], "blade": -1.6, "len": 0.45, "sp": 5.0 },
+			{ "f": 20, "tl": 0.5, "hd": -0.2, "dx": 6.5, "fl": [17.0, 21.4], "bl": [-19.0, 22.0], "arm": [-1.7, 0.6],
+				"blade": -1.45, "len": -0.45, "sp": 4.0, "far": true },
+			{ "f": 25, "tl": 0.36, "hd": -0.16, "dx": 5.0, "arm": [-2.05, 0.5], "blade": -1.3, "len": -0.85, "sp": 3.0,
+				"stop": true },
+			{ "f": 30, "tl": 0.26, "hd": -0.1, "dx": 3.5, "arm": [-1.75, 0.5], "blade": -1.75, "len": -0.15, "sp": 1.0 },
+			{ "f": 32, "tl": 0.2, "hd": -0.06, "dx": 2.5, "arm": [-1.55, 0.5], "blade": -2.05, "len": 0.45, "sp": 0.0,
+				"far": false },
+			{ "f": 36, "tl": 0.12, "hd": 0.0, "dx": 1.0, "arm": [-1.35, 0.5], "blade": -2.05, "len": 1.0, "stop": true },
 		],
 	},
 	# ---------------------------------------------------------------- ground enders and specials
@@ -123,7 +138,7 @@ const MOVES := {
 	},
 	# the Riposte Cut (not picked by a press: the Riposte's counter): straight out of the stance, the blade tips back over the
 	# shoulder as the front foot steps in, and the hands throw it forward and down across them on a short diagonal. Counts as the 1st swing:
-	# Sting chains off it.
+	# the Sweeping Cut chains off it.
 	"sword_riposte_cut": {
 		"name": "riposte cut", "air": false, "startup": 6, "active": 4, "recovery": 18, "link": 14, "next": 1, "share": 0.4,
 		"hitbox": [["blade", 4]], "r": 6.0, "stun": 54, "kb": 110.0, "pop": 0.0, "lock": 110.0, "gap": 110.0, "push": 14.0,
@@ -141,7 +156,7 @@ const MOVES := {
 	# Passing Slash (Attack in or just out of a dash): one hand. The trailing blade comes up behind and over the lead shoulder
 	# as the dash carries you in, the free arm reaching forward; then the arm whips it over and forward in a flat, slightly
 	# falling arc at head height as the rear leg drives, the free arm swinging back for balance, and the run's speed skids
-	# out under you. Counts as the 1st swing: Sting chains off it.
+	# out under you. Counts as the 1st swing: the Sweeping Cut chains off it.
 	"sword_passing": {
 		"name": "passing slash", "air": false, "startup": 11, "active": 5, "recovery": 26, "link": 21, "next": 1, "share": 0.4,
 		"hitbox": [["blade", 4]], "r": 6.0, "stun": 52, "kb": 130.0, "pop": 0.0, "lock": 112.0, "gap": 112.0, "push": 12.0,
