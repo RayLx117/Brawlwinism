@@ -304,10 +304,10 @@ func act(id: String) -> void:
 			pause_view.close()
 			cards_view.open(1 if id == "botcards" else 0, loadouts[1 if id == "botcards" else 0])
 		"cards_back":
-			var at := 3 if cards_view.who == 1 else 2
+			var at := "botcards" if cards_view.who == 1 else "cards"
 			cards_view.close()
 			pause_view.open()
-			pause_view.sel = at
+			pause_view.focus_row(at)
 
 
 func toggle(id: String) -> bool:

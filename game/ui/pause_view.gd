@@ -1,8 +1,7 @@
 extends Node2D
 ## The pause menu (Esc / Start): a wash of paper over the frozen fight and one ink-bordered sheet split in two. On the left
-## the menu: the actions (Resume, Restart Round, the card screens, Controls, Main Menu) and the settings sections (Practice,
-## Video, Audio). On the right the picked section's rows, previewed while you browse the left and entered with ok / right
-## (back with B / Esc). No bumper tabs, so it never clashes with the card screens' tabs. Keyboard, controller and mouse
+## the menu: Resume, Practice Tools, Settings, Main Menu, Exit Game (asks yes / no first). On the right the picked section's
+## rows (grouped under small headings), previewed while you browse the left and entered with ok / right (back with B / Esc). No bumper tabs, so it never clashes with the card screens' tabs. Keyboard, controller and mouse
 ## (hover picks, click activates). Cosmetic and UI only: what a row does is up to the host (main.gd), through act(id),
 ## toggle / set_toggle, level / set_level, choice / choice_tint / step_choice and enabled(id).
 
@@ -14,14 +13,15 @@ const GW := 1280.0
 const GH := 720.0
 const X0 := 190.0          # the sheet
 const X1 := 1090.0
-const Y0 := 96.0
-const Y1 := 604.0
+const Y0 := 34.0
+const Y1 := 690.0
 const DIV_X := X0 + 296.0  # the brush line between the menu and the section
 const SIDE_X := X0 + 56.0  # the menu's labels
 const PX := DIV_X + 50.0   # the section's labels
-const ROW0 := Y0 + 128.0   # the first row's middle (both sides)
-const SROW := 40.0         # px between menu rows...
-const PROW := 44.0         # ...and section rows
+const ROW0 := Y0 + 122.0   # the first row's middle (both sides)
+const SROW := 46.0         # px between menu rows...
+const PROW := 40.0         # ...and section rows
+const CONFIRM := Rect2(450, 270, 380, 170)   # the Exit Game yes / no card
 const VAL_X0 := 800.0      # a value's ‹ ... › span
 const VAL_X1 := X1 - 30.0
 const SWITCH_X := 880.0
@@ -46,22 +46,24 @@ const CONTROLS := [   # [what it does, keyboard, controller]
 	["Pause", "Esc", "Start"],
 ]
 
-## the menu: [label, id, kind]; "act" runs host.act(id), "tab" shows a section, "controls" the Controls pop-up
+## the menu: [label, id, kind]; "act" runs host.act(id), "tab" shows a section, "exit" asks yes / no, then host.act("quit")
 var side := [
 	["Resume", "resume", "act"],
-	["Restart Round", "restart", "act"],
-	["Select Cards", "cards", "act"],
-	["Bot’s Cards", "botcards", "act"],
-	["Practice", "practice", "tab"],
-	["Video", "video", "tab"],
-	["Audio", "audio", "tab"],
-	["Controls", "controls", "controls"],
+	["Practice Tools", "practice", "tab"],
+	["Settings", "settings", "tab"],
 	["Main Menu", "home", "act"],
+	["Exit Game", "quit", "exit"],
 ]
-## each section's rows: [label, id, kind]; "toggle" flips host.toggle(id); "level" steps host.level(id) (0..1) by a tenth with
-## left / right (ok and a click step it up, wrapping; a click on the bar sets it there); "choice" steps host.step_choice(id, d)
+## each section's rows: [label, id, kind]; "head" a small heading (never picked); "act" runs host.act(id) ("controls" opens the
+## Controls pop-up); "toggle" flips host.toggle(id); "level" steps host.level(id) (0..1) by a tenth with left / right (ok and a
+## click step it up, wrapping; a click on the bar sets it there); "choice" steps host.step_choice(id, d)
 const TABS := {
 	"practice": [
+		["Round", "", "head"],
+		["Restart Round", "restart", "act"],
+		["Select Cards", "cards", "act"],
+		["Bot’s Cards", "botcards", "act"],
+		["Training", "", "head"],
 		["Bot parries", "botparry", "toggle"],
 		["Hitboxes", "boxes", "toggle"],
 		["No card cooldowns", "nocd", "toggle"],
@@ -69,7 +71,8 @@ const TABS := {
 		["Your colour", "colour", "choice"],
 		["Bot’s colour", "botcolour", "choice"],
 	],
-	"video": [
+	"settings": [
+		["Video", "", "head"],
 		["Display mode", "vmode", "choice"],
 		["Resolution", "vres", "choice"],
 		["Monitor", "vscreen", "choice"],
@@ -77,9 +80,10 @@ const TABS := {
 		["Frame rate cap", "vfps", "choice"],
 		["Screen shake", "shake", "level"],
 		["Show FPS", "showfps", "toggle"],
-	],
-	"audio": [
+		["Audio", "", "head"],
 		["Volume", "volume", "level"],
+		["Help", "", "head"],
+		["Controls", "controls", "act"],
 	],
 }
 var host: Object
@@ -93,6 +97,8 @@ var _sel_t := 0.0          # s since the pick last moved
 var _k := {}               # each switch's eased position (by id), 0 off .. 1 on
 var _controls := false
 var _ct := 0.0
+var _confirm := false      # the Exit Game yes / no card is up...
+var _yes := false          # ...and Yes is picked (No is, by default)
 var _last_mouse := Vector2(-999, -999)
 
 
@@ -108,6 +114,7 @@ func open() -> void:
 	_t = 0.0
 	_sel_t = 0.0
 	_controls = false
+	_confirm = false
 	_k = {}
 	for rows in TABS.values():
 		for it in rows:
@@ -120,6 +127,21 @@ func close() -> void:
 	is_open = false
 	visible = false
 	_controls = false
+	_confirm = false
+
+
+## open with the focus on a section row (back from the card screens: on Select Cards / Bot's Cards)
+func focus_row(id: String) -> void:
+	for i in side.size():
+		if side[i][2] != "tab":
+			continue
+		var rs: Array = TABS[side[i][1]]
+		for j in rs.size():
+			if rs[j][1] == id and rs[j][2] != "head":
+				_pick(i)
+				in_tab = true
+				psel = j
+				return
 
 
 func rows() -> Array:
@@ -128,6 +150,11 @@ func rows() -> Array:
 
 func _enabled(id: String) -> bool:
 	return host.enabled(id) if host.has_method("enabled") else true
+
+
+## a section row that can be picked now (not a heading, not greyed out)
+func _pickable(it: Array) -> bool:
+	return it[2] != "head" and _enabled(it[1])
 
 
 ## one drawn frame of menu input: ui = the presses since the last frame (controls.gd take_ui())
@@ -141,6 +168,13 @@ func step(ui: Dictionary, delta: float) -> void:
 	if _controls:
 		if ui.has("back") or ui.has("pause") or ui.has("ok") or ui.has("attack"):
 			_controls = false
+	elif _confirm:
+		if ui.has("left") or ui.has("right"):
+			_yes = not _yes
+		if ui.has("ok"):
+			_answer(_yes)
+		elif ui.has("back") or ui.has("pause"):
+			_answer(false)
 	elif in_tab:
 		_step_tab(ui)
 	elif ui.has("pause") or ui.has("back"):
@@ -167,7 +201,7 @@ func _step_tab(ui: Dictionary) -> void:
 	if ui.has("down"):
 		_pick_row(_next_row(1))
 	var it: Array = rs[psel]
-	if not _enabled(it[1]):
+	if not _pickable(it):
 		return
 	if ui.has("ok"):
 		_activate_row(psel)
@@ -189,7 +223,7 @@ func _next_row(d: int) -> int:
 	var i := psel
 	for _n in rs.size():
 		i = posmod(i + d, rs.size())
-		if _enabled(rs[i][1]):
+		if _pickable(rs[i]):
 			return i
 	return psel
 
@@ -200,7 +234,15 @@ func _pick(i: int) -> void:
 		_sel_t = 0.0
 	if side[sel][2] == "tab" and tab != side[sel][1]:
 		tab = side[sel][1]
-		psel = 0
+		psel = _first_row()
+
+
+func _first_row() -> int:
+	var rs := rows()
+	for i in rs.size():
+		if _pickable(rs[i]):
+			return i
+	return 0
 
 
 func _pick_row(i: int) -> void:
@@ -215,19 +257,33 @@ func _activate_side(i: int) -> void:
 		"tab":
 			_pick(i)
 			in_tab = true
-			psel = 0 if _enabled(rows()[0][1]) else _next_row(1)
+			psel = _first_row()
 			_sel_t = 0.0
-		"controls":
-			_controls = true
+		"exit":
+			_confirm = true
+			_yes = false
 			_ct = 0.0
 		_:
 			host.act(it[1])
+
+
+## the Exit Game card's answer
+func _answer(yes: bool) -> void:
+	_confirm = false
+	if yes:
+		host.act("quit")
 
 
 ## run section row i: a switch flips, a choice steps on, a level steps up a tenth (wrapping)
 func _activate_row(i: int) -> void:
 	var it: Array = rows()[i]
 	match it[2]:
+		"act":
+			if it[1] == "controls":
+				_controls = true
+				_ct = 0.0
+			else:
+				host.act(it[1])
 		"toggle":
 			host.set_toggle(it[1], not host.toggle(it[1]))
 		"choice":
@@ -256,7 +312,12 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion:
 		var p := get_local_mouse_position()
-		if p.distance_to(_last_mouse) > 3.0 and not _controls:   # only real movement picks, so a resting cursor can't fight the keys
+		if p.distance_to(_last_mouse) > 3.0 and _confirm:
+			_last_mouse = p
+			var at := _confirm_at(p)
+			if at >= 0:
+				_yes = at == 1
+		elif p.distance_to(_last_mouse) > 3.0 and not _controls:   # only real movement picks, so a resting cursor can't fight the keys
 			_last_mouse = p
 			var i := _side_at(p)
 			if i >= 0:
@@ -264,7 +325,7 @@ func _input(e: InputEvent) -> void:
 				_pick(i)
 			else:
 				var j := _row_at(p)
-				if j >= 0 and _enabled(rows()[j][1]):
+				if j >= 0 and _pickable(rows()[j]):
 					if not in_tab:
 						in_tab = true
 						_sel_t = 0.0
@@ -275,6 +336,13 @@ func _input(e: InputEvent) -> void:
 			_controls = false
 			return
 		var mp := get_local_mouse_position()
+		if _confirm:
+			var at := _confirm_at(mp)
+			if at >= 0:
+				_answer(at == 1)
+			elif not CONFIRM.has_point(mp):
+				_answer(false)
+			return
 		var i := _side_at(mp)
 		if i >= 0:
 			in_tab = false
@@ -282,7 +350,7 @@ func _input(e: InputEvent) -> void:
 			_activate_side(i)
 			return
 		var j := _row_at(mp)
-		if j < 0 or not _enabled(rows()[j][1]):
+		if j < 0 or not _pickable(rows()[j]):
 			return
 		in_tab = true
 		_pick_row(j)
@@ -313,6 +381,38 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if _controls:
 		_draw_controls()
+	if _confirm:
+		_draw_confirm()
+
+
+## the Exit Game card's answers: 0 No, 1 Yes, -1 neither (at p)
+func _confirm_at(p: Vector2) -> int:
+	var y := CONFIRM.position.y + 118.0
+	if absf(p.y - y) > 24.0:
+		return -1
+	for k in 2:
+		if absf(p.x - (CONFIRM.get_center().x + (k * 2 - 1) * 70.0)) < 60.0:
+			return k
+	return -1
+
+
+## the Exit Game card: "Exit the game?", No and Yes side by side (No picked first)
+func _draw_confirm() -> void:
+	var e := MI.pop(minf(1.0, _ct / POP_RISE))
+	draw_rect(Rect2(-20, -20, GW + 40, GH + 40), Color(236.0 / 255, 228.0 / 255, 211.0 / 255, 0.45 * minf(1.0, _ct / POP_RISE)))
+	var r := CONFIRM
+	draw_set_transform(r.get_center() * (1.0 - e), 0.0, Vector2(e, e))
+	MI.card(self, r, 481)
+	MI.title(self, "Exit the game?", Vector2(r.get_center().x, r.position.y + 56), 30, 491)
+	var y := r.position.y + 118.0
+	for k in 2:
+		var on := (k == 1) == _yes
+		var x := r.get_center().x + (k * 2 - 1) * 70.0
+		var col := Ink.INK if on else MI.DIM
+		var w := MI.text(self, Type.italic(700 if on else 600), ["No", "Yes"][k], Vector2(x, y + 8), 26, col, 0)
+		if on:
+			MI.underline(self, x - w * 0.5, w, y, 1.0, 495 + k)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## the menu on the left
@@ -320,7 +420,7 @@ func _draw_side(e: float) -> void:
 	for i in side.size():
 		var it: Array = side[i]
 		var y := ROW0 + i * SROW
-		var on := i == sel and not _controls
+		var on := i == sel and not _controls and not _confirm
 		var lit := on and not in_tab
 		var shown: bool = it[2] == "tab" and it[1] == tab   # the section on the right
 		var col := Ink.INK if lit or (shown and in_tab) else MI.DIM
@@ -347,6 +447,11 @@ func _draw_tab(e: float) -> void:
 	for i in rs.size():
 		var it: Array = rs[i]
 		var y := ROW0 + i * PROW
+		if it[2] == "head":   # a small heading over its rows, with a faint brush rule
+			var hw := MI.text(self, Type.italic(700), it[0], Vector2(PX - 14, y + 8), 18, Color(Ink.INK, 0.55 * f))
+			Ink.fill_stroke(self, Ink.brush_path(PackedVector2Array([Vector2(PX + hw + 2, y + 2), Vector2(VAL_X1, y + 1)]), 1.6, 0.1, 0.5, 0.3, 560 + i),
+				Color(Ink.INK, 0.18 * f))
+			continue
 		var ok := _enabled(it[1])
 		var a := f * (1.0 if ok else 0.35)
 		var on := in_tab and i == psel and not _controls
@@ -356,6 +461,8 @@ func _draw_tab(e: float) -> void:
 			MI.underline(self, PX, w, y, minf(1.0, _sel_t / SWEEP), 480 + i)
 			MI.tick(self, DIV_X + 18, y, 490 + i)
 		match it[2]:
+			"act":   # opens something: a chevron at the right
+				MI.text(self, Type.italic(600), "›", Vector2(VAL_X1, y + 8), 25, Color(col, col.a * a), 1)
 			"toggle":
 				MI.switch(self, SWITCH_X, y, _k.get(it[1], 0.0), 500 + i * 3, wash, a)
 			"level":

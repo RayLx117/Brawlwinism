@@ -2,6 +2,12 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## 2026-12-11: pause menu, second pass
+
+- [x] Menu: Resume, Practice Tools, Settings, Main Menu, Exit Game. Practice Tools: Round (Restart Round, Select Cards,
+      Bot's Cards) and Training (the switches, both colours). Settings: Video, Audio, Help (Controls), under small headings.
+      Exit Game asks "Exit the game?" (No picked first; B / Esc = No). Back from the card screens lands on their row.
+
 ## 2026-12-11: painted Practice stage (Gemini art)
 
 - [x] Surface sheet for painting (docs/stage-sheet/, tests/stage_sheet.py make / cut): every face unfolded at 2 px per game
