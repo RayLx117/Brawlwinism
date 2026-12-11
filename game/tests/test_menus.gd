@@ -95,6 +95,8 @@ func run(t) -> void:
 	pause.step({ "ok": true }, 0.016)
 	t.check(pause.in_tab and pause.rows()[pause.psel][1] == "restart", "pause: ok enters on Restart Round (the heading is skipped)")
 	pause.step({ "down": true }, 0.016)
+	t.check(pause.rows()[pause.psel][1] == "stage", "pause: the Stage row sits under Restart Round")
+	pause.step({ "down": true }, 0.016)
 	host.acted.clear()
 	pause.step({ "ok": true }, 0.016)
 	t.check(host.acted == ["cards"], "pause: Select Cards is in Practice Tools")
