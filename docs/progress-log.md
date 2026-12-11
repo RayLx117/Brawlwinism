@@ -11,7 +11,12 @@ What's done and what's next, newest first. Details and file references for each 
       part the air instead: 3 curved ink lines a side open at the fist or foot's face and stream back along the limb's
       sides, fading and drifting outward (fx_view.gd `_split`, SPLIT table). All fist effects follow the arms as drawn
       (fighter_view.gd `_fit_arms`), and the hairlines no longer reach past the tip.
-- Next: Ray's feedback on the air split and the hairlines; then the impact star and spikes.
+- [x] Impacts: the ink star and spikes are gone (Ray: too spiky, like ferrofluid); a hit throws only the ink drops (and
+      kicks the camera).
+- [x] Drops land only on real surfaces: each step checks the path against the map's floors and platforms (from above),
+      walls and ceilings (fx_view.gd `_surface_hit`) and splats flat along what it meets; one that meets nothing falls on out
+      of sight (no more splats in mid-air next to a platform). Test: tests/test_fx.gd.
+- Next: Ray's feedback on the impacts.
 
 ## 2026-12-10: shadows and the run's feet
 

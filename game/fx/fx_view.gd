@@ -4,9 +4,9 @@ extends Node2D
 ##     same look as the sword's; HAIR_LIMB), on the limbs as drawn; moves marked swing "split" (the jab, the split kick)
 ##     instead part the air: curved ink lines open from the fist or foot's front and stream back along its sides (SPLIT);
 ##   - the telegraph: on a kill blow's wind-up, ink motes are drawn in onto the striking limb;
-##   - the impact: a jagged ink star at the contact point, tapered ink spikes thrown out from it along the hit,
-##     and ink drops flung after it that splat where they land. All of it scales with the hit's weight (light, medium, heavy,
-##     kill); kill blows also kick the camera along the hit (camera_view.gd kick).
+##   - the impact: ink drops flung from the contact point along the hit; a drop only ever stops on a real surface (a floor,
+##     a platform from above, a wall or a ceiling) and splats flat along it, else it falls on out of sight. More drops the
+##     heavier the hit (light, medium, heavy, kill); hits also kick the camera along the hit (camera_view.gd kick).
 ##   - the parry: a sharp burst of short ink ticks straight back at the attacker.
 ##   - stage debris: chips and dust in the colours of the surface hit (fx/debris_view.gd, from Stage.debris events).
 ##   - a sword's swing (Ray's design, from the prototype): invisible points along the blade each leave a thin, fading ink
@@ -25,13 +25,8 @@ const FighterView = preload("res://characters/fighter/fighter_view.gd")
 const Ink = preload("res://art/ink.gd")
 const DebrisView = preload("res://fx/debris_view.gd")
 
-const SPIKES := [5, 7, 9, 12]           # impact spikes for light, medium, heavy, kill
-const SPIKE_LEN := [22.0, 30.0, 40.0, 58.0]
-const SPIKE_W := [3.6, 4.6, 5.8, 7.4]
-const IMPACT_LIFE := [0.18, 0.22, 0.26, 0.34]
-const STAR_R := [19.0, 23.0, 28.0, 34.0]   # the ink star's size for light, medium, heavy, kill
-const STAR_POINTS := [7, 8, 9, 11]
-const DROPS := [3, 5, 8, 14]
+const DROPS := [3, 5, 8, 14]            # impact drops for light, medium, heavy, kill
+const DROP_FLY := 2.0                    # s a drop that never meets a surface keeps falling before it's dropped
 const KICK := [1.5, 2.5, 4.0, 9.0]       # camera kick (px) along the hit
 const MAX_DROPS := 260
 ## sword swing hairlines: n points from `from` (0 guard, 1 tip) along the blade; each line lasts a life picked in this range per
@@ -54,8 +49,7 @@ var camera: RefCounted
 var alpha := 1.0
 
 var _rng := RandomNumberGenerator.new()
-var _impacts := []     # { p, dir: Vector2, w (0-3), t, spikes: [[angle, len, width, delay]] }
-var _drops := []       # { p, v, r, t, floor, splat (-1 flying, else s since landing), sx }
+var _drops := []       # { p, v, r, t, splat (-1 flying, else s since landing), n: the surface's way out, sx, c }
 var _motes := []       # telegraph motes { from, id, limb, t, life }
 var _ticks := []       # parry ticks { p, a, len, t }
 var debris: Node2D     # stage debris (fx/debris_view.gd), drawn over the stage and the fighters
@@ -256,13 +250,10 @@ func _blade(f: Dictionary) -> void:
 		var sp := vel.length()
 		if sp >= SHED.speed:
 			var n: int = mini(SHED.max, int(floor(sp / 60.0 * SHED.rate + _rng.randf())))
-			var floor_y := Stage.floor_below(map, tip.x, tip.y) if not map.is_empty() else INF
 			for i in n:
-				if _drops.size() >= MAX_DROPS:
-					_drops.pop_front()
 				var u: float = 0.45 + 0.55 * _rng.randf()
-				_drops.append({ "p": guard.lerp(tip, u), "v": vel * 0.12 * u + Vector2(_rng.randf_range(-25, 25), _rng.randf_range(-25, 25)),
-					"r": _rng.randf_range(0.35, 0.8), "t": 0.0, "floor": floor_y, "splat": -1.0 })
+				_drop(guard.lerp(tip, u), vel * 0.12 * u + Vector2(_rng.randf_range(-25, 25), _rng.randf_range(-25, 25)),
+					_rng.randf_range(0.35, 0.8))
 	var live: bool = blade and f.mt >= mv.startup and f.mt < mv.startup + mv.active
 	if not live:
 		h.live = false
@@ -340,40 +331,67 @@ func _impact(e: Dictionary) -> void:
 	burst(p, dir, w)
 
 
-## an ink impact at p along dir, weight w (0 light .. 3 kill): the star, spikes, drops and a camera kick (also the Divine
-## General's hits, companions/general/general_view.gd)
+## an ink impact at p along dir, weight w (0 light .. 3 kill): the drops and a camera kick (also the Divine General's hits,
+## companions/general/general_view.gd)
 func burst(p: Vector2, dir: Vector2, w: int) -> void:
-	var spikes := []
-	for i in SPIKES[w]:
-		var back: bool = i >= SPIKES[w] - 1 - w / 2   # a couple thrown back the other way, shorter
-		var a := dir.angle() + _rng.randf_range(-1.05, 1.05) + (PI if back else 0.0)
-		var l: float = SPIKE_LEN[w] * _rng.randf_range(0.55, 1.0) * (0.5 if back else 1.0)
-		spikes.append([a, l, SPIKE_W[w] * _rng.randf_range(0.7, 1.1), _rng.randf_range(0.0, 0.03)])
-	var jag := []
-	for i in STAR_POINTS[w]:
-		jag.append(_rng.randf_range(0.7, 1.15))
-	_impacts.append({ "p": p, "dir": dir, "w": w, "t": 0.0, "spikes": spikes, "life": IMPACT_LIFE[w], "jag": jag,
-		"rot": _rng.randf() * TAU })
-	var floor_y := Stage.floor_below(map, p.x, p.y) if not map.is_empty() else INF
 	for i in DROPS[w]:
-		if _drops.size() >= MAX_DROPS:
-			_drops.pop_front()
 		var a := dir.angle() + _rng.randf_range(-0.9, 0.9) - 0.25
-		var v := Vector2.from_angle(a) * _rng.randf_range(160.0, 340.0 + 60.0 * w)
-		_drops.append({ "p": p, "v": v, "r": _rng.randf_range(1.0, 2.0 + 0.6 * w), "t": 0.0, "floor": floor_y, "splat": -1.0 })
+		_drop(p, Vector2.from_angle(a) * _rng.randf_range(160.0, 340.0 + 60.0 * w), _rng.randf_range(1.0, 2.0 + 0.6 * w))
 	if camera != null:
 		camera.kick(dir, KICK[w])
 
 
+## a flying ink drop (the oldest go once there are MAX_DROPS)
+func _drop(p: Vector2, v: Vector2, r: float, col := Ink.INK) -> void:
+	if _drops.size() >= MAX_DROPS:
+		_drops.pop_front()
+	_drops.append({ "p": p, "v": v, "r": r, "t": 0.0, "splat": -1.0, "c": col })
+
+
+## the first stage surface the move from p to q meets: [where, its way out (normal)], or [] if none. Floors and platforms
+## stop it from above only; walls and ceilings only when it's moving into them
+func _surface_hit(p: Vector2, q: Vector2) -> Array:
+	if map.is_empty():
+		return []
+	var g := Stage.geo(map)
+	var best := 2.0
+	var out := []
+	var d := q - p
+	if d.y > 0.0:
+		for t in g.tops:
+			var y: float = t[2]
+			if p.y <= y and q.y >= y:
+				var k := (y - p.y) / d.y
+				var x := p.x + d.x * k
+				if k < best and x >= t[0] and x <= t[1]:
+					best = k
+					out = [Vector2(x, y), Vector2.UP]
+	elif d.y < 0.0:
+		for c in g.ceilings:
+			var y: float = c[2]
+			if p.y >= y and q.y <= y:
+				var k := (y - p.y) / d.y
+				var x := p.x + d.x * k
+				if k < best and x >= c[0] and x <= c[1]:
+					best = k
+					out = [Vector2(x, y), Vector2.DOWN]
+	if d.x != 0.0:
+		for f in g.faces:
+			var x: float = f[0]
+			if d.x * f[3] < 0.0 and (p.x - x) * (q.x - x) <= 0.0:
+				var k := (x - p.x) / d.x
+				var y := p.y + d.y * k
+				if k < best and y >= f[1] and y <= f[2]:
+					best = k
+					out = [Vector2(x, y), Vector2(f[3], 0.0)]
+	return out
+
+
 ## ink and grit thrown from p: n drops round the angle a (+- spread), at vmin..vmax px/s, up to rmax px across
 func _spray(p: Vector2, a: float, spread: float, n: int, vmin: float, vmax: float, rmax: float) -> void:
-	var floor_y := Stage.floor_below(map, p.x, p.y) if not map.is_empty() else INF
 	for i in n:
-		if _drops.size() >= MAX_DROPS:
-			_drops.pop_front()
 		var v := Vector2.from_angle(a + _rng.randf_range(-spread, spread)) * _rng.randf_range(vmin, vmax)
-		_drops.append({ "p": p + Vector2(_rng.randf_range(-8.0, 8.0), 0.0), "v": v, "r": _rng.randf_range(0.9, rmax), "t": 0.0,
-			"floor": floor_y, "splat": -1.0 })
+		_drop(p + Vector2(_rng.randf_range(-8.0, 8.0), 0.0), v, _rng.randf_range(0.9, rmax))
 
 
 ## _spray in a colour: share = how many of the drops take it (the rest ink)
@@ -403,15 +421,11 @@ func _ko(e: Dictionary) -> void:
 	n = n.normalized() if n != Vector2.ZERO else Vector2.UP
 	var red := 0.2 + 0.6 * clampf(float(e.get("damage", 0.0)) / Ragdoll.MAX_DAMAGE, 0.0, 1.0)
 	for i in 70:
-		if _drops.size() >= MAX_DROPS:
-			_drops.pop_front()
 		var big := i < 40
 		var a := n.angle() + _rng.randf_range(-1.0, 1.0) * (1.0 if big else 1.3)
 		var p := edge + Vector2(_rng.randf_range(-20.0, 20.0), _rng.randf_range(-20.0, 20.0))
 		var vel := Vector2.from_angle(a) * (_rng.randf_range(300.0, 1100.0) if big else _rng.randf_range(200.0, 900.0)) + Vector2(0, -120)
-		var floor_y := Stage.floor_below(map, p.x, p.y) if not map.is_empty() else INF
-		_drops.append({ "p": p, "v": vel, "r": _rng.randf_range(1.2, 3.4) if big else _rng.randf_range(0.8, 1.8), "t": 0.0,
-			"floor": floor_y, "splat": -1.0, "c": Ink.RED if _rng.randf() < red else Ink.INK })
+		_drop(p, vel, _rng.randf_range(1.2, 3.4) if big else _rng.randf_range(0.8, 1.8), Ink.RED if _rng.randf() < red else Ink.INK)
 	if camera != null:
 		camera.kick(n, 10.0)
 
@@ -430,23 +444,24 @@ func _process(delta: float) -> void:
 	for sp in _splits:
 		sp.t += delta
 	_splits = _splits.filter(func(sp): return sp.t < sp.life)
-	for im in _impacts:
-		im.t += delta
-	_impacts = _impacts.filter(func(im): return im.t < im.life + 0.05)
 	for d in _drops:
 		d.t += delta
 		if d.splat < 0.0:
 			d.v.y += 2200.0 * delta
 			d.v *= pow(0.4, delta)
 			var np: Vector2 = d.p + d.v * delta
-			if np.y >= d.floor:
-				np.y = d.floor
+			var hit := _surface_hit(d.p, np)
+			if hit.is_empty():
+				d.p = np
+			else:   # splat flat along the surface, spread by how fast it slid along it
+				d.p = hit[0]
+				d.n = hit[1]
 				d.splat = 0.0
-				d.sx = clampf(absf(d.v.x) / 220.0, 0.6, 2.2)
-			d.p = np
+				var along := Vector2(-d.n.y, d.n.x)
+				d.sx = clampf(absf(d.v.dot(along)) / 220.0, 0.6, 2.2)
 		else:
 			d.splat += delta
-	_drops = _drops.filter(func(d): return (d.splat < 0.0 and d.t < 1.2) or (d.splat >= 0.0 and d.splat < 0.9))
+	_drops = _drops.filter(func(d): return (d.splat < 0.0 and d.t < DROP_FLY) or (d.splat >= 0.0 and d.splat < 0.9))
 	for m in _motes:
 		m.t += delta
 	_motes = _motes.filter(func(m): return m.t < m.life)
@@ -479,9 +494,8 @@ func _draw() -> void:
 			_blob(d.p, d.r, d.v.angle(), stretch, 1.0, 1.0, d.get("c", Ink.INK))
 		else:
 			var k: float = 1.0 - smoothstep(0.4, 0.9, d.splat)
-			_blob(d.p + Vector2(0, -0.6), d.r * 1.15, 0.0, d.sx * 1.6, k * 0.85, 0.45, d.get("c", Ink.INK))
-	for im in _impacts:
-		_draw_impact(im)
+			var n: Vector2 = d.n
+			_blob(d.p + n * 0.6, d.r * 1.15, n.angle() + PI / 2.0, d.sx * 1.6, k * 0.85, 0.45, d.get("c", Ink.INK))
 	for k in _ticks:
 		var u: float = k.t / 0.16
 		var a := Vector2.from_angle(k.a)
@@ -513,49 +527,6 @@ func _draw_split(sp: Dictionary) -> void:
 			if w < 0.15:
 				continue
 			draw_line(pts[j - 1] + off * (j - 1) / (pts.size() - 1), pts[j] + off * j / (pts.size() - 1), Color(Ink.INK, al), w, true)
-
-
-## the impact: a jagged ink star stabs out at the contact point and shrinks away into its points while longer spikes fly off
-## along the hit
-func _draw_impact(im: Dictionary) -> void:
-	var w: int = im.w
-	var u: float = clampf(im.t / im.life, 0.0, 1.0)
-	var R: float = STAR_R[w]
-	if u < 0.4:   # stabs out at once, then shrinks away into its points as the spikes fly off
-		var size := 1.0 - smoothstep(0.08, 0.4, u)
-		_star(im, R * (0.75 + 0.5 * u) * size, 0.4 + 0.25 * u, Ink.INK)
-	for s in im.spikes:
-		var t: float = im.t - s[3]
-		if t <= 0.0:
-			continue
-		var v := clampf(t / im.life, 0.0, 1.0)
-		var grow := 1.0 - pow(1.0 - minf(1.0, v / 0.3), 3.0)   # out fast...
-		var fly := smoothstep(0.3, 1.0, v)                     # ...then the base chases the tip off
-		var a := Vector2.from_angle(s[0])
-		var r0: float = R * 0.7
-		var p_tip: Vector2 = im.p + a * (r0 + s[1] * (grow + 0.35 * fly))
-		var p_base: Vector2 = im.p + a * (r0 + s[1] * 1.3 * fly)
-		if p_base.distance_to(p_tip) < 1.0:
-			continue
-		_spike(p_base, p_tip, s[2] * (1.0 - 0.5 * fly), Ink.INK)
-
-
-## the impact's jagged star (its points longer along the hit): points out to r, in to r * ri between them
-func _star(im: Dictionary, r: float, ri: float, col: Color) -> void:
-	var pts := PackedVector2Array()
-	var jag: Array = im.jag
-	var n := jag.size()
-	var d: Vector2 = im.dir
-	for i in n * 2:
-		var a: float = TAU * i / (n * 2) + im.rot
-		var q := Vector2.from_angle(a)
-		var rr: float = r
-		if i % 2 == 0:
-			rr *= jag[i / 2] * (1.0 + 0.45 * absf(q.dot(d)))
-		else:
-			rr *= ri
-		pts.append(im.p + q * rr)
-	draw_colored_polygon(pts, col)
 
 
 ## a tapered brush spike from a (thick) to b (a point)
