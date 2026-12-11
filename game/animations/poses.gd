@@ -344,9 +344,9 @@ static var ROLL_OPEN := make({ "tl": -0.15, "hd": -0.1, "fa1": -2.3, "fa2": -0.5
 static var DASH := make({ "tl": 0.85, "hd": -0.55, "fa1": 1.0, "fa2": -0.05, "ba1": 1.15, "ba2": -0.05, "fl1": -0.9, "fl2": 1.5, "bl1": 0.75, "bl2": 0.9, "ff": 0.3, "bf": 0.6 })
 ## slide (Slide 3): laid back on the hip, the lead leg shot out along the floor with the heel skimming it (toe up), the back
 ## leg folded under, the back hand trailing on the floor behind, the lead fist up in guard, chin down looking ahead
-static var SLIDE := make({ "tl": -0.85, "hd": 0.55, "fa1": -1.35, "fa2": -1.7, "ba1": 1.62, "ba2": -0.15, "fl1": -1.5, "fl2": 0.05, "bl1": -1.1, "bl2": 2.6, "ff": -0.5, "bf": 2.8 })
+static var SLIDE := make({ "tl": -0.85, "hd": 0.55, "fa1": -1.35, "fa2": -1.7, "ba1": 1.62, "ba2": -0.15, "fl1": -1.5, "fl2": 0.05, "bl1": -2.15, "bl2": 1.85, "ff": -0.9, "bf": 0.05 })
 ## the dash-slide at full speed: lower and flatter still, laid right back, the guard tucked in
-static var SLIDE_LOW := make({ "tl": -1.15, "hd": 0.8, "fa1": -1.6, "fa2": -1.5, "ba1": 2.02, "ba2": -0.1, "fl1": -1.6, "fl2": 0.0, "bl1": -1.35, "bl2": 2.85, "ff": -0.55, "bf": 2.95 })
+static var SLIDE_LOW := make({ "tl": -1.15, "hd": 0.8, "fa1": -1.6, "fa2": -1.5, "ba1": 2.02, "ba2": -0.1, "fl1": -1.6, "fl2": 0.0, "bl1": -2.35, "bl2": 1.95, "ff": -0.95, "bf": 0.05 })
 ## fast fall: lead foot stamped straight down, toe pointed, other knee tucked up, guard held tight
 static var FASTFALL := make({ "tl": -0.04, "hd": 0.05, "fa1": -1.0, "fa2": -1.85, "ba1": -0.55, "ba2": -2.1, "fl1": 0.12, "fl2": 0.05, "bl1": -1.35, "bl2": 2.15, "ff": 1.25, "bf": 0.5 })
 static var JUMP := make({ "tl": 0.24, "hd": -0.12, "fa1": -0.85, "fa2": -1.75, "ba1": -0.3, "ba2": -2.0, "fl1": -1.35, "fl2": 1.75, "bl1": -0.25, "bl2": 1.25, "ff": 0.45, "bf": 0.6 })

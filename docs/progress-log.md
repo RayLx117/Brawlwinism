@@ -12,6 +12,9 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Grounded animations: dash punch keeps both soles on the floor (feet.gd `plant: "skid"`: feet ride the skid, one floor
       line; back leg keyed within reach); slide rests the trailing knee, shin, foot and back hand on the floor; crouch up on
       the ball of the back foot (STANCE crouch_roll / crouch_wide); crouch walk a wider base.
+- [x] Slide legs re-posed with moderate joint bends (no deep fold) so the painted parts stay joined: lead leg out along
+      the floor toe up, trailing knee raised with its foot under the lead knee. The round contact shadow is gone (the cast
+      shadow replaces it).
 - [x] KO skull over the portrait: Ray's new watercolour skull (ui/skull.png), sized by DEATH.w.
 - Next: Ray's feedback.
 
