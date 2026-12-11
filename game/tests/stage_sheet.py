@@ -183,8 +183,9 @@ def cut(src, out):
 	im = Image.open(src).convert("RGBA")
 	if im.size != (W, H):
 		im = im.resize((W, H), Image.LANCZOS)
-	for pid, label, kind, box, _, _ in PIECES:
-		im.crop(box).save(os.path.join(out, pid + ".png"))
+	for pid, label, kind, (x0, y0, x1, y1), _, _ in PIECES:   # trimmed off the box's ink outline, back to full size
+		t = 4 if min(x1 - x0, y1 - y0) > 40 else 2
+		im.crop((x0 + t, y0 + t, x1 - t, y1 - t)).resize((x1 - x0, y1 - y0), Image.LANCZOS).save(os.path.join(out, pid + ".png"))
 	print("cut", len(PIECES), "pieces into", out)
 
 
