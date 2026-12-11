@@ -24,7 +24,7 @@ const MAPS := {
 			[1180.0, -1400.0, 1780.0, 540.0],  # the back wall, from the floor up off the screen
 		],
 		"platforms": [[280.0, 510.0, 400.0], [790.0, 1020.0, 400.0]],   # 140 px up: a full jump (188) lands on them
-		"backdrop": [["image:bg_sky", 0.85], ["image:bg_far", 0.65], ["image:bg_mid", 0.45], ["image:bg_near", 0.25]],
+		"backdrop": [["image:bg_sky", 0.85], ["image:bg_far", 0.65, 0.6], ["image:bg_mid", 0.45, 0.55], ["image:bg_near", 0.25, 0.45]],
 		# Ray's painted surfaces (stages/art/practice/, cut from the surface sheet by tests/stage_sheet.py): [file, x0, y0, x1, y1]
 		# in the world; a side face's y0..y1 run along its front edge (its depth is unfolded across the image)
 		"art": "res://stages/art/practice/",

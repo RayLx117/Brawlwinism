@@ -2,6 +2,7 @@ extends Node2D
 ## The depth behind a stage (cosmetic): layers listed in the map's "backdrop" as [kind, depth], back to front. Depth 0 moves with
 ## the stage, 1 would stay fixed on the screen; a layer in between moves and zooms only that share less than the stage as the
 ## camera moves (parallax), so the stage reads as standing in front of a deep space, like a Brawlhalla backdrop.
+## An optional third number fades a layer (its strength, 1 = as painted), so the backdrop never fights the fighters.
 ## Painted layers: "image:<name>" draws stages/art/<map>/<name>.png (Ray's art), back to front like the rest.
 ## Each layer is painted once, at rest (the camera centred on the map, zoom 1, the layer lined up with the world), over the
 ## camera edge plus stage_view.EDGE; look() only moves it. Kinds: "paper" (the sheet of graph paper the whole stage sits on),
@@ -40,6 +41,8 @@ func _ready() -> void:
 		else:
 			l.paint = Callable(self, "_paint_" + kind)
 		add_child(l)
+		if entry.size() > 2:   # [kind, depth, strength]: the layer faded to this share (1 = as painted)
+			l.modulate.a = float(entry[2])
 		_layers.append([l, float(entry[1])])
 
 
