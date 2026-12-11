@@ -92,6 +92,15 @@ func _edge(x: float, n: int, k := 1.0) -> Array:
 	return [x, x, false]
 
 
+## a floating slab's end at x (n: -1 left, +1 right): [front x, back x, side shows]. Unlike a block's hidden end, both ends
+## lean toward vx (front pushed away, back pulled in, by their own depth), so the far end leans more and the top narrows
+## toward the back, as in true perspective, instead of fanning out
+func _slab_edge(x: float, n: int, k := 1.0) -> Array:
+	var d := _d(x, k)
+	var s := signf(vx - x)
+	return [x - s * d, x + s * d, (vx - x) * n > 0.0]
+
+
 ## whether something solid sits right under block i (it stands on another block's top)
 func _stands(map: Dictionary, i: int) -> bool:
 	var b: Array = map.blocks[i]
@@ -285,8 +294,8 @@ func _platforms(map: Dictionary, clip: PackedVector2Array) -> void:
 	for pi in map.platforms.size():
 		var p: Array = map.platforms[pi]
 		var y: float = p[2]
-		var L := _edge(p[0], -1, k)
-		var R := _edge(p[1], 1, k)
+		var L := _slab_edge(p[0], -1, k)
+		var R := _slab_edge(p[1], 1, k)
 		var tf := y + PD
 		var tb := y - PD
 		var top := PackedVector2Array([Vector2(L[0], tf), Vector2(R[0], tf), Vector2(R[1], tb), Vector2(L[1], tb)])

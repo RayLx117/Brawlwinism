@@ -13,6 +13,9 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Backdrop: Ray's 4 painted layers (`image:<name>` kind): sky 0.85, far blocks 0.65, mid city 0.45, near pillars 0.25.
 - Note: Gemini's sheet came back at 1600 x 900 (pieces upscaled 2.4x, a bit soft); a 3840 x 2160 sheet drops straight in
   (tests/stage_sheet.py cut).
+- [x] Backdrop faded (a layer's 3rd number is its strength: far 0.6, mid 0.55, near 0.45).
+- [x] Platforms in true perspective (ground_view.gd `_slab_edge`): both ends lean toward vx, so the tops narrow toward
+      the back instead of fanning out.
 - Next: Ray's feedback on the painted stage.
 
 ## 2026-12-11: pause menu overhaul
