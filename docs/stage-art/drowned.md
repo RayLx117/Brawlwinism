@@ -1,111 +1,134 @@
 # Drowned Tower: painted assets for Gemini
 
-Every piece the stage needs as painted art, with its size and a prompt ready to paste. Paste the **style** block at the
-start of each prompt. Ask for the exact size; if Gemini returns a smaller image (it did for Practice: 1600 x 900), that's
-fine as long as the proportions match, but full size looks sharper.
+Every piece the stage needs as painted art. Each one has an image to attach (a template sheet or a rough layout sketch) and
+a prompt to paste. Start every prompt with the **style** block. Ask for the exact size; a smaller image with the same
+proportions still works (Practice's came back at 1600 x 900), but full size looks sharper.
 
-When an image comes back, check: size and proportions, the boxes or edges lined up, the background colour flat (for keyed
-images), no text or signatures, and the style matching the rest of the game.
+Images: `docs/stage-sheet/drowned-surface-sheet.png` (make it with `python3 game/tests/stage_sheet_drowned.py make`) and
+`docs/stage-art/drowned/sketch-*.png` (`python3 game/tests/stage_sketch_drowned.py`). Every background sketch uses one
+canvas, 3840 x 2298: the whole area the camera can show. The red dashed line is the tower's roof line (no building above
+it), and the dashed box is where the fighting tower stands in front.
+
+When an image comes back, check: its size and proportions, that it lines up with its sketch or boxes, a flat background
+(green or black), no leftover guide lines or text, and the same style as the rest of the game.
 
 **Style** (start of every prompt):
 
 > Hand-painted 2D game art for a platform fighter. Ink on paper: bold dry-brush ink strokes, watercolour stain fills with
 > soft tide-line edges and paper texture showing through. Night, in a rainstorm. Dark blue-grey ink washes; light painted
-> as warm amber watercolour blooms (city light) and one red point (a beacon). No digital glow, no lens flare, no airbrushed
-> gradients, no flat vector shapes, no text, no signature.
+> as warm amber watercolour blooms. No digital glow, no lens flare, no airbrushed gradients, no flat vector shapes, no text,
+> no signature.
 
-Backgrounds marked **green** must be one flat colour, pure #00FF00, so the game can cut the art out. Backgrounds marked
-**black** are pure #000000: the game adds those images as light.
+**Backgrounds:** a **green** image is flat pure #00FF00 so the game can cut the art out. A **black** image is pure
+#000000; the game adds it on top as light or mist, so its black parts don't show.
 
 ---
 
-## 1. Tower surfaces (the fighting building): template sheet
+## 1. The fighting tower and its beacon (template sheet)
 
-- File: `docs/stage-sheet/drowned-surface-sheet.png` (3840 x 2160). Attach it and ask Gemini to paint over it.
-- Becomes: the roof (where fighters stand), the front wall with its windows, and the two side walls that turn into view.
-- Cut back into pieces with `python3 game/tests/stage_sheet_drowned.py cut <painted.png>`.
+- Attach `docs/stage-sheet/drowned-surface-sheet.png` (3840 x 2160).
+- Becomes: the roof the fighters stand on, the front wall, the two side walls that turn into view, and the beacon mast
+  (lamp off and lamp on; the game switches between them to blink).
+- Cut it back into pieces with `python3 game/tests/stage_sheet_drowned.py cut <painted.png>`.
 
-> [style] Paint over this template sheet exactly. Keep every grey box where it is and exactly its size; paint only inside
-> the boxes; leave the grey and the text untouched. The boxes are the faces of a tall brutalist concrete tower, unfolded
-> flat: the long thin box on top is its flat ROOF seen from above (weathered wet concrete, puddles, a few drains, a low
-> parapet line along its bottom edge); under it the big box is its FRONT wall (board-formed concrete, rain streaks,
-> stains, three rows of tall narrow dark window recesses, evenly spaced, every window dark); the two narrow boxes are its
-> LEFT and RIGHT SIDE walls (the same concrete, more shadowed, no windows). Lit softly from below by warm city light: the
-> bottom of the walls a little warmer. Paint flat and straight-on, no perspective inside a box, no sky, no people.
+> [style] Paint over this template sheet exactly. Keep every box where it is and exactly its size; paint only inside the
+> boxes; leave the grey and the text untouched. The grey boxes are the faces of a tall brutalist concrete tower, unfolded
+> flat: the long thin box at the top is its flat ROOF seen from above (weathered wet concrete, puddles, a drain or two, a
+> low parapet line along its bottom edge); the big box is its FRONT wall (board-formed concrete, rain streaks and stains,
+> three rows of large tall window recesses, evenly spaced, every window dark); the two narrow boxes are its LEFT and RIGHT
+> SIDE walls (the same concrete, more in shadow, no windows). Lit softly from below by warm city light: the bottom of the
+> walls a little warmer. In each of the two GREEN boxes paint the same thin black ink lattice radio mast standing on the
+> box's bottom edge along the dashed line (two legs narrowing upward, zig-zag cross braces, a base plate), about 80% of the
+> box's height, with a small round aviation lamp on top: in the left box the lamp is off (dull dark red), in the right box
+> it is on (bright red). Keep the green flat around the masts. Paint flat and straight-on, no perspective inside a box, no
+> sky, no people.
 
-(The game lights one or two windows itself; ask for all of them dark.)
+(The game lights one or two of the windows itself, so ask for all of them dark.)
 
-## 2. Sky (furthest layer)
+## 2. Sky
 
-- 3840 x 2300, opaque. Laid behind everything, moves the least.
+- Attach `sketch-sky.png`. 3840 x 2298, opaque. The furthest layer.
 
-> [style] A wide night sky over a city in a rainstorm, 3840 x 2300. Heavy layered storm clouds in deep blue-grey ink washes,
-> darkest at the top. The lower fifth glows with warm amber city light reflected off low cloud and rain haze, as if a huge
-> city lies just below the bottom edge. Clouds' undersides catch faint warm light. No buildings, no moon, no stars,
-> no lightning.
+> [style] Following the attached layout sketch, 3840 x 2298: a night sky over a city in a rainstorm. Heavy layered storm
+> clouds in deep blue-grey ink washes, darkest at the top. Below the red line, the sky glows with warm amber city light
+> reflected off low cloud and rain haze. The clouds' undersides catch faint warm light. No buildings, no moon, no stars, no
+> lightning.
 
-## 3. Distant city lights in fog (black, added as light)
+## 3. Distant city lights (black)
 
-- 3840 x 2300 on pure black. Sits just in front of the sky.
+- Attach `sketch-city-lights.png`. 3840 x 2298 on black. Just in front of the sky.
 
-> [style] On a pure black background (#000000), 3840 x 2300: a distant city skyline almost entirely swallowed by thick fog
-> and rain, painted only as light. Faint pale outlines of building edges, and many soft warm amber and a few cool white
-> window lights blooming through the fog in loose horizontal bands, as soft watercolour dabs. A few tiny red lights on far
-> masts. Everything in the bottom 40% of the image; the top 60% stays pure black. The skyline is low and flat: no building
-> rises above 45% from the bottom.
+> [style] Following the attached layout sketch, on pure black (#000000), 3840 x 2298: a distant city almost lost in thick
+> fog and rain, painted only as light. Very faint pale outlines of building edges, and soft warm amber (and a few cool
+> white) window lights blooming through the fog in loose horizontal bands, as soft watercolour dabs. A few tiny red lights
+> on far masts. Everything stays below the red line; above it is pure black.
 
 ## 4. Far city (green)
 
-- 3840 x 1400 on pure #00FF00. Building bottoms run off the bottom edge.
+- Attach `sketch-city-far.png`. 3840 x 2298 on green.
 
-> [style] On a flat pure green background (#00FF00), 3840 x 1400: a far city skyline seen through rain fog. Six to eight
-> simple, abstract building silhouettes, widely spaced with big gaps between them, low and flat-topped (none taller than
-> 60% of the image height), soft-edged blue-grey washes fading into fog toward the bottom. A few bands of soft warm window
-> light. No details: no antennas, no signs, no readable windows grids. The bottoms of the buildings run off the bottom edge.
+> [style] Following the attached layout sketch, on flat pure green (#00FF00), 3840 x 2298: seven simple, abstract building
+> shapes where the sketch puts them, widely spaced, flat-topped, every roof below the red line. Soft-edged blue-grey washes
+> half lost in fog, fading paler toward the bottom. A few loose bands of soft warm window light. No details: no antennas,
+> no signs, no window grids. Bottoms run off the bottom edge.
 
 ## 5. Near city (green)
 
-- 3840 x 1200 on pure #00FF00.
+- Attach `sketch-city-near.png`. 3840 x 2298 on green.
 
-> [style] On a flat pure green background (#00FF00), 3840 x 1200: a nearer city skyline in the rain. Five or six abstract
-> dark building blocks (deep blue-black ink washes, crisp dry-brush edges), widely spaced, flat-topped, none taller than
-> 55% of the image height; their tops catch a thin line of warm light. Loose bands of soft lit windows (warm amber, a few
-> cool white), mostly dark. Painted loosely: an impression, not detail. Bottoms run off the bottom edge.
+> [style] Following the attached layout sketch, on flat pure green (#00FF00), 3840 x 2298: six abstract dark buildings
+> where the sketch puts them (deep blue-black ink washes, crisp dry-brush edges), widely spaced, flat-topped, every roof
+> below the red line; a thin line of warm light along each roof. Loose bands of soft lit windows, mostly dark. An
+> impression, not detail. Bottoms run off the bottom edge.
 
-## 6. Low buildings beside the tower (green, two images)
+## 6. Low buildings beside the tower (green)
 
-- Two images, each 1400 x 1000 on pure #00FF00: one for the left of the tower, one for the right. They show only when the
-  camera nears the tower's edges.
+- Attach `sketch-lowrise.png`. 3840 x 2298 on green. These only show when the camera nears the tower's edges.
 
-> [style] On a flat pure green background (#00FF00), 1400 x 1000: two or three low dark brutalist buildings side by side,
-> their flat roofs at different heights between 30% and 55% down from the top, parapet edges catching thin warm light,
-> rooftops wet. A few warm lit windows in loose rows, most dark. Their bottoms run off the bottom edge. Nothing in the top
-> 30% of the image.
+> [style] Following the attached layout sketch, on flat pure green (#00FF00), 3840 x 2298: low dark brutalist buildings
+> only where the sketch puts them, left and right, stepping down away from the middle; the middle stays flat green. Flat wet
+> roofs with parapet edges catching thin warm light, a few warm lit windows in loose rows, most dark. Bottoms run off the
+> bottom edge.
 
-(Ask twice: once "for the left side, the tallest roof at the right end", once "for the right side, the tallest roof at the
-left end", so both step down away from the tower.)
+## 7. Fog (black, two layers)
 
-## 7. The beacon (green, two frames)
+- Attach `sketch-fog-far.png`, then `sketch-fog-near.png`. Each 3840 x 2298 on black. The game adds them in front of the
+  far city and the near city, so the mist layers up with distance.
 
-- 1024 x 512 on pure #00FF00: two cells side by side, 512 x 512 each, the same mast in both.
+> [style] Following the attached layout sketch, on pure black (#000000), 3840 x 2298: low-lying rain mist painted as pale
+> grey-blue watercolour washes, very soft and translucent, in long drifting horizontal banks where the sketch puts them,
+> thickest near the bottom and fading out upward. Faint warm tint where it is lowest. Nothing else; the rest stays black.
 
-> [style] On a flat pure green background (#00FF00), 1024 x 512, two square cells side by side showing the same object
-> twice: a thin black ink lattice radio mast (two legs narrowing upward, zig-zag cross braces, a small base plate), about
-> 360 px tall, standing upright and centred in each cell, with a small round aviation lamp on top. Left cell: the lamp off,
-> dull dark red. Right cell: the lamp on, bright red with a small soft red watercolour bloom around it. Nothing else.
+(For the near layer add: "thinner and patchier than a far mist layer, with gaps".)
 
-## 8. Lightning (black, added as light), optional
+## 8. Light (black)
 
-- Three images, each 1024 x 2048 on pure #000000.
+- City uplight: attach `sketch-light-city.png`, 3840 x 2298 on black.
+- Beacon bloom: attach `sketch-light-beacon.png`, 512 x 512 on black.
 
-> [style] On a pure black background (#000000), 1024 x 2048: one forked lightning bolt from the top edge downward, a bright
-> white core with a thin pale blue ink edge, two or three side forks, ending around 70% down. Painted with a brush, jagged
-> and uneven. Nothing else.
+> [style] Following the attached sketch, on pure black (#000000), 3840 x 2298: warm amber city light rising from the bottom
+> edge, painted as soft, uneven watercolour washes (blotchy, with tide lines, never a smooth gradient), strongest at the
+> bottom and gone by the red line.
+
+> [style] On pure black (#000000), 512 x 512: a small red aviation-light bloom in the centre: a bright red point inside a
+> soft, uneven red watercolour bloom fading to black well before the edges. Nothing else.
+
+## 9. Lightning (black, six bolts)
+
+- Attach `sketch-lightning.png`. 3840 x 2160 on black: six columns, one bolt each. Each strike picks a different bolt than
+  the last one, so no two strikes in a row look the same.
+
+> [style] Following the attached sketch, on pure black (#000000), 3840 x 2160: six different forked lightning bolts, one in
+> each of the six columns, each running from the top edge down to about 70% of the height, never crossing into the next
+> column. Each has a bright white core with a thin pale blue ink edge and two or three thinner side forks, painted with a
+> brush: jagged, uneven, the line breaking in places. Each bolt's shape is clearly different. No divider lines in the
+> result.
 
 ---
 
-## What the game needs once the art is in
+## Once the images are in (code steps)
 
-- Pieces 1 and 2 drop in the way Practice's did (the map's `surfaces` and `image:` backdrop layers).
-- Pieces 3 and 8 need an "added as light" image layer, and 4 to 7 need the green cut out (a small script, like the
-  sheet cutter). The beacon's two frames replace the code-drawn mast. Small code steps, done when the images arrive.
+- The tower and beacon drop in like Practice's surfaces; the beacon's two frames replace the code-drawn mast.
+- Sky and city layers become `image:` backdrop layers (sky 0.9, lights 0.8, far 0.65, near 0.45, low buildings 0.06).
+- A cutter for green images, and an "added" image kind for the black ones (lights, fog, uplight, beacon bloom).
+- Lightning: the sheet cut into six bolts; each strike draws a different one than the last.
