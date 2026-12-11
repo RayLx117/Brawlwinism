@@ -5,8 +5,8 @@ What's done and what's next, newest first. Details and file references for each 
 ## Next (Ray, 2026-12-11)
 
 - The sword (Ray: "build the sword moves", 2026-12-11; design docs/sword-moveset.md, sheets in previews/): building one
-  move at a time through the review loop. Done: old kit stripped (plunge.gd > impale.gd, kept for Zenith), Draw Cut, Sting.
-  Next: Lunge Thrust, Rising Moon; then Riposte (+ cut), Passing Slash, Quickdraw (slide hold at the hip); then the aerials
+  move at a time through the review loop. Done: old kit stripped (plunge.gd > impale.gd, kept for Zenith), Draw Cut, Sting,
+  Lunge Thrust, Rising Moon. Next: Riposte (+ cut), Passing Slash, Quickdraw (slide hold at the hip); then the aerials
   (Crosscut two hits, Sky Draw, Zenith impale + fling, Falling Cleave); then combo tests in the real sim. Unbuilt inputs fall
   back to the fists' moves (Moves._sword_pick).
 - Drowned Tower: Ray liked the faded, foggy look (previews/drowned-tower-painted.gif); Gemini redos (docs/stage-art/drowned.md
@@ -21,6 +21,10 @@ What's done and what's next, newest first. Details and file references for each 
   under level. Sting: hands drawn to the chest with the point on them, then a two-handed straight thrust at shoulder height.
 - Keyed sword swings can plant the feet (`plant`, `steps`) and key legs by ankle (fl / bl); planted feet pin the body's
   lift (ly) to 0 (a lunge's speed was sinking the feet up to 8 px into the floor).
+- Lunge Thrust: off hand reaching out to measure while the sword hand cocks back, then a long low one-handed lunge, off arm
+  flung back (one-handed swings can key the free arm: `off_keys`, `off`). Rising Moon: blade low in front edge-up, steps
+  in, meets them at the knees and sweeps up their front over the head (gap 90, was 84 on the sheet: the hilt sank into
+  their guard). Draw Cut is an `opener`: a plain press after Sting waits for the move's end and the reuse (no loop).
 
 ## 2026-12-11: Drowned Tower painted (Gemini's art in)
 

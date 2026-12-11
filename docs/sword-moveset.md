@@ -25,7 +25,7 @@ Damage is at a base-10 sword (the weapon's rolled damage scales it). Timing in f
 | Draw Cut | Attack | light, 1st swing | 15 / 4 / 22 | 4 | 110 / 0 |
 | Sting | Attack again | light, 2nd swing | 16 / 4 / 24 | 4.5 | 140 / 0 |
 | Lunge Thrust | Side + Attack | ko, sideways | 26 / 4 / 38 | 7 | 540 / 200 |
-| Rising Moon | Up + Attack | launcher, anti-air | 18 / 6 / 26 | 5 | 30 / 780 |
+| Rising Moon | Up + Attack | launcher, anti-air | 18 / 6 / 26 | 5 | 30 / 780 (gap 90) |
 | Riposte | Down + Attack | counter, then a light cut | 3 / 17 / 22 | 4 | 110 / 0 |
 | Passing Slash | Attack in / out of a dash | light, dash in | 11 / 5 / 26 | 4 | 130 / 0 |
 | Quickdraw | Attack while sliding | launcher, out of a slide | 7 / 6 / 22 | 4.5 | 60 / 760 |

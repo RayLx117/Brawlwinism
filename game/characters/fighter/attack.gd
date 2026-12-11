@@ -62,8 +62,10 @@ static func tick(sim: Dictionary, f: Dictionary, dir: int, down: bool, held := f
 	if f.queued and mv.has("link") and t >= mv.link and f.ground:
 		var ctx := { "ground": true, "slide": false, "dash": false, "crouch": false, "dir": dir, "up": up, "down": down,
 			"chain": f.chain, "wpn": f.wpn }
-		start(sim, f, Moves.pick(ctx), dir)
-		return
+		var id := Moves.pick(ctx)
+		if not Moves.MOVES[id].get("opener", false):   # (a string's opener never chains: it waits for the move to end)
+			start(sim, f, id, dir)
+			return
 	if t0 < mv.startup - 2 and t >= mv.startup - 2:   # (crossed, not landed on: Quick can skip a frame)
 		State.event(sim, "swing", f, { "move": f.move })
 	if mv.has("hop") and not f.hopped and t >= mv.startup - 1:
@@ -87,6 +89,8 @@ static func tick(sim: Dictionary, f: Dictionary, dir: int, down: bool, held := f
 		f.fastfall = false
 	if t >= Effects.move_end(f, mv):   # (a weapon's Steady ends a missed move sooner)
 		State.set_state(f, "free")
+		if f.queued:   # a press held over (an opener): it comes out now, after its reuse delay
+			f.abuf = maxi(f.abuf, 2)
 
 
 ## an attack that hit can be cancelled (jump, a tap of down, the chase dash) once its hit frames are over (moves with jc)

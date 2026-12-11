@@ -11,7 +11,8 @@ extends RefCounted
 ## Keyed swings (moves with "grip"): each key places the grip (arm: [its direction from the shoulder in the body frame,
 ## 0 down, -pi/2 forward, +-pi up; its reach as a share of the full arm]), the blade's angle in the same frame (blade, or spin:
 ## its turn from where it started), which way the edge faces (twist) and the body (tl hd dx sp, the legs by angle or by
-## ankle: fl / bl = [x, y] from the hip, and the feet). Values follow a
+## ankle: fl / bl = [x, y] from the hip, and the feet); a one-handed swing with `off_keys` keys the free arm too (off: [its
+## direction, its reach], like arm). Values follow a
 ## smooth curve through the keys (Hermite; zero speed at a stop, the start and the end); both arms are solved to the grip
 ## every frame with the elbows bending the natural way, and the wrist turns the blade to its angle. Ported from the prototype
 ## (index.html swordTrack / swordKeyPose), with its times in frames.
@@ -65,9 +66,9 @@ static func arm_abs(q: Dictionary) -> float:
 
 
 ## the lead fist from the shoulder (rig units, body frame: +x forward, +y down), from the pose
-static func fist_from_shoulder(q: Dictionary) -> Vector2:
-	var a1: float = q.tl + q.hp + q.ab + q.ch + q.fa1
-	var a2: float = a1 + q.fa2
+static func fist_from_shoulder(q: Dictionary, arm := "fa") -> Vector2:
+	var a1: float = q.tl + q.hp + q.ab + q.ch + q[arm + "1"]
+	var a2: float = a1 + q[arm + "2"]
 	return Vector2(-sin(a1), cos(a1)) * Rig.LEN_UPPER_ARM + Vector2(-sin(a2), cos(a2)) * (Rig.LEN_FOREARM + Rig.HAND_C.y)
 
 
@@ -105,6 +106,13 @@ static func track(f: Dictionary, mv: Dictionary) -> Array:
 		from.blade = float(k0.blade) + fposmod(bl - float(k0.blade), TAU)
 	for c in BODY_KEYS:
 		from[c] = float(q[c])
+	var vo := fist_from_shoulder(q, "ba")
+	var off_dir := atan2(-vo.x, vo.y)
+	for k in mv.keys:   # (the free arm, keyed: from where it is, the short way round)
+		if k.has("off"):
+			off_dir += TAU * round((float(k.off[0]) - off_dir) / TAU)
+			break
+	from.off = [off_dir, vo.length() / REACH]
 	var tr := [from]
 	for k in mv.keys:
 		var p: Dictionary = tr[-1]
@@ -117,7 +125,7 @@ static func track(f: Dictionary, mv: Dictionary) -> Array:
 				n.erase(leg)
 		if n.has("spin"):
 			n.blade = float(from.blade) + float(n.spin)
-		for c in BODY_KEYS + ["twist"]:
+		for c in BODY_KEYS + ["twist", "off"]:
 			if not n.has(c):
 				n[c] = p[c]
 		tr.append(n)
@@ -155,6 +163,11 @@ static func key_pose(f: Dictionary, mv: Dictionary, t: float) -> bool:
 	f.sw = blade - arm_abs(q)
 	if mv.get("two_hand", false):
 		off_hand(q, blade, f.tw)
+	elif mv.get("off_keys", false):   # the free arm keyed too: [direction, reach] like the grip
+		var oa := Rig.arm_ik_dir(chest_a, _herm(tr, i, u, h, func(k): return float(k.off[0])), _herm(tr, i, u, h, func(k): return float(k.off[1])))
+		q.ba1 = oa.x
+		q.ba2 = oa.y
+		q.ba3 = 0.0
 	return true
 
 

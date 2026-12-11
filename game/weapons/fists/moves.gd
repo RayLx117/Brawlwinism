@@ -54,6 +54,8 @@ extends RefCounted
 ##             scaled by the move's value (light 4, medium 6, kill blows 10). A press in the delay is held, never dropped,
 ##             so it only reads as a touch more recovery. A chained press skips it
 ##   group     moves sharing one reuse delay (the ground string: after a finisher, the next jab waits its delay)
+##   opener    starts a string: a press during another move never chains into it; it comes out once that move ends, after
+##             its reuse delay (the sword's Draw Cut, so Draw Cut > Sting never loops as a true combo)
 
 const H := PI / 2.0
 const GUARD_FA := { "fa1": -0.15, "fa2": -2.1 }

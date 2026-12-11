@@ -57,6 +57,45 @@ func run(t) -> void:
 	t.check(hits[0] == 2 and not free_between[0], "...both land, a true combo")
 	t.check(absf(b0.damage - 8.5) < 0.01, "...for 4 + 4.5 at a base-10 sword (%.1f)" % b0.damage)
 
+	# a third plain Attack never chains: it waits out the Sting and the string's reuse, so it can't loop as a true combo
+	s0 = _setup(140.0)
+	moves0 = []
+	var freed := [false]
+	var nh := [0]
+	_play(s0, 120, { 0: In.ATTACK, 22: In.ATTACK, 46: In.ATTACK }, 0, 0, func(ss, i):
+		_moves(moves0).call(ss, i)
+		for e in ss.events:
+			if e.type == "hit":
+				nh[0] += 1
+		if nh[0] == 2 and ss.fighters[1].st != "hitstun":
+			freed[0] = true)
+	t.check(moves0 == ["sword_draw", "sword_sting", "sword_draw"], "Attack x3: Draw Cut, Sting, Draw Cut again (%s)" % ", ".join(moves0))
+	t.check(freed[0], "...and they're free before the third swing (no loop)")
+
+	# Draw Cut > Sting > side: the Lunge Thrust ends it, a kill blow
+	s0 = _setup(140.0)
+	b0 = s0.fighters[1]
+	moves0 = []
+	var rag := [false]
+	_play(s0, 80, { 0: In.ATTACK, 22: In.ATTACK, 44: In.ATTACK | In.RIGHT }, 0, 0, func(ss, i):
+		_moves(moves0).call(ss, i)
+		rag[0] = rag[0] or ss.fighters[1].st == "ragdoll")
+	t.check(moves0 == ["sword_draw", "sword_sting", "sword_lunge"], "Attack, Attack, side: > Lunge Thrust (%s)" % ", ".join(moves0))
+	t.check(rag[0], "...a kill blow")
+	t.check(absf(b0.damage - 15.5) < 0.01, "...for 4 + 4.5 + 7 (%.1f)" % b0.damage)
+
+	# Rising Moon pops them straight up, and a jump cancels it once it's hit
+	s0 = _setup(120.0)
+	b0 = s0.fighters[1]
+	moves0 = []
+	var top := [INF]
+	var y0: float = b0.y
+	_play(s0, 60, { 0: In.ATTACK | In.UP }, 0, 0, func(ss, i):
+		_moves(moves0).call(ss, i)
+		top[0] = minf(top[0], ss.fighters[1].y))
+	t.check(moves0 == ["sword_rising"], "up + Attack: Rising Moon (%s)" % ", ".join(moves0))
+	t.check(y0 - top[0] > 100.0, "...launches them up (%.0f px)" % (y0 - top[0]))
+
 	# rollback: the same inputs from a saved state give the same game, sword moves and all
 	var s := _setup(90.0)
 	s.fighters[1].wpn = "sword"

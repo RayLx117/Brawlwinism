@@ -21,7 +21,7 @@ const MOVES := {
 	"sword_draw": {
 		"name": "draw cut", "air": false, "startup": 15, "active": 4, "recovery": 22, "link": 21, "next": 1, "share": 0.4,
 		"hitbox": [["blade", 4]], "r": 6.0, "stun": 50, "kb": 110.0, "pop": 0.0, "lock": 108.0, "gap": 108.0, "push": 14.0,
-		"lunge": [7, 8, 225.0], "rec": 11.0, "weight": 1, "reuse": 5, "group": "string", "hold": 5, "plant": true,
+		"lunge": [7, 8, 225.0], "rec": 11.0, "weight": 1, "reuse": 5, "group": "string", "hold": 5, "plant": true, "opener": true,
 		"steps": [["f", 7, 14], ["b", 10, 19]], "grip": true, "two_hand": true, "front": true, "blade_dir": -1,
 		"keys": [
 			{ "f": 9, "tl": 0.16, "hd": 0.08, "dx": -2.5, "fl": [12.0, 22.5], "bl": [-15.0, 22.5], "ff": 0.0, "bf": 0.0,
@@ -53,6 +53,55 @@ const MOVES := {
 				"arm": [-1.55, 0.97], "blade": -1.57 },
 			{ "f": 20, "tl": 0.6, "hd": -0.34, "dx": 6.0, "arm": [-1.57, 1.0], "blade": -1.57 },
 			{ "f": 24, "tl": 0.5, "hd": -0.28, "dx": 5.0, "arm": [-1.5, 0.88], "blade": -1.55, "stop": true },
+		],
+	},
+	# ---------------------------------------------------------------- ground enders and specials
+	# Lunge Thrust (side + Attack; the string's ender): the off hand comes off the grip and reaches out at them, measuring,
+	# while the sword hand draws back past the shoulder, the point level on them, and the weight sinks onto the back leg (the
+	# tell); then the back leg drives, the front foot shoots out into a long low lunge, the sword arm punches the point
+	# straight out at full stretch and the off arm flings back behind for balance. A kill blow, sideways and a little up.
+	"sword_lunge": {
+		"name": "lunge thrust", "air": false, "startup": 26, "active": 4, "recovery": 38, "share": 0.7,
+		"hitbox": [["blade", 4]], "r": 8.0, "stun": 30, "kb": 540.0, "pop": 200.0, "kill": true, "spin": -6.0, "tele": true,
+		"lunge": [18, 8, 345.0], "gap": 130.0, "rec": 9.0, "weight": 2, "reuse": 12, "hold": 6, "plant": true,
+		"steps": [["f", 19, 26], ["b", 20, 27]], "grip": true, "off_keys": true, "front": true, "turn": true,
+		"keys": [
+			{ "f": 10, "tl": 0.08, "hd": 0.1, "dx": -4.0, "fl": [14.0, 22.0], "bl": [-17.0, 21.0], "ff": 0.0, "bf": 0.0,
+				"arm": [1.35, 0.32], "blade": -1.62, "twist": 1.0, "off": [-1.92, 0.98], "stop": true },
+			{ "f": 20, "tl": 0.02, "hd": 0.14, "dx": -6.0, "fl": [14.0, 21.0], "bl": [-17.0, 20.0],
+				"arm": [1.42, 0.3], "blade": -1.62, "off": [-1.95, 1.0], "stop": true },
+			{ "f": 24, "tl": 0.45, "hd": -0.15, "dx": 3.0, "fl": [19.0, 19.5], "bl": [-18.0, 21.5], "bf": 0.5,
+				"arm": [-0.9, 0.55], "blade": -1.58, "off": [0.3, 0.8] },
+			{ "f": 26, "tl": 0.72, "hd": -0.42, "dx": 9.0, "sp": 6.0, "fl": [19.5, 19.5], "bl": [-19.0, 21.5], "bf": 0.9,
+				"arm": [-1.57, 1.0], "blade": -1.57, "off": [1.2, 0.95] },
+			{ "f": 30, "tl": 0.78, "hd": -0.46, "dx": 10.0, "sp": 7.0, "arm": [-1.57, 1.0], "blade": -1.57, "off": [1.3, 0.97] },
+			{ "f": 36, "tl": 0.68, "hd": -0.38, "dx": 9.0, "sp": 4.0, "arm": [-1.52, 0.92], "blade": -1.55, "off": [1.2, 0.9],
+				"stop": true },
+		],
+	},
+	# Rising Moon (up + Attack; the launcher and anti-air): the knees bend and both hands drop the sword low in front of the
+	# front knee, turned edge-up, the point just off the floor ahead (the tell); then the front foot steps in, the blade meets
+	# them low and the legs drive the body up as the hands sweep it up their front and on over the head, the body stretching
+	# tall behind it, chin up. Pops them straight up (jump-cancel on hit for the Zenith).
+	"sword_rising": {
+		"name": "rising moon", "air": false, "startup": 18, "active": 6, "recovery": 26, "share": 0.5,
+		"hitbox": [["blade", 4]], "r": 6.0, "stun": 46, "kb": 30.0, "pop": 780.0, "jc": true,
+		"lunge": [12, 6, 440.0], "gap": 90.0, "rec": 10.0, "weight": 1, "reuse": 8, "hold": 4, "plant": true,
+		"steps": [["f", 12, 18], ["b", 15, 24]], "grip": true, "two_hand": true, "front": true, "blade_dir": 1,
+		"keys": [
+			{ "f": 10, "tl": 0.5, "hd": -0.05, "dx": -1.0, "fl": [13.0, 19.0], "bl": [-15.0, 19.5], "ff": 0.0, "bf": 0.2,
+				"arm": [0.15, 0.62], "blade": -1.32, "twist": -1.0, "stop": true },
+			{ "f": 13, "tl": 0.52, "dx": -1.5, "fl": [13.0, 18.5], "bl": [-15.0, 19.0], "arm": [0.18, 0.6], "blade": -1.3,
+				"stop": true },
+			{ "f": 16, "tl": 0.4, "hd": -0.12, "dx": 2.5, "fl": [16.0, 21.0], "bl": [-16.0, 21.5], "bf": 0.4,
+				"arm": [-0.8, 0.8], "blade": -1.36 },
+			{ "f": 18, "tl": 0.32, "hd": -0.15, "dx": 4.0, "fl": [17.0, 22.0], "bl": [-17.0, 22.5], "bf": 0.55,
+				"arm": [-1.3, 0.9], "blade": -1.5 },
+			{ "f": 21, "tl": 0.16, "hd": 0.05, "dx": 4.5, "fl": [16.5, 23.0], "bl": [-16.5, 23.5], "bf": 0.75,
+				"arm": [-2.05, 0.96], "blade": -2.25 },
+			{ "f": 24, "tl": 0.02, "hd": 0.25, "dx": 5.0, "fl": [16.0, 23.5], "bl": [-16.0, 24.0], "bf": 0.9,
+				"arm": [-2.85, 0.92], "blade": -3.15 },
+			{ "f": 28, "tl": -0.04, "hd": 0.3, "dx": 5.0, "arm": [-3.0, 0.86], "blade": -3.4, "stop": true },
 		],
 	},
 }
