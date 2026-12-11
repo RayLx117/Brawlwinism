@@ -7,7 +7,7 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] The fists' black teardrop swoosh is gone. Fists, kicks and the headbutt now leave the sword's thin fading ink
       hairlines: 9 points spread along each live hitbox capsule (out to its end past the tip) trail lines while the hitbox
       is live, filled in between frames (fx_view.gd `_limbs`, HAIR_LIMB: lower speed threshold than the sword's).
-- [x] Ray: the jab's and split kick's lines ran out ahead of them. Moves with `"swing": "split"` (moves.gd: jab, nair) now
+- [x] Ray: the jab's and split kick's lines ran out ahead of them. Moves with `"swing": "split"` (moves.gd: jab, nair, dash punch) now
       part the air instead: 3 curved ink lines a side open at the fist or foot's face and stream back along the limb's
       sides, fading and drifting outward (fx_view.gd `_split`, SPLIT table). All fist effects follow the arms as drawn
       (fighter_view.gd `_fit_arms`), and the hairlines no longer reach past the tip.

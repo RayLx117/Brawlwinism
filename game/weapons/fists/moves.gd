@@ -177,7 +177,7 @@ static var MOVES := {
 	"dash_punch": {
 		"name": "dash punch", "air": false, "startup": 11, "active": 4, "recovery": 25, "link": 21, "next": 1,
 		"hitbox": [["fa", 2]], "r": 7.0, "dmg": 3.0, "stun": 64, "kb": 210.0, "pop": 0.0, "lock": 100.0, "push": 12.0, "jc": true,
-		"lunge": [0, 15, 286.0], "skid": true, "arrive": true, "rec": 11.0, "weight": 1, "reuse": 8, "hold": 10, "plant": "skid",
+		"lunge": [0, 15, 286.0], "skid": true, "arrive": true, "rec": 11.0, "weight": 1, "reuse": 8, "hold": 10, "plant": "skid", "swing": "split",
 		"keys": [
 			{ "f": 5, "e": "io", "tl": 0.5, "hd": -0.3, "dx": 0.0, "sp": 0.0, "fa": [14.0, -4.0], "fa3": -0.3, "ba": [12.0, -7.0],
 				"fl": [16.0, 21.0], "bl": [-17.0, 19.0], "ff": 0.0, "bf": 0.55, "st": 1.05 },
