@@ -20,7 +20,10 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Ray picked E (splatter stamp) from the sample sheet (previews/impact-samples.png, tests/impact_sheet.gd): each hit
       stamps an ink blot with a spatter of dots thrown along the hit (a few back), spreading fast and fading (~0.12 s light,
       0.25 s kill); kill blows stamp bigger with long streaks (fx_view.gd `_draw_stamp`, SPLAT table). The drops still fly.
-- Next: Ray's feedback on the splatter stamp.
+- [x] Ray: max 75% opacity, even at the start: the stamps draw solid into a CanvasGroup shown at SPLAT.alpha (overlaps
+      stay at 75%); the flying and landed drops too. Four ways for it to vanish instead of fading (SPLAT.vanish: shrink,
+      hollow, dry, scatter); slow-motion GIFs in previews/stamps/ (tests/stamp_gif.gd + stamp_gif.py). In game for now: shrink.
+- Next: Ray picks a vanish style from the GIFs.
 
 ## 2026-12-10: shadows and the run's feet
 

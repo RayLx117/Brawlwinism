@@ -6,7 +6,7 @@ extends Node2D
 ##   - the telegraph: on a kill blow's wind-up, ink motes are drawn in onto the striking limb;
 ##   - the impact: an ink splatter stamped at the contact point along the hit (Ray's pick, style E of
 ##     previews/impact-samples.png): a blot with a spatter of dots thrown out along the hit (a few back), spreading out fast and
-##     fading (SPLAT); kill blows stamp bigger with long streaks. Then ink drops flung from the contact point along the hit; a drop only ever stops on a real surface (a floor,
+##     vanishing (SPLAT.vanish); drawn at most SPLAT.alpha opaque, overlaps included (a CanvasGroup); kill blows stamp bigger with long streaks. Then ink drops flung from the contact point along the hit; a drop only ever stops on a real surface (a floor,
 ##     a platform from above, a wall or a ceiling) and splats flat along it, else it falls on out of sight. More drops the
 ##     heavier the hit (light, medium, heavy, kill); hits also kick the camera along the hit (camera_view.gd kick).
 ##   - the parry: a sharp burst of short ink ticks straight back at the attacker.
@@ -30,7 +30,12 @@ const DebrisView = preload("res://fx/debris_view.gd")
 ## the splatter stamp per weight (light, medium, heavy, kill): dots, reach (px), biggest dot (px), the blot (px), life (s),
 ## long streaks (every nth dot, 0 none); it spreads out over the first `spread` of its life and fades from `fade` on
 const SPLAT := { "n": [12, 14, 18, 26], "reach": [26.0, 30.0, 36.0, 50.0], "rmax": [2.2, 2.4, 2.7, 3.2],
-	"blot": [3.5, 4.0, 4.8, 6.0], "life": [0.12, 0.13, 0.16, 0.25], "streak": [0, 0, 0, 5], "spread": 0.3, "fade": 0.45 }
+	"blot": [3.5, 4.0, 4.8, 6.0], "life": [0.12, 0.13, 0.16, 0.25], "streak": [0, 0, 0, 5], "spread": 0.3, "fade": 0.45,
+	"alpha": 0.75, "vanish": "shrink" }
+## how a stamp goes (from `fade` of its life on): "shrink" the dots shrink away, the outer ones first; "hollow" it empties
+## from the inside out (a clear hole opens from the centre, eating the blot and the dots as it passes); "dry" each dot dries
+## from its middle (a ring thinning to nothing); "scatter" the dots keep flying out along the hit as they shrink
+const VANISHES := ["shrink", "hollow", "dry", "scatter"]
 const DROPS := [3, 5, 8, 14]            # impact drops for light, medium, heavy, kill
 const DROP_FLY := 2.0                    # s a drop that never meets a surface keeps falling before it's dropped
 const KICK := [1.5, 2.5, 4.0, 9.0]       # camera kick (px) along the hit
@@ -55,6 +60,8 @@ var camera: RefCounted
 var alpha := 1.0
 
 var _rng := RandomNumberGenerator.new()
+var _stamp_layer: Node2D   # draws the stamps inside a CanvasGroup, so their overlaps stay at SPLAT.alpha
+var vanish: String = SPLAT.vanish   # (previews switch it)
 var _stamps := []     # splatter stamps { p, w, t, life, dots: [[angle, dist, r]] }
 var _drops := []       # { p, v, r, t, splat (-1 flying, else s since landing), n: the surface's way out, sx, c }
 var _motes := []       # telegraph motes { from, id, limb, t, life }
@@ -71,6 +78,19 @@ func _ready() -> void:
 	debris.sim = sim
 	debris.map = map
 	add_child(debris)
+	var group := CanvasGroup.new()
+	group.self_modulate = Color(1, 1, 1, SPLAT.alpha)
+	add_child(group)
+	_stamp_layer = Layer.new()
+	_stamp_layer.host = self
+	group.add_child(_stamp_layer)
+
+
+class Layer extends Node2D:
+	var host
+	func _draw() -> void:
+		for st in host._stamps:
+			host._draw_stamp(self, st)
 
 
 ## once per sim frame, after the step
@@ -459,6 +479,8 @@ func _process(delta: float) -> void:
 	for st in _stamps:
 		st.t += delta
 	_stamps = _stamps.filter(func(st): return st.t < st.life)
+	if _stamp_layer != null:
+		_stamp_layer.queue_redraw()
 	for d in _drops:
 		d.t += delta
 		if d.splat < 0.0:
@@ -506,13 +528,11 @@ func _draw() -> void:
 	for d in _drops:
 		if d.splat < 0.0:
 			var stretch := clampf(d.v.length() / 400.0, 1.0, 2.4)
-			_blob(d.p, d.r, d.v.angle(), stretch, 1.0, 1.0, d.get("c", Ink.INK))
+			_blob(d.p, d.r, d.v.angle(), stretch, SPLAT.alpha, 1.0, d.get("c", Ink.INK))
 		else:
 			var k: float = 1.0 - smoothstep(0.4, 0.9, d.splat)
 			var n: Vector2 = d.n
-			_blob(d.p + n * 0.6, d.r * 1.15, n.angle() + PI / 2.0, d.sx * 1.6, k * 0.85, 0.45, d.get("c", Ink.INK))
-	for st in _stamps:
-		_draw_stamp(st)
+			_blob(d.p + n * 0.6, d.r * 1.15, n.angle() + PI / 2.0, d.sx * 1.6, k * SPLAT.alpha, 0.45, d.get("c", Ink.INK))
 	for k in _ticks:
 		var u: float = k.t / 0.16
 		var a := Vector2.from_angle(k.a)
@@ -546,25 +566,59 @@ func _draw_split(sp: Dictionary) -> void:
 			draw_line(pts[j - 1] + off * (j - 1) / (pts.size() - 1), pts[j] + off * j / (pts.size() - 1), Color(Ink.INK, al), w, true)
 
 
-## a splatter stamp: the dots spread out to their spots fast, the further out the smaller, then it all fades
-func _draw_stamp(st: Dictionary) -> void:
+## a splatter stamp onto ci (the stamp layer), solid ink (the group makes it see-through): the dots spread out to their
+## spots fast, the further out the smaller, then it goes the `vanish` way
+func _draw_stamp(ci: CanvasItem, st: Dictionary) -> void:
 	var u: float = st.t / st.life
 	var w: int = st.w
 	var grow := 1.0 - pow(1.0 - minf(1.0, u / SPLAT.spread), 3.0)
-	var col := Color(Ink.INK, 1.0 - smoothstep(SPLAT.fade, 1.0, u))
-	draw_circle(st.p, SPLAT.blot[w] * grow, col, true, -1.0, true)
+	var v := clampf((u - SPLAT.fade) / (1.0 - SPLAT.fade), 0.0, 1.0)   # 0 .. 1 through the vanish
 	var far: float = SPLAT.reach[w] * 1.2
+	var hole := v * far * 1.15 if vanish == "hollow" else -1.0
+	var out := 1.0 + 0.7 * v * v if vanish == "scatter" else 1.0
+	var blot: float = SPLAT.blot[w] * grow
+	match vanish:
+		"shrink", "scatter":
+			_ink_dot(ci, st.p, blot * (1.0 - v), 0.0)
+		"hollow":
+			_ink_dot(ci, st.p, blot, minf(hole, blot))
+		"dry":
+			_ink_dot(ci, st.p, blot, blot * v)
 	for i in st.dots.size():
 		var dt: Array = st.dots[i]
-		var dist: float = dt[1] * grow
+		var dist: float = dt[1] * grow * out
 		var p: Vector2 = st.p + Vector2.from_angle(dt[0]) * dist
-		var r: float = dt[2] * (1.2 - dist / far)
-		if r > 0.3:
-			draw_circle(p, r, col, true, -1.0, true)
-		if SPLAT.streak[w] > 0 and i % SPLAT.streak[w] == 0 and dist > 1.0:   # a long streak on past the dot
+		var r: float = dt[2] * (1.2 - dt[1] * grow / far)
+		var r_in := 0.0
+		match vanish:
+			"shrink":   # the outer dots go first
+				var k := clampf(v * 1.6 - 0.6 * (1.0 - dt[1] / SPLAT.reach[w]), 0.0, 1.0)
+				r *= 1.0 - k
+			"scatter":
+				r *= 1.0 - v
+			"hollow":   # eaten as the hole passes
+				r *= clampf((dist - hole) / 6.0, 0.0, 1.0) if hole > 0.0 else 1.0
+			"dry":
+				r_in = r * v
+		var streak: bool = SPLAT.streak[w] > 0 and i % SPLAT.streak[w] == 0 and dist > 1.0
+		if streak and (vanish != "hollow" or dist * 1.4 > hole):   # a long streak on past the dot
 			var q: Vector2 = st.p + Vector2.from_angle(dt[0]) * dist * 1.4
-			var nrm := Vector2.from_angle(dt[0] + PI / 2.0) * 1.4
-			draw_colored_polygon(PackedVector2Array([p - nrm, p + nrm, q]), col)
+			var base: Vector2 = p if vanish != "hollow" or hole < dist else st.p + Vector2.from_angle(dt[0]) * hole
+			var sw := 1.4 * (1.0 - v if vanish != "hollow" else 1.0)
+			var nrm := Vector2.from_angle(dt[0] + PI / 2.0) * sw
+			if sw > 0.2 and base.distance_to(q) > 0.5:
+				ci.draw_colored_polygon(PackedVector2Array([base - nrm, base + nrm, q]), Ink.INK)
+		_ink_dot(ci, p, r, r_in)
+
+
+## a solid ink dot of radius r, with a clear middle of radius r_in (a ring) when r_in > 0
+static func _ink_dot(ci: CanvasItem, p: Vector2, r: float, r_in: float) -> void:
+	if r <= 0.3 or r_in >= r - 0.15:
+		return
+	if r_in <= 0.05:
+		ci.draw_circle(p, r, Ink.INK, true, -1.0, true)
+	else:
+		ci.draw_arc(p, (r + r_in) * 0.5, 0.0, TAU, maxi(10, int(r * 4.0)), Ink.INK, r - r_in, true)
 
 
 ## a tapered brush spike from a (thick) to b (a point)
