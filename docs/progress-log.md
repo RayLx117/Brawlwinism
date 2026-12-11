@@ -4,9 +4,19 @@ What's done and what's next, newest first. Details and file references for each 
 
 ## Next (Ray, 2026-12-11)
 
-- Ray picks a Mesa theme (mock-ups: https://claude.ai/artifact/6j4XTvigDubgXn2CDRHNVw — Cloud Summit, Drowned Tower, Sea
-  Stack, Ink Stick, Old Stump, Red Mesa); then its surface sheet (tests/stage_sheet.py, generalised to any map) and a
-  Gemini prompt, and the map's name, paint and backdrop.
+- Ray's feedback on Drowned Tower and its weather. Painted art later (surface sheet from tests/stage_sheet.py, generalised
+  to any map, plus a Gemini prompt); a thunder sound would need a recorded file.
+
+## 2026-12-11: Drowned Tower (Ray picked it from the Mesa mock-ups)
+
+- [x] Map "mesa" is now "drowned" / Drowned Tower; the block is 35% wider (920 px) and the camera box grew with it.
+      Cold concrete paint.
+- [x] Backdrop (code-drawn): `storm` sky (flat cloud-bank washes, heavier overhead), `drowned_far` / `drowned_near` towers
+      standing in the flood with broken tops, gutted windows, reflections and ripples.
+- [x] stages/water_view.gd (map `water`): the flood over the foot of the tower, a slow swell, drifting ripples, a lap line.
+- [x] stages/weather_view.gd (map `weather`): faint wind-slanted rain behind the ground, gusts (harder lean, pale spray
+      streaks), lightning now and then (a far forked ink bolt and two paper-white flashes of the sky). View only.
+- Note: a big stain-texture fill shows the texture's tiling; big areas get flat washes instead.
 
 ## 2026-12-11: new stage, Mesa
 

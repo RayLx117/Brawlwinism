@@ -12,6 +12,8 @@ extends RefCounted
 ##   turn      = how strongly the blocks turn as the camera moves (looks only; 1 by default): the vanishing x leaves the
 ##               camera edge's middle this many times as fast as the camera, so a side face shows sooner on the side the
 ##               camera leans toward (a centred stage, whose edges the camera rarely passes)
+##   water     = the y of a flood's surface (looks only, optional): stages/water_view.gd draws it over the ground
+##   weather   = background weather (looks only, optional): { rain, wind, lightning } (stages/weather_view.gd)
 ##   paint     = the colours of its surfaces, [r, g, b] each: "top" (floors), "side" (walls), "front" (the faces towards us).
 ##               The ground is painted in them and debris knocked off a surface takes them (optional: PAINT otherwise)
 ##
@@ -48,17 +50,22 @@ const MAPS := {
 		"spawns": [[640.0, 540.0, 1], [860.0, 540.0, -1]],
 		"homes": [[600.0, 160.0], [700.0, 120.0]],   # (between the platforms: a respawn drops to the floor)
 	},
-	# a medium block in the middle, its cliffs running down off the screen; both sides are walls (wall slide, wall jump,
-	# ledge pop) and their faces turn into view on the side the camera leans toward. Theme to come (art by Ray / Gemini)
-	"mesa": {
-		"name": "Mesa",
-		"blocks": [[300.0, 540.0, 980.0, 3200.0]],
+	# Drowned Tower: the roof of a brutalist tower in a flooded city, in a storm. A wide-medium block (920 px) in the middle, its cliffs running
+	# down into the water off the screen; both sides are walls (wall slide, wall jump, ledge pop) and their faces turn into
+	# view on the side the camera leans toward. Code-drawn for now (painted art later)
+	"drowned": {
+		"name": "Drowned Tower",
+		"blocks": [[180.0, 540.0, 1100.0, 3200.0]],   # 920 wide
 		"platforms": [],
 		"turn": 5.0,
-		"camera": [-240.0, -180.0, 1520.0, 810.0],   # 16:9, the block's middle under the box's middle
+		"paint": { "top": [188, 193, 195], "side": [146, 152, 156], "front": [165, 170, 173] },
+		"backdrop": [["storm", 0.9], ["drowned_far", 0.7, 0.75], ["drowned_near", 0.45, 0.85]],
+		"water": 760.0,
+		"weather": { "rain": 1.0, "wind": 0.3, "lightning": true },   # the flood's surface (looks only: drawn in front of the tower, behind the fighters)
+		"camera": [-340.0, -230.0, 1620.0, 872.5],   # 16:9, the block's middle under the box's middle
 		"offscreen": [240.0, 240.0, 240.0, 240.0],
-		"spawns": [[500.0, 540.0, 1], [780.0, 540.0, -1]],
-		"homes": [[560.0, 160.0], [720.0, 120.0]],
+		"spawns": [[440.0, 540.0, 1], [840.0, 540.0, -1]],
+		"homes": [[540.0, 160.0], [740.0, 120.0]],
 	},
 	# a test map (tests only, never played): every kind of shape, walls facing both ways, a floating block with a ceiling
 	"lab": {

@@ -176,6 +176,88 @@ func _paint_hall(ci: CanvasItem) -> void:
 	_mist(ci, floor_y - 170.0, floor_y + 20.0, 7, 93)
 
 
+## a storm sky (Drowned Tower): the paper under heavy grey-blue cloud banks, darker overhead, thinning toward the horizon
+func _paint_storm(ci: CanvasItem) -> void:
+	var a := area.grow(60.0)
+	ci.draw_rect(a, Ink.PAPER_DEEP)
+	var r := RandomNumberGenerator.new()
+	r.seed = 17
+	var col := Color8(104, 116, 128)   # flat washes (a stain texture this big would show its tiling)
+	ci.draw_rect(a, Color(col, 0.16))   # an overall cold wash
+	var y := a.position.y - 40.0
+	var i := 0
+	while y < _floor_y() + 100.0:   # cloud banks: long wavy-bottomed washes, heavier the higher they are
+		var pts := PackedVector2Array([Vector2(a.position.x - 80.0, a.position.y - 100.0), Vector2(a.end.x + 80.0, a.position.y - 100.0)])
+		var x := a.end.x + 80.0
+		var ph := r.randf() * TAU
+		var f1 := r.randf_range(0.003, 0.007)
+		var f2 := r.randf_range(0.012, 0.024)
+		var amp := r.randf_range(18.0, 46.0)
+		while x >= a.position.x - 80.0:
+			pts.append(Vector2(x, y + sin(x * f1 + ph) * amp + sin(x * f2 + ph * 2.0) * amp * 0.35))
+			x -= 30.0
+		var k := clampf(1.0 - (y - a.position.y) / (_floor_y() + 100.0 - a.position.y), 0.0, 1.0)
+		ci.draw_colored_polygon(pts, Color(col, 0.04 + 0.07 * k))
+		ci.draw_polyline(pts.slice(2), Color(col.darkened(0.2), 0.04 + 0.06 * k), 2.5, true)   # the bank's soft tide line
+		y += 110.0 + r.randf() * 120.0
+		i += 1
+	_mist(ci, _floor_y() + 40.0, _floor_y() + 260.0, 5, 29)
+
+
+## the drowned city, far (pale, small) and near (darker, bigger): towers standing in the flood, each cut off at the water with
+## a broken reflection under it, ripple strokes on the water
+func _paint_drowned_far(ci: CanvasItem) -> void:
+	_drowned(ci, 61, Color8(112, 126, 138), 0.24, 0.7, 0.55)
+
+
+func _paint_drowned_near(ci: CanvasItem) -> void:
+	_drowned(ci, 83, Color8(84, 96, 108), 0.3, 1.0, 1.0)
+
+
+func _drowned(ci: CanvasItem, seed: int, col: Color, al: float, size: float, ink: float) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	var water: float = Stage.get_map(map_id).get("water", _floor_y() + 220.0) - 40.0 * size
+	var mid := _anchor.x
+	var x := area.position.x - 40.0
+	while x < area.end.x + 40.0:
+		var w := (70.0 + r.randf() * 120.0) * size
+		if absf(x + w * 0.5 - mid) < 480.0 * size and size > 0.9:   # keep the near towers clear of the stage's middle
+			x += 60.0
+			continue
+		var top := water - (180.0 + r.randf() * 420.0) * size
+		_wash(ci, _wobbly_rect(Rect2(x, top, w, water - top), 2.0, r.randi()), col, al, r.randi())
+		var line := Color(Ink.INK, 0.22 * ink)
+		Ink.fill(ci, Ink.brush_path(PackedVector2Array([Vector2(x - 2.0, top), Vector2(x + w + 2.0, top + 0.5)]), 1.6, 0.05, 0.3, 0.5, r.randi()), line)
+		if r.randf() < 0.45:   # a broken top: a jagged notch
+			var nx := x + w * (0.2 + r.randf() * 0.5)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(nx, top - 1.0), Vector2(nx + w * 0.25, top - 1.0), Vector2(nx + w * 0.12, top + 18.0 * size)]), Ink.PAPER_DEEP.lerp(col, 0.25))
+		var wy := top + 18.0 * size
+		while wy < water - 14.0:   # window slots, some dark (empty, gutted)
+			var wx := x + 8.0 * size
+			while wx < x + w - 14.0 * size:
+				if r.randf() < 0.45:
+					ci.draw_rect(Rect2(wx, wy, 9.0 * size, 3.0 * size), Color(Ink.INK, (0.08 + r.randf() * 0.1) * ink))
+				wx += 16.0 * size
+			wy += 22.0 * size
+		var ex := x + w if x + w / 2.0 < mid else x
+		Ink.fill(ci, Ink.brush_path(PackedVector2Array([Vector2(ex, top), Vector2(ex, water)]), 2.0, 0.02, 0.4, 0.6, r.randi()), Color(Ink.INK, 0.18 * ink))
+		var ry := water + 4.0
+		while ry < water + (water - top) * 0.35:   # the reflection: broken horizontal strokes, fading down
+			var f := 1.0 - (ry - water) / ((water - top) * 0.35)
+			var sx := x + (r.randf() - 0.5) * 10.0
+			ci.draw_line(Vector2(sx, ry), Vector2(sx + w * (0.4 + r.randf() * 0.6), ry), Color(col, al * 1.4 * f), 3.0 * size, true)
+			ry += 7.0 * size
+		x += w + (30.0 + r.randf() * 110.0) * size
+	var wa := PackedVector2Array([Vector2(area.position.x - 80.0, water), Vector2(area.end.x + 80.0, water), Vector2(area.end.x + 80.0, area.end.y + 200.0), Vector2(area.position.x - 80.0, area.end.y + 200.0)])
+	ci.draw_colored_polygon(wa, Color(col, al * 0.7))   # the flood
+	Ink.fill(ci, Ink.brush_path(PackedVector2Array([Vector2(area.position.x - 80.0, water), Vector2(area.end.x + 80.0, water)]), 1.4, 0.0, 0.0, 0.5, seed), Color(Ink.INK, 0.2 * ink))
+	for i in 40:   # ripples
+		var px := area.position.x + r.randf() * area.size.x
+		var py := water + 8.0 + r.randf() * 160.0 * size
+		ci.draw_line(Vector2(px, py), Vector2(px + (20.0 + r.randf() * 60.0) * size, py), Color(Ink.INK, 0.08 * ink), 1.2, true)
+
+
 # ================================================================ helpers
 
 ## where the backdrop's ground line sits: the map's main floor (the first block's top)
