@@ -12,7 +12,7 @@ MOVES = {
            "dmg": 4, "stun": 50, "kb": 110, "pop": 0, "lock": True, "push": 14, "gap": 108, "lunge": 30,
            "note": "One hand, a quick cut down from the shoulder: a wide cone in front, so it's the easy one to land. Holds them in front of you."},
     "n2": {"name": "Sting", "input": "Attack again", "role": "light", "tag": "LIGHT  2nd swing", "pose": "stand",
-           "box": ["oval", [116, -58], 60, 9, 0], "startup": 16, "active": 4, "recovery": 24, "link": 22,
+           "box": ["oval", [86, -58], 90, 13.5, 0], "startup": 16, "active": 4, "recovery": 24, "link": 22,
            "dmg": 4.5, "stun": 50, "kb": 140, "pop": 0, "lock": True, "push": 16, "gap": 132, "lunge": 30,
            "note": "The blade snaps back in line and pokes straight out at chest height: a narrow line out to the thrust's length."},
     "side": {"name": "Lunge Thrust", "input": "Side + Attack", "role": "kill", "tag": "KO  sideways", "pose": "stand",
@@ -38,8 +38,8 @@ MOVES = {
     "nair": {"name": "Crosscut", "input": "Attack in the air", "role": "light", "tag": "LIGHT  two hits", "pose": "air",
              "startup": 10, "active": 12, "recovery": 10, "two_hits": True,
              "hits": [
-                 {"at": 10, "frames": 4, "box": ["oval", [84, -54], 56, 8, -38], "dmg": 2, "stun": 30, "kb": 30, "pop": 0, "lock": True, "push": 6},
-                 {"at": 18, "frames": 4, "box": ["oval", [84, -54], 56, 8, 38], "dmg": 3, "stun": 46, "kb": 150, "pop": 480},
+                 {"at": 10, "frames": 4, "box": ["oval", [66, -54], 84, 12, -38], "dmg": 2, "stun": 30, "kb": 30, "pop": 0, "lock": True, "push": 6},
+                 {"at": 18, "frames": 4, "box": ["oval", [66, -54], 84, 12, 38], "dmg": 3, "stun": 46, "kb": 150, "pop": 480},
              ],
              "gap": 92, "drift": True,
              "note": "Two quick diagonal cuts making an X in front of you: down-forward, then back up. The first holds them where they are (they hang), the second lifts them a little."},
@@ -52,7 +52,7 @@ MOVES = {
              "dmg": 6.5, "stun": 30, "kb": 40, "pop": 860, "kill": True, "impale": 12, "gap": 0,
              "note": "Both hands drive the point straight up. It impales them: they hang on the blade a beat, then a flick of the wrists flings them off, up and away."},
     "dair": {"name": "Falling Cleave", "input": "Down + Attack in the air", "role": "kill", "tag": "KO  down and away", "pose": "air",
-             "box": ["arc", "sh", 46, 130, 40, -52], "startup": 18, "active": 6, "recovery": 22,
+             "box": ["arc", "sh", 46, 130, 4, -98], "startup": 18, "active": 6, "recovery": 22,
              "dmg": 6, "stun": 30, "kb": 420, "pop": -380, "kill": True, "gap": 92,
              "note": "A hang, then a chop down in front as you drop. An edgeguard: catches them recovering below the edge (a read, not a combo ender)."},
 }

@@ -37,9 +37,10 @@ Damage is at a base-10 sword (the weapon's rolled damage scales it). Timing in f
 ## v2 (Ray, 2026-12-11)
 
 - Swings keep their full reach (hand to tip) but cover less angle; Draw Cut stays the wide cone.
-- The 2nd swing is Sting: a narrow line straight out to the Lunge Thrust's length. Lunge Thrust unchanged.
+- The 2nd swing is Sting: a long narrow oval starting a little over your own body, out to the Lunge Thrust's length. Lunge Thrust unchanged.
 - Zenith impales them on the point, holds them a beat, then flings them off (a KO).
-- Neutral air is Crosscut (two diagonal cuts, an X in front): the first hangs them, the second lifts them.
+- Neutral air is Crosscut (two big diagonal cuts, an X starting over your own body): the first hangs them, the second lifts them.
+- Falling Cleave chops downward: from straight ahead down to under your feet.
 - Falling Cleave is an edgeguard read (a target launched off the edge falls faster than you can chase at full gravity).
 
 ## Combos (tests/sword_combos.py plays each one frame by frame with the game's numbers)

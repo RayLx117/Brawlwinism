@@ -186,7 +186,7 @@ def move_tile(shapes, mid):
     hs = D.hits(mv)
     for i, h in enumerate(hs):
         draw_box(t, h["box"], body, 0, 0, col, label=str(i + 1) if len(hs) > 1 else None,
-                 flip=(i == 1 and mid == "nair"), blade=len(hs) == 1)
+                 blade=len(hs) == 1)
     last = hs[-1]
     launch_arrow(t, (tx, ty - 45), last["kb"], last["pop"], col)
     d = t.d
