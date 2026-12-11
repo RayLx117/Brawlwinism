@@ -39,6 +39,72 @@ func _moves(list: Array) -> Callable:
 			list.append(a.move)
 
 
+## a combo route, played in the real sim: the opener's presses (frame: buttons, held toward them until `held`), then each
+## follow-up [buttons, the move it must start, (jump this many frames before it)], each pressed at the first delay (with or
+## without drifting toward them) that lands it while they're still in stun. Returns the moves that landed, or "" on a break.
+var _drift := 0
+
+
+func _step_hits(s: Dictionary, p: int, hold: int, bot := 0) -> bool:
+	Sim.step(s, [In.make(p | hold, p), In.make(bot, bot)])
+	for e in s.events:
+		if e.type in ["hit", "impale"] and e.by == 0:
+			return true
+	return false
+
+
+func _stunned(b: Dictionary) -> bool:
+	return b.st in ["hitstun", "parried", "ragdoll"] or b.stun > 0
+
+
+func _follow(s: Dictionary, btn: int, want: String, d: int, jump: int) -> bool:
+	var hold := (btn & (In.RIGHT | In.LEFT)) | _drift
+	for i in d:
+		_step_hits(s, In.JUMP if jump >= 0 and i == d - jump else 0, hold)
+		if not _stunned(s.fighters[1]):
+			return false
+	_step_hits(s, btn, hold)
+	for i in 45:
+		if _step_hits(s, 0, hold) and s.fighters[0].move == want:
+			return true
+		if not _stunned(s.fighters[1]):
+			return false
+	return false
+
+
+func _route(gap: float, opener: Dictionary, held: int, steps: Array, air := false, riposte := false) -> Array:
+	var s := _setup(gap)
+	if air:
+		s.fighters[1].y -= 450.0
+		s.fighters[1].ground = false
+		s.fighters[0].y = s.fighters[1].y
+		s.fighters[0].ground = false
+	var landed := false
+	for i in 60:
+		var p: int = opener.get(i, 0)
+		if _step_hits(s, p, In.RIGHT if i < held else 0, In.ATTACK if riposte and i == 1 else 0) \
+				and s.fighters[0].move != "sword_riposte":
+			landed = true
+			break
+	if not landed:
+		return []
+	var out := [s.fighters[0].move]
+	for st in steps:
+		var ok := false
+		for dd in 60:
+			_drift = In.RIGHT if dd >= 30 else 0
+			var saved := Sim.save(s)
+			if _follow(s, st[0], st[1], dd % 30, st[2] if st.size() > 2 else -1):
+				ok = true
+				break
+			Sim.restore(s, saved)
+		if not ok:
+			return out
+		out.append(s.fighters[0].move)
+	out.append(s.fighters[1].damage)
+	return out
+
+
 func run(t) -> void:
 	# the two swings: Draw Cut > Sting, a true combo (never out of hitstun between), half the weapon's damage and a bit
 	var s0 := _setup(140.0)
@@ -175,6 +241,25 @@ func run(t) -> void:
 		limp[0] = limp[0] or s0.fighters[1].st == "ragdoll"
 	t.check(seen == ["impale", "fling"] and limp[0], "Rising Moon > short hop > Zenith: impaled, then flung limp (%s)" % ", ".join(seen))
 	t.check(absf(b0.damage - 11.5) < 0.01, "...for 5 + 6.5 (%.1f)" % b0.damage)
+
+	# the combo routes from docs/sword-moveset.md, each a true combo at 0% in the real sim
+	var A := In.ATTACK
+	var slide := { 0: In.RIGHT, 22: In.DOWN, 30: A }
+	for r in [
+			["Draw > Sting > Rising Moon > (hop) Zenith", _route(140.0, { 0: A }, 0, [[A, "sword_sting"], [A | In.UP, "sword_rising"],
+				[A | In.UP, "sword_uair", 2]]), 4],
+			["Riposte > Sting > Lunge Thrust", _route(100.0, { 0: A | In.DOWN }, 0, [[A, "sword_sting"], [A | In.RIGHT, "sword_lunge"]],
+				false, true), 3],
+			["Riposte > Rising Moon > Zenith", _route(100.0, { 0: A | In.DOWN }, 0, [[A | In.UP, "sword_rising"],
+				[A | In.UP, "sword_uair", 2]], false, true), 3],
+			["Passing Slash > Sting > Lunge Thrust", _route(260.0, { 0: In.SHIFT | In.RIGHT, 3: A }, 20, [[A, "sword_sting"],
+				[A | In.RIGHT, "sword_lunge"]]), 3],
+			["Quickdraw > (hop) Crosscut > Zenith", _route(300.0, slide, 30, [[A, "sword_nair", 2], [0, "sword_nair"],
+				[A | In.UP, "sword_uair"]]), 4],
+			["Crosscut > Sky Draw", _route(60.0, { 0: A }, 0, [[0, "sword_nair"], [A | In.RIGHT, "sword_sair"]], true), 3],
+			["Crosscut > Zenith", _route(60.0, { 0: A }, 0, [[0, "sword_nair"], [A | In.UP, "sword_uair"]], true), 3]]:
+		var got: Array = r[1]
+		t.check(got.size() == r[2] + 1, "combo %s: true at 0%% (%s)" % [r[0], ", ".join(got.map(func(m): return str(m)))])
 
 	# rollback: the same inputs from a saved state give the same game, sword moves and all
 	var s := _setup(90.0)

@@ -28,8 +28,8 @@ Damage is at a base-10 sword (the weapon's rolled damage scales it). Timing in f
 | Rising Moon | Up + Attack | launcher, anti-air | 18 / 6 / 26 | 5 | 30 / 780 (gap 90) |
 | Riposte | Down + Attack | counter, then a light cut | 3 / 17 / 22 | 4 | 110 / 0 |
 | Passing Slash | Attack in / out of a dash | light, dash in | 11 / 5 / 26 | 4 | 130 / 0 |
-| Quickdraw | Attack while sliding | launcher, out of a slide | 7 / 6 / 22 | 4.5 | 60 / 760 |
-| Crosscut | Attack in the air | light, two hits | 10 / 12 / 10 | 2+3 | 150 / 480 |
+| Quickdraw | Attack while sliding | launcher, out of a slide | 7 / 6 / 22 | 4.5 | 60 / 760 (gap 75) |
+| Crosscut | Attack in the air | light, two hits | 10 / 12 / 10 | 2+3 | 150 / 800 |
 | Sky Draw | Side + Attack in the air | medium, carry | 13 / 5 / 16 | 5 | 220 / 280 |
 | Zenith | Up + Attack in the air | ko, upward | 16 / 5 / 24 | 6.5 | 40 / 860 |
 | Falling Cleave | Down + Attack in the air | ko, down and away | 18 / 6 / 22 | 6 | 420 / -380 |
@@ -50,9 +50,12 @@ A whiff leaves you open for the recovery.
   hold, next to the run's trail hold); Attack draws it straight up from the floor in front over your head, knocking them up.
 - Falling Cleave is an edgeguard read (a target launched off the edge falls faster than you can chase at full gravity).
 
-## Combos (tests/sword_combos.py plays each one frame by frame with the game's numbers)
+## Combos (checked in the real sim: game/tests/test_sword.gd; the sheet was tests/sword_combos.py)
 
 All true at 0%: Draw Cut > Sting > Lunge Thrust · Draw > Sting > Rising Moon > (short hop) Zenith · Riposte (catch) >
 Sting > Lunge Thrust · Riposte > Rising Moon > Zenith · Passing Slash > Sting > Lunge Thrust · Quickdraw > Crosscut >
 Zenith · Rising Moon > (jump) Zenith · Crosscut > Sky Draw. Edgeguard read: Falling Cleave.
-Tight one to watch when built: Quickdraw > Crosscut > Zenith (3 frames of stun to spare).
+Built (2026-12-11), each one a true combo at 0% in the game. Two numbers moved to get there: Crosscut's second hit lifts
+harder (pop 480 > 800: at 480 they dropped below you and Zenith couldn't reach), and the Quickdraw lands closer (gap 100 >
+75: from 100 Crosscut couldn't reach them). Zenith after Crosscut comes without a double jump (the jump rises past them),
+drifting in; Quickdraw > Crosscut needs a slide that arrives (from close enough).

@@ -165,7 +165,7 @@ const MOVES := {
 	"sword_quickdraw": {
 		"name": "quickdraw", "air": false, "startup": 7, "active": 6, "recovery": 22, "share": 0.45,
 		"hitbox": [["blade", 4]], "r": 6.0, "stun": 46, "kb": 60.0, "pop": 760.0, "jc": true,
-		"lunge": [0, 8, 525.0], "skid": true, "arrive": true, "gap": 100.0, "rec": 10.0, "weight": 1, "reuse": 8, "hold": 4,
+		"lunge": [0, 8, 525.0], "skid": true, "arrive": true, "gap": 75.0, "rec": 10.0, "weight": 1, "reuse": 8, "hold": 4,
 		"plant": "skid", "grip": true, "off_keys": true, "front": true, "blade_dir": -1,
 		"keys": [
 			{ "f": 3, "tl": 0.25, "hd": -0.1, "dx": 0.0, "arm": [-0.45, 0.55], "blade": 1.72, "len": 0.5, "twist": 1.0,
@@ -190,7 +190,7 @@ const MOVES := {
 		"hitbox": [["blade", 4]], "r": 6.0, "stun": 30, "kb": 30.0, "pop": 0.0, "lock": 100.0, "push": 6.0,
 		"hits": [
 			{ "at": 10, "n": 4 },
-			{ "at": 18, "n": 4, "share": 0.3, "stun": 46, "kb": 150.0, "pop": 480.0, "lock": null, "push": null },
+			{ "at": 18, "n": 4, "share": 0.3, "stun": 46, "kb": 150.0, "pop": 800.0, "lock": null, "push": null },
 		],
 		"grav": [0.55, 0.55], "rec": 14.0, "weight": 1, "reuse": 5, "hold": 3, "grip": true, "off_keys": true, "front": true,
 		"blade_dir": -1,

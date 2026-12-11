@@ -4,14 +4,21 @@ What's done and what's next, newest first. Details and file references for each 
 
 ## Next (Ray, 2026-12-11)
 
-- The sword (Ray: "build the sword moves", 2026-12-11; design docs/sword-moveset.md, sheets in previews/): building one
-  move at a time through the review loop. Done: old kit stripped (plunge.gd > impale.gd, kept for Zenith), Draw Cut, Sting,
-  Lunge Thrust, Rising Moon, Riposte (+ cut), Passing Slash, Quickdraw. Next: the aerials
-  (Crosscut two hits, Sky Draw, Zenith impale + fling, Falling Cleave); then combo tests in the real sim. Unbuilt inputs fall
-  back to the fists' moves (Moves._sword_pick).
+- The sword (Ray: "build the sword moves", 2026-12-11; design docs/sword-moveset.md): all 11 moves built and every combo
+  route tested in the real sim. Waiting on Ray's look in the test build; then the review GIFs if Ray wants them.
 - Drowned Tower: Ray liked the faded, foggy look (previews/drowned-tower-painted.gif); Gemini redos (docs/stage-art/drowned.md
   critique in chat) are optional, and if any come back, ease stage_art_drowned.py FADE so it still looks the same. Open: a
   thunder sound (needs a recorded file), the name (no water any more).
+
+## 2026-12-11: the new sword, aerials and combos
+
+- Crosscut: two diagonal cuts in an X (multi-hit windows, `hits`); Sky Draw: a horizontal draw from the hip; Zenith: run
+  through overhead, carried on the point (eased in, `pin_off`), flicked off into a kill fling (`impale`, `fling_at`);
+  Falling Cleave: hauled over the head, chopped down to under the feet, a spike kill.
+- Every route in docs/sword-moveset.md is a true combo in test_sword.gd (a route search in the real sim). Tuned for it:
+  Crosscut's second hit pop 480 > 800, Quickdraw gap 100 > 75.
+- docs/moveset.md sword section rewritten for the new kit; combat standard rule 10 (multi-hit, counters, openers, routes
+  tested).
 
 ## 2026-12-11: the new sword, first two swings
 

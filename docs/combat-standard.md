@@ -61,6 +61,12 @@ reviews (below): a note that holds up across moves becomes a rule here, dated.
    blows 12; the ground string shares one, so after a finisher the next jab waits 12). It must never read as a cooldown:
    a press during it is held and comes out the frame it ends, and a chained string hit never waits.
 
+10. **Weapons follow the same rules, plus** (the sword, 2026-12-11): a move with several hits gives each its own window
+   (`hits`: each can override damage, stun and launch; the hit list resets per window). A counter (`catch`) stops a hit
+   from in front dead (no damage), holds the attacker (`stagger`) and answers with its `counter` move. A string's opener
+   (`opener`) never chains from a link, so a plain press can't loop the string. Every combo route a weapon's design lists
+   is a test in the real sim (a true combo at 0%), not only on the sheet.
+
 Rules 3-8: from the fist overhaul (2026-12-09).
 
 **Open for Ray:** how long a knockdown leaves you down. A downed fighter can't be hit and has no wake-up option, and the

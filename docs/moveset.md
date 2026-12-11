@@ -66,7 +66,7 @@ Ray (2026-12-09): the spin kick was replaced by a headbutt with the same short k
 | `hop`, `up`, `slide`, `keep` | Special movement. |
 | `lsK`, `down`, `tip`, `stretchAt(pt)` | Launch-scale softening, knockdown, foot/shin-only hitbox, rear-leg stretch over time. |
 | `pose(ph, tg, t, pt)` | Sets the body for phase 0 (wind), 1 (strike) or 2 (recovery) and returns how fast it snaps there. `pt` is the move's own time. |
-| `wpnShare` | How much of a weapon's damage the move does. Default: 1 for kill blows (`ragdoll`), 0.5 for everything else (Ray's rule). The sword's dash stab sets 0.5. |
+| `wpnShare` | How much of a weapon's damage the move does. Default: 1 for kill blows (`ragdoll`), 0.5 for everything else (Ray's rule). |
 | `cd` | A per-move cooldown (not shown anywhere, and not a card cooldown): after the move ends, however it ended, it can't be used again for `cd` s. A press during it does nothing but stays buffered (0.16 s), so it fires the moment it's ready. Kept in `pl.moveReady`. |
 | `radial` | Knockback straight away from the attacker (centre to centre), whichever side the target is on; `kb` is the speed. On the floor, a downward hit only shoves them along it. |
 | `keepVx`, `fixedPop` | No sideways push (they keep their own momentum); the pop is the same at any damage. |
@@ -74,33 +74,26 @@ Ray (2026-12-09): the spin kick was replaced by a headbutt with the same short k
 
 ## Sword moves
 
-While holding a sword, these replace the fist versions (the blade lines up with the forearm in attacks, and every hit does the weapon's damage through its modifiers).
+The sword has its own moveset (Ray, 2026-12-11): the design, numbers and combo routes are in `docs/sword-moveset.md`, the
+moves in `game/weapons/sword/moves.gd` (field notes in its header and in `weapons/fists/moves.gd`). Unbuilt inputs fall back
+to the fists' moves (`Moves._sword_pick`).
 
-| Move | Input | Wind | Active | End | Knockback (kb / pop) | Notes |
-|---|---|---|---|---|---|---|
-| dash stab | J during/just after a ground dash | .10 | .10 | .52 | 280 / 115 | Does half the weapon's damage even though it ragdolls, because it's so fast (`wpnShare: 0.5`). Ready again 0.3 s after it ends (`cd`), so it can't be spammed. A lunge (520) driving the blade straight out. A semi-kill move: it ragdolls at half a full kill's knockback (the sucker punch is 560 / 230); launch still grows with damage. Ends the string. |
-| rising slash | J (standing, first press) | .15 | .09 | .52 | 0 / 860 | Sword string, part 1. Two-handed upward cut with the **edge up** (Ray). A quick bend: knees and hips drop, chest bent over, as the sword comes down low in front and turns over (it narrows to a sliver as it turns, `twist`), tip near the floor. Then the body springs up and the cut sweeps up through them and on over the head, the back heel lifting. Knocks them straight up (`keepVx`: no sideways push; if they were already moving they keep that momentum) to a fixed height, 178 px whatever their damage (`fixedPop`). Ray set it just low enough that the overhead catches them coming down. Reach: up to a 200 px gap (the fist jab is 160). |
-| overhead slash | J again (second press) | .50 | .09 | .92 | 560 / −70 | Sword string, part 2, a kill blow. No charge and hold (Ray): the slow part is the lift. Over about 0.44 s the sword is lifted up in front until it lies back over the helmet, hands up in front of the face, elbows bent. The instant it gets there it comes down: the hands drive forward with the blade still trailing, then the wrists whip it over in front of the face, where it first lines up with the arms (no full-arm extension over the head). It carries on into a deep lunge. Knocks them sideways with a slight downward angle and grows with damage like the sucker punch. Reach: up to a 220 px gap. |
-| plunge stab | Down + J in the air | .12 | held | .36 | kick 280 / 115 | Sword down air. The blade turned straight point-down in both hands and driven under you as you plunge (1150 px/s). It stays out as long as down + attack are held (parry or air dash cancel it). The first enemy the blade meets is **impaled** through the torso, on their back, and carried down with you (combo hit: half weapon damage). The point sticks half its length into the floor (`bury`, 41 px; the sword is drawn cut off at the walk line while it's plunging or planted, with a dark slit and two small cracks where it went in, `drawHeldSword`; nothing else on the stage is clipped) and it's always a **1.5 s pull-out** (`stuck`, `PULL` timings), with two tugs before it comes free. Nobody on it: bent over the grip, heaving. Someone pinned: they lie there on their back; you stand at their shoulder, foot on their chest, tug twice, wrench it free and **kick** them off (`swordPullKick`: a kill blow at half strength, a combo amount of damage on top of the impale's). Floor-coloured rubble flies up where it goes in (`floorColourAt`). The earlier ground shock / knock-up was removed (Ray). |
-| sword spin | J in the air, no direction | .07 | .20 | .40 | 430 radial | Sword neutral air, one-handed. The lead hand stays close in front of the chest and the sword spins one full turn round it (top going forward) after a small cock back. The free arm is thrown out behind for balance and the legs tuck. Hits all round you and knocks them straight away from you, whichever side they're on: above, in front, behind or below. No ragdoll, 0.42 s hit-stun. Short range: the spin is centred on you. Ready again 0.5 s after it ends (`cd`). |
+| Move | Input | Notes |
+|---|---|---|
+| Draw Cut | Attack | Raised over the head, blade laid back; steps in and cuts down through them two-handed. An `opener`: never chains from a link. |
+| Sting | Attack again | Hands drawn to the chest, point on them; a two-handed straight thrust at shoulder height. |
+| Lunge Thrust | Side + Attack (also the string ender) | Off hand reaching out to measure, sword hand cocked back; a long low one-handed lunge. Kill blow. |
+| Rising Moon | Up + Attack | Blade low in front edge-up; meets them at the knees and sweeps up over the head. Launcher, jump-cancel on hit. |
+| Riposte | Down + Attack | Crouched hasso; a hit from in front in its window is caught (no damage, they're held) and the Riposte Cut comes down. |
+| Passing Slash | Attack out of a dash | One hand, the trailing blade up over the shoulder and whipped through head height as the dash skids in. |
+| Quickdraw | Attack while sliding | Slide stance: sword at the hip as if sheathed. Drawn round the hips and cut up from their shins. Launcher. |
+| Crosscut | Attack in the air | Two big diagonal cuts, an X over your own body (`hits` windows): the first hangs them, the second lifts them. |
+| Sky Draw | Side + Attack in the air | A horizontal draw from the hip across them at reach. |
+| Zenith | Up + Attack in the air | Runs them through overhead (`impale`), holds them a beat on the point, then flicks them off (`fling_at`): a kill. |
+| Falling Cleave | Down + Attack in the air | Hauled up over the head, then chopped from straight ahead down under your feet. A spike kill (edgeguard). |
 
-**The sword string (Ray's design):** two presses, rising slash then overhead. It replaces the fists' jab > cross > finisher; holding a direction on the second press only turns you to face that way.
-
-**Keyed swings (`swordKeyPose`):** sword swings aren't eased between a few poses; each is a short keyframed path in the move's `keys`. Each key gives:
-- `arm`: the grip's direction from the shoulder (body frame: 0 down, −π/2 forward, ±π up) and its reach as a share of full arm length;
-- `blade`: the blade's angle in the same frame, turned at the wrist, so it can lag behind the hands and whip through;
-- `twist`: which way the edge faces (1 as drawn, edge leading a downward cut; −1 turned over, edge up; it narrows through 0 as it turns);
-- the body: `tl`, `hd`, `dx` and the legs.
-
-How it plays out:
-- Values follow a smooth curve through the keys; `stop` makes one come to rest at that key.
-- Both arms are solved to the grip each frame with the elbows bending the natural way (`armIKn`). The off hand holds the grip just behind the lead hand (`SWORD_GRIP2`).
-- Where a low swing would cut into the floor, the blade is drawn foreshortened, as if turned across the body beside the legs, so the tip skims over the floor (`swordFS`).
-- The hit test follows the whole arc between frames (`sweep`), only in front of you (`front`), and uses the foreshortened tip.
-- Tune the motion by editing the keys; tune timing and launch with the usual fields.
-- A keyed swing only moves the sword for its own animation. Any other attack starts with the sword back to normal (along the forearm, edge as drawn, full length). A swing cut short (dash, jump-cancel, parry, a hit) turns the sword back to normal in a few frames (`swordResetT`). Checked by `tests/sword-cancel.js`.
-
-- **Rising slash > overhead** connects (`tests/sword-string.js`). Pressed as early as it buffers or later, the overhead catches them on the way down at every gap from 60 to 180 px, and kills them sideways. It counts as a combo because they're still in the air, but their hit-stun runs out about 0.22 s before the overhead lands, so a player can air dash out.
-- **Other combos:** Ray is making the sword's other moves (aerials and the rest) sword-only, so follow-ups will be designed with those.
-- A crouching low kick also leads into the overhead (it's the second step of the string).
-
+**Keyed swings** (`weapons/sword/sword.gd`, moves with `grip`): each move is a short keyframed path in `keys`; values follow
+smooth curves, `stop` brings one to rest. A key gives `arm` (the grip's direction from the shoulder, body frame: 0 down, -π/2
+forward, ±π up, and its reach share), `blade` (angle, turned at the wrist) or `spin`, `twist` (edge as drawn 1, turned over
+-1), `len` (signed blade length: shortens toward you, below 0 it points the other way; how a 2D draw turns round the hips),
+`off` (the free arm, with `off_keys`), and the body (`tl hd dx sp`, legs by bend or by ankle `fl`/`bl`, feet `ff bf`).
