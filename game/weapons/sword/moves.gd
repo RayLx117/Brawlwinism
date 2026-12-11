@@ -3,7 +3,9 @@ extends RefCounted
 ## rules as the fist table (its header explains them), plus:
 ##   share       the share of the weapon's damage a hit does (default: 1 for kill blows, 0.5 for the rest; Ray's rule)
 ##   grip        keyed swing: keys place the grip, the blade and the body (weapons/sword/sword.gd explains the keys)
-##   two_hand    the off hand holds the grip too        blade_dir   which way the blade turns into the first key (1 / -1)
+##   two_hand    the off hand holds the grip too (through the recovery as well)
+##   blade_dir   which way the blade turns into the first key (1 / -1)
+##   slash       a side swipe: while its hit is live the blade is drawn as a white slash (fighter_view.gd _draw_slash)
 ##   blade_abs   the blade held at this angle in the body frame (0 = point straight down)
 ##   fixed_pop   the pop is the same at any damage      keep_vx     no sideways push: they keep their own momentum
 ##   impale      a kill blow that runs them through: carried on the point until the move's fling_at frame, then flung off
@@ -27,12 +29,12 @@ const MOVES := {
 		"steps": [["f", 7, 14], ["b", 10, 19]], "grip": true, "two_hand": true, "front": true, "blade_dir": -1,
 		"keys": [
 			{ "f": 4, "tl": -0.06, "hd": 0.05, "dx": -2.0, "fl": [12.0, 23.5], "bl": [-14.0, 23.5], "ff": 0.0, "bf": 0.0,
-				"arm": [-2.45, 0.42], "blade": -4.35, "twist": 1.0, "len": 1.0, "sp": -1.5, "far": true },
+				"arm": [-2.2, 0.4], "blade": -3.9, "twist": 1.0, "len": 0.9, "sp": -1.5, "far": true, "far_arm": true },
 			{ "f": 7, "tl": -0.14, "hd": 0.08, "dx": -4.0, "fl": [12.0, 24.6], "bl": [-13.0, 24.4],
-				"arm": [-2.3, 0.3], "blade": -4.5, "len": 0.95, "sp": -3.0, "stop": true },
-			{ "f": 10, "tl": -0.16, "hd": 0.09, "dx": -4.5, "arm": [-2.28, 0.28], "blade": -4.58, "sp": -3.2, "stop": true },
+				"arm": [-2.15, 0.38], "blade": -4.0, "len": 0.85, "sp": -3.0, "stop": true },
+			{ "f": 10, "tl": -0.16, "hd": 0.09, "dx": -4.5, "arm": [-2.12, 0.37], "blade": -4.05, "sp": -3.2, "stop": true },
 			{ "f": 12, "tl": 0.06, "hd": 0.02, "dx": -1.0, "fl": [14.5, 23.6], "bl": [-16.0, 23.8], "bf": 0.3,
-				"arm": [-2.9, 0.72], "blade": -3.5, "len": 0.75, "sp": -0.5, "far": false },
+				"arm": [-2.85, 0.7], "blade": -3.45, "len": 0.55, "sp": -0.5, "far": false, "far_arm": false },
 			{ "f": 15, "tl": 0.5, "hd": -0.2, "dx": 5.0, "fl": [16.5, 21.6], "bl": [-18.5, 22.2], "bf": 0.6,
 				"arm": [-2.25, 0.98], "blade": -2.35, "len": 1.0, "sp": 3.0 },
 			{ "f": 19, "tl": 0.72, "hd": -0.3, "dx": 6.5, "fl": [17.0, 20.4], "bl": [-19.5, 21.0], "arm": [-1.45, 0.98],
@@ -50,7 +52,7 @@ const MOVES := {
 		"name": "sweeping cut", "air": false, "startup": 16, "active": 4, "recovery": 24, "link": 22, "next": 2, "share": 0.45,
 		"hitbox": [["blade", 4]], "r": 6.0, "stun": 50, "kb": 140.0, "pop": 0.0, "lock": 132.0, "gap": 132.0, "push": 16.0,
 		"lunge": [9, 8, 225.0], "rec": 11.0, "weight": 1, "reuse": 5, "group": "string", "hold": 4, "plant": true,
-		"steps": [["f", 9, 16], ["b", 12, 21]], "grip": true, "two_hand": true, "front": true, "twist": 0.8,
+		"steps": [["f", 9, 16], ["b", 12, 21]], "grip": true, "two_hand": true, "front": true, "twist": 0.8, "slash": true,
 		"keys": [
 			{ "f": 4, "tl": 0.3, "hd": -0.1, "dx": 2.0, "arm": [-0.4, 0.55], "blade": -1.3, "len": 0.5, "twist": 1.0, "sp": -1.0 },
 			{ "f": 8, "tl": -0.04, "hd": 0.08, "dx": -3.5, "fl": [13.0, 22.8], "bl": [-15.0, 23.0], "ff": 0.0, "bf": 0.0,
@@ -230,7 +232,7 @@ const MOVES := {
 		"name": "sky draw", "air": true, "startup": 13, "active": 5, "recovery": 16, "share": 0.5,
 		"hitbox": [["blade", 4]], "r": 6.0, "stun": 54, "kb": 220.0, "pop": 280.0, "gap": 118.0, "turn": true,
 		"float": [80.0, 330.0, 0.7], "grav": [0.5, 0.6], "rec": 14.0, "weight": 1, "reuse": 8, "hold": 4, "grip": true,
-		"off_keys": true, "front": true, "blade_dir": 1,
+		"off_keys": true, "front": true, "blade_dir": 1, "slash": true,
 		"keys": [
 			{ "f": 8, "tl": 0.08, "hd": 0.05, "fl": [10.0, 14.0], "bl": [-8.0, 16.0], "ff": 0.4, "bf": 0.5,
 				"arm": [0.9, 0.5], "blade": 1.75, "len": 1.0, "twist": 1.0, "off": [-1.4, 0.75], "stop": true },

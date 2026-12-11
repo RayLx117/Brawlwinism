@@ -143,12 +143,17 @@ func run(t) -> void:
 	b0 = s0.fighters[1]
 	moves0 = []
 	var rag := [false]
+	var sl_hit := [0.0]
 	_play(s0, 80, { 0: In.ATTACK, 22: In.ATTACK, 44: In.ATTACK | In.RIGHT }, 0, 0, func(ss, i):
 		_moves(moves0).call(ss, i)
+		for e in ss.events:
+			if e.type == "hit" and ss.fighters[0].move == "sword_lunge":
+				sl_hit[0] = ss.fighters[0].sl
 		rag[0] = rag[0] or ss.fighters[1].st == "ragdoll")
 	t.check(moves0 == ["sword_draw", "sword_sting", "sword_lunge"], "Attack, Attack, side: > Lunge Thrust (%s)" % ", ".join(moves0))
 	t.check(rag[0], "...a kill blow")
 	t.check(absf(b0.damage - 15.5) < 0.01, "...for 4 + 4.5 + 7 (%.1f)" % b0.damage)
+	t.check(absf(sl_hit[0] - 1.0) < 0.001, "...the Sweeping Cut's side-on blade is back to full length by the thrust (%.2f)" % sl_hit[0])
 
 	# Rising Moon pops them straight up, and a jump cancels it once it's hit
 	s0 = _setup(120.0)

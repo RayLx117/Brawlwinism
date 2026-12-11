@@ -490,6 +490,8 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 			NoScopeView.draw_rifle(ci, f, B, xf)
 			continue
 		draw_skin(ci, skin, Skins.image(o[0], o[1]), xf * B[o[0]], wash, shade_mod)
+	if f.wpn != "" and f.st != "snipe":
+		_draw_slash(ci, f, xf * B.fa_hd)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -507,12 +509,18 @@ func _order(f: Dictionary) -> Array:
 	order.append_array([["hips", "hips", false], ["abdomen", "abdomen", false], ["chest", "chest", false]])
 	# the front leg sits in front of the hips: its thigh overlaps the abdomen's lower edge
 	order.append_array([["fl_up", "upper_leg", false], ["fl_ft", "foot", false], ["fl_lo", "lower_leg", false]])
+	var arm_back: bool = behind and Sword.key_flag(f, "far_arm")   # the lead forearm goes behind the head with the blade
+	if arm_back:
+		order.append_array([["fa_lo", "forearm", false], ["fa_hd", "hand", false]])
 	order.append(["head", "head", false])
 	if cross_front:
 		order.append_array([["ba_up", "upper_arm", false], ["ba_lo", "forearm", false], ["ba_hd", "hand", false]])
 	if f.st == "snipe":
 		order.append(["rifle", "", false])   # No Scope's rifle, between the arms
-	order.append_array([["fa_up", "upper_arm", false], ["fa_lo", "forearm", false]])
+	order.append(["fa_up", "upper_arm", false])
+	if arm_back:
+		return order
+	order.append(["fa_lo", "forearm", false])
 	if f.wpn != "" and f.st != "snipe" and not behind:   # (the sword is put away while the rifle is out)
 		order.append(["sword", "", false])   # held in the lead fist: drawn under it, so the fingers wrap the grip
 	order.append(["fa_hd", "hand", false])
@@ -552,6 +560,60 @@ func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
 		for p in poly:
 			uv.append(((inv * p) - r.position) / r.size)
 		ci.draw_polygon(poly, PackedColorArray([Color.WHITE]), uv, SWORD_TEX)
+
+
+## a side swipe's cut (moves with `slash`): while its hit is live the blade is covered by a sharp white diamond with a thin
+## ink edge, set where the blade lay on the first hit frame (it then rides with the hand, keeping that angle); it zips off
+## toward the tip and thins out as it goes
+const SLASH_W := 4.2      # half its width at the widest, sword space
+const SLASH_U := [-0.04, 1.22]   # from just past the guard to past the tip (along the blade)
+const SLASH_PEAK := 0.58  # where along it it's widest
+const SLASH_N := 14       # points down each side
+var _slash := {}          # fighter id -> the blade's frame on the first hit frame, its origin against the hand (view only)
+
+
+func _draw_slash(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
+	var mv: Dictionary = Moves.MOVES.get(f.move, {}) if f.st == "attack" else {}
+	if not mv.get("slash", false):
+		_slash.erase(f.id)
+		return
+	var t := float(f.mt) - 1.0 + alpha   # (the drawn pose is between the last two frames)
+	var t0 := float(mv.startup) - 1.0
+	var dur := float(mv.active) + 1.0
+	if t < t0:
+		_slash.erase(f.id)
+		return
+	if t > t0 + dur:
+		return
+	if not _slash.has(f.id):
+		var w: float = f.sw if alpha >= 0.999 else lerp_angle(float(f.sw_prev), float(f.sw), alpha)
+		var m0 := Sword.frame(hand, w, 1.0, Effects.reach(f))
+		_slash[f.id] = Transform2D(m0.x, m0.y, m0.origin - hand.origin)
+	var e := clampf((t - t0) / dur, 0.0, 1.0)
+	var wide := lerpf(0.75, 1.0, minf(1.0, e / 0.2)) if e < 0.2 else lerpf(1.0, 0.12, pow((e - 0.2) / 0.8, 1.3))
+	var u0: float = lerpf(SLASH_U[0], SLASH_PEAK + 0.1, pow(e, 1.6))   # the tail zips off toward the tip
+	var u1: float = SLASH_U[1]
+	var a := 1.0 if e < 0.7 else 1.0 - (e - 0.7) / 0.3
+	var m: Transform2D = _slash[f.id]
+	m.origin += hand.origin
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	for i in SLASH_N + 1:
+		var u := lerpf(u0, u1, float(i) / SLASH_N)
+		var c := Sword.centre(u)
+		var d := Sword.centre(u + 0.01) - c
+		var nrm := Vector2(d.y, -d.x).normalized()
+		var span := (u - u0) / (SLASH_PEAK - u0) if u < SLASH_PEAK else (u1 - u) / (u1 - SLASH_PEAK)
+		var h := SLASH_W * wide * pow(clampf(span, 0.0, 1.0), 0.85)
+		left.append(m * (c + nrm * h))
+		right.append(m * (c - nrm * h))
+	right.reverse()
+	var poly := left + right
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Ink.fill(ci, poly, Color(1.0, 1.0, 1.0, a), 0.0)
+	var ring := poly.duplicate()
+	ring.append(poly[0])
+	ci.draw_polyline(ring, Color(Ink.INK, 0.85 * a), 1.3, true)
 
 
 ## the fighter's skin colour index (the pause menu's colour switch sets it; view only)

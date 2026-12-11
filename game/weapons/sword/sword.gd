@@ -13,7 +13,9 @@ extends RefCounted
 ## its turn from where it started), which way the edge faces (twist) and the body (tl hd dx sp, the legs by angle or by
 ## ankle: fl / bl = [x, y] from the hip, and the feet); len: the blade's drawn length (f.sl, 1 = full): a blade swung round
 ## level toward you or away shortens to a sliver as it points at you, and past 0 (negative) it points the other way (the
-## Quickdraw's draw round the hips); a one-handed swing with `off_keys` keys the free arm too (off: [its
+## Quickdraw's draw round the hips; a swing that doesn't key it is back to full by its first key); far: the blade is on
+## the far side of the body (drawn behind it), held until a later key says otherwise; far_arm: the lead forearm and hand go
+## behind the head with it (the Draw Cut's wind-up); a one-handed swing with `off_keys` keys the free arm too (off: [its
 ## direction, its reach], like arm). Values follow a
 ## smooth curve through the keys (Hermite; zero speed at a stop, the start and the end); both arms are solved to the grip
 ## every frame with the elbows bending the natural way, and the wrist turns the blade to its angle. Ported from the prototype
@@ -130,6 +132,8 @@ static func track(f: Dictionary, mv: Dictionary) -> Array:
 				n.erase(leg)
 		if n.has("spin"):
 			n.blade = float(from.blade) + float(n.spin)
+		if tr.size() == 1 and not n.has("len"):   # a swing that doesn't key the length: back to full by its first key
+			n.len = 1.0
 		for c in BODY_KEYS + ["twist", "off", "len"]:
 			if not n.has(c):
 				n[c] = p[c]
@@ -187,14 +191,20 @@ static func keys_last(f: Dictionary) -> float:
 
 ## the blade is on the far side of the body (a key's `far`, held until a later key says otherwise): drawn behind it
 static func far(f: Dictionary) -> bool:
+	return key_flag(f, "far")
+
+
+## a held key flag of the swing in progress: the last key at or before this frame that sets it (false outside keyed swings)
+## (`far`: the blade behind the body; `far_arm`: the lead forearm and hand behind the head too)
+static func key_flag(f: Dictionary, name: String) -> bool:
 	if f.st != "attack" or (f.mgrip as Array).is_empty() or float(f.mt) > keys_last(f):
 		return false
 	var on := false
 	for k in f.mgrip:
 		if float(k.f) > float(f.mt):
 			break
-		if k.has("far"):
-			on = bool(k.far)
+		if k.has(name):
+			on = bool(k[name])
 	return on
 
 
@@ -279,5 +289,5 @@ static func turn_wrist(f: Dictionary, abs_a: float, rate: float) -> void:
 	var w := 0.0 if is_nan(abs_a) else abs_a - arm_abs(f.pose)
 	var k := 1.0 - exp(-rate / 60.0)
 	f.sw += wrapf(w - f.sw, -PI, PI) * k
-	f.sl += (1.0 - f.sl) * k
+	f.sl += (1.0 - f.sl) * maxf(k, 1.0 - exp(-24.0 / 60.0))   # (a side-on length never lingers past its swing)
 	f.tw += (1.0 - f.tw) * (1.0 - exp(-16.0 / 60.0))
