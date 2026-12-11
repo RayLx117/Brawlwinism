@@ -31,7 +31,7 @@ const DebrisView = preload("res://fx/debris_view.gd")
 ## long streaks (every nth dot, 0 none); it spreads out over the first `spread` of its life and fades from `fade` on
 const SPLAT := { "n": [12, 14, 18, 26], "reach": [26.0, 30.0, 36.0, 50.0], "rmax": [2.2, 2.4, 2.7, 3.2],
 	"blot": [3.5, 4.0, 4.8, 6.0], "life": [0.12, 0.13, 0.16, 0.25], "streak": [0, 0, 0, 5], "spread": 0.3, "fade": 0.45,
-	"alpha": 0.75, "vanish": "shrink" }
+	"alpha": 0.75, "vanish": "scatter" }
 ## how a stamp goes (from `fade` of its life on): "shrink" the dots shrink away, the outer ones first; "hollow" it empties
 ## from the inside out (a clear hole opens from the centre, eating the blot and the dots as it passes); "dry" each dot dries
 ## from its middle (a ring thinning to nothing); "scatter" the dots keep flying out along the hit as they shrink
