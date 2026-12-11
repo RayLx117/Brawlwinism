@@ -17,7 +17,10 @@ What's done and what's next, newest first. Details and file references for each 
       walls and ceilings (fx_view.gd `_surface_hit`) and splats flat along what it meets; one that meets nothing falls on out
       of sight (no more splats in mid-air next to a platform). Test: tests/test_fx.gd.
 - [x] Tried a puddle-drop ink splash with white KO lightning; Ray: forget it, removed. Impacts are drops only again.
-- Next: Ray picks an impact style from the sample sheet (tests/impact_sheet.gd).
+- [x] Ray picked E (splatter stamp) from the sample sheet (previews/impact-samples.png, tests/impact_sheet.gd): each hit
+      stamps an ink blot with a spatter of dots thrown along the hit (a few back), spreading fast and fading (~0.12 s light,
+      0.25 s kill); kill blows stamp bigger with long streaks (fx_view.gd `_draw_stamp`, SPLAT table). The drops still fly.
+- Next: Ray's feedback on the splatter stamp.
 
 ## 2026-12-10: shadows and the run's feet
 

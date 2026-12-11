@@ -4,7 +4,9 @@ extends Node2D
 ##     same look as the sword's; HAIR_LIMB), on the limbs as drawn; moves marked swing "split" (the jab, the split kick)
 ##     instead part the air: curved ink lines open from the fist or foot's front and stream back along its sides (SPLIT);
 ##   - the telegraph: on a kill blow's wind-up, ink motes are drawn in onto the striking limb;
-##   - the impact: ink drops flung from the contact point along the hit; a drop only ever stops on a real surface (a floor,
+##   - the impact: an ink splatter stamped at the contact point along the hit (Ray's pick, style E of
+##     previews/impact-samples.png): a blot with a spatter of dots thrown out along the hit (a few back), spreading out fast and
+##     fading (SPLAT); kill blows stamp bigger with long streaks. Then ink drops flung from the contact point along the hit; a drop only ever stops on a real surface (a floor,
 ##     a platform from above, a wall or a ceiling) and splats flat along it, else it falls on out of sight. More drops the
 ##     heavier the hit (light, medium, heavy, kill); hits also kick the camera along the hit (camera_view.gd kick).
 ##   - the parry: a sharp burst of short ink ticks straight back at the attacker.
@@ -25,6 +27,10 @@ const FighterView = preload("res://characters/fighter/fighter_view.gd")
 const Ink = preload("res://art/ink.gd")
 const DebrisView = preload("res://fx/debris_view.gd")
 
+## the splatter stamp per weight (light, medium, heavy, kill): dots, reach (px), biggest dot (px), the blot (px), life (s),
+## long streaks (every nth dot, 0 none); it spreads out over the first `spread` of its life and fades from `fade` on
+const SPLAT := { "n": [12, 14, 18, 26], "reach": [26.0, 30.0, 36.0, 50.0], "rmax": [2.2, 2.4, 2.7, 3.2],
+	"blot": [3.5, 4.0, 4.8, 6.0], "life": [0.12, 0.13, 0.16, 0.25], "streak": [0, 0, 0, 5], "spread": 0.3, "fade": 0.45 }
 const DROPS := [3, 5, 8, 14]            # impact drops for light, medium, heavy, kill
 const DROP_FLY := 2.0                    # s a drop that never meets a surface keeps falling before it's dropped
 const KICK := [1.5, 2.5, 4.0, 9.0]       # camera kick (px) along the hit
@@ -49,6 +55,7 @@ var camera: RefCounted
 var alpha := 1.0
 
 var _rng := RandomNumberGenerator.new()
+var _stamps := []     # splatter stamps { p, w, t, life, dots: [[angle, dist, r]] }
 var _drops := []       # { p, v, r, t, splat (-1 flying, else s since landing), n: the surface's way out, sx, c }
 var _motes := []       # telegraph motes { from, id, limb, t, life }
 var _ticks := []       # parry ticks { p, a, len, t }
@@ -334,6 +341,11 @@ func _impact(e: Dictionary) -> void:
 ## an ink impact at p along dir, weight w (0 light .. 3 kill): the drops and a camera kick (also the Divine General's hits,
 ## companions/general/general_view.gd)
 func burst(p: Vector2, dir: Vector2, w: int) -> void:
+	var dots := []
+	for i in SPLAT.n[w]:
+		var a := dir.angle() + _rng.randf_range(-0.9, 0.9) + (PI if _rng.randf() < 0.15 else 0.0)
+		dots.append([a, _rng.randf_range(4.0, SPLAT.reach[w]), _rng.randf_range(0.8, SPLAT.rmax[w])])
+	_stamps.append({ "p": p, "w": w, "t": 0.0, "life": SPLAT.life[w], "dots": dots })
 	for i in DROPS[w]:
 		var a := dir.angle() + _rng.randf_range(-0.9, 0.9) - 0.25
 		_drop(p, Vector2.from_angle(a) * _rng.randf_range(160.0, 340.0 + 60.0 * w), _rng.randf_range(1.0, 2.0 + 0.6 * w))
@@ -444,6 +456,9 @@ func _process(delta: float) -> void:
 	for sp in _splits:
 		sp.t += delta
 	_splits = _splits.filter(func(sp): return sp.t < sp.life)
+	for st in _stamps:
+		st.t += delta
+	_stamps = _stamps.filter(func(st): return st.t < st.life)
 	for d in _drops:
 		d.t += delta
 		if d.splat < 0.0:
@@ -496,6 +511,8 @@ func _draw() -> void:
 			var k: float = 1.0 - smoothstep(0.4, 0.9, d.splat)
 			var n: Vector2 = d.n
 			_blob(d.p + n * 0.6, d.r * 1.15, n.angle() + PI / 2.0, d.sx * 1.6, k * 0.85, 0.45, d.get("c", Ink.INK))
+	for st in _stamps:
+		_draw_stamp(st)
 	for k in _ticks:
 		var u: float = k.t / 0.16
 		var a := Vector2.from_angle(k.a)
@@ -527,6 +544,27 @@ func _draw_split(sp: Dictionary) -> void:
 			if w < 0.15:
 				continue
 			draw_line(pts[j - 1] + off * (j - 1) / (pts.size() - 1), pts[j] + off * j / (pts.size() - 1), Color(Ink.INK, al), w, true)
+
+
+## a splatter stamp: the dots spread out to their spots fast, the further out the smaller, then it all fades
+func _draw_stamp(st: Dictionary) -> void:
+	var u: float = st.t / st.life
+	var w: int = st.w
+	var grow := 1.0 - pow(1.0 - minf(1.0, u / SPLAT.spread), 3.0)
+	var col := Color(Ink.INK, 1.0 - smoothstep(SPLAT.fade, 1.0, u))
+	draw_circle(st.p, SPLAT.blot[w] * grow, col, true, -1.0, true)
+	var far: float = SPLAT.reach[w] * 1.2
+	for i in st.dots.size():
+		var dt: Array = st.dots[i]
+		var dist: float = dt[1] * grow
+		var p: Vector2 = st.p + Vector2.from_angle(dt[0]) * dist
+		var r: float = dt[2] * (1.2 - dist / far)
+		if r > 0.3:
+			draw_circle(p, r, col, true, -1.0, true)
+		if SPLAT.streak[w] > 0 and i % SPLAT.streak[w] == 0 and dist > 1.0:   # a long streak on past the dot
+			var q: Vector2 = st.p + Vector2.from_angle(dt[0]) * dist * 1.4
+			var nrm := Vector2.from_angle(dt[0] + PI / 2.0) * 1.4
+			draw_colored_polygon(PackedVector2Array([p - nrm, p + nrm, q]), col)
 
 
 ## a tapered brush spike from a (thick) to b (a point)
