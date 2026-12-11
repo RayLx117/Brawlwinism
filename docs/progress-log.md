@@ -4,10 +4,19 @@ What's done and what's next, newest first. Details and file references for each 
 
 ## Next (Ray, 2026-12-11)
 
-- A new stage (likely painted with Gemini: ask Ray, give the prompt and a surface sheet made by tests/stage_sheet.py, which
-  is written for Practice's pieces and needs generalising to any map's blocks and platforms).
-- A Practice Tools row to change the stage (pause menu: a "Stage" choice; switching rebuilds the map's views and restarts
-  the round).
+- Ray picks a Mesa theme (mock-ups: https://claude.ai/artifact/6j4XTvigDubgXn2CDRHNVw — Cloud Summit, Drowned Tower, Sea
+  Stack, Ink Stick, Old Stump, Red Mesa); then its surface sheet (tests/stage_sheet.py, generalised to any map) and a
+  Gemini prompt, and the map's name, paint and backdrop.
+
+## 2026-12-11: new stage, Mesa
+
+- [x] Map "mesa" (stages/stage.gd): one medium block (680 wide) in the middle, cliffs running down off the screen, both
+      sides walls (wall slide / jump, ledge pop). No platforms. Placeholder look (paper, default concrete).
+- [x] Map `turn` (5 on Mesa): the vanishing x runs ahead of the camera (ground_view.gd look()), so a side face turns into
+      view on the side the camera leans toward.
+- [x] Practice Tools: a Stage row (Practice / Mesa; `Stage.played()` skips test-only maps). Switching rebuilds the views and
+      restarts the round (main.gd set_map); remembered in settings.
+- [x] Fix: fighter shadows skip sliver pieces cut at a floor's end (triangulation errors at a block's edge).
 
 ## 2026-12-11: pause menu, second pass
 
