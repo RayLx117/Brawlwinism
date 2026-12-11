@@ -4,7 +4,10 @@ extends Node2D
 ##     same look as the sword's; HAIR_LIMB), on the limbs as drawn; moves marked swing "split" (the jab, the split kick)
 ##     instead part the air: curved ink lines open from the fist or foot's front and stream back along its sides (SPLIT);
 ##   - the telegraph: on a kill blow's wind-up, ink motes are drawn in onto the striking limb;
-##   - the impact: ink drops flung from the contact point along the hit; a drop only ever stops on a real surface (a floor,
+##   - the impact: a brief ink splash at the contact point, like a drop landing in a puddle: a round splat pops out and
+##     sinks away while a few round droplets leap off along the hit (SPLASH; no spikes). Kill blows splash bigger and white
+##     lightning cracks branch out over the ink (BOLT).
+##     Then ink drops flung from the contact point along the hit; a drop only ever stops on a real surface (a floor,
 ##     a platform from above, a wall or a ceiling) and splats flat along it, else it falls on out of sight. More drops the
 ##     heavier the hit (light, medium, heavy, kill); hits also kick the camera along the hit (camera_view.gd kick).
 ##   - the parry: a sharp burst of short ink ticks straight back at the attacker.
@@ -26,6 +29,11 @@ const Ink = preload("res://art/ink.gd")
 const DebrisView = preload("res://fx/debris_view.gd")
 
 const DROPS := [3, 5, 8, 14]            # impact drops for light, medium, heavy, kill
+## the impact splash per weight (light, medium, heavy, kill): splat radius (px), life (s), droplets, how far they leap (px)
+const SPLASH := { "r": [7.0, 8.5, 10.5, 16.0], "life": [0.11, 0.12, 0.14, 0.17], "beads": [4, 5, 6, 9], "leap": [12.0, 15.0, 19.0, 30.0] }
+## a kill blow's lightning over the splash: main branches, their reach (share of the splat radius), forks per branch, life (s),
+## how many times it re-strikes (a new crack each time), white core width (px) and its ink edge
+const BOLT := { "n": 3, "reach": [1.4, 2.2], "forks": 1, "life": 0.12, "strikes": 2, "w": 1.6, "edge": 0.9 }
 const DROP_FLY := 2.0                    # s a drop that never meets a surface keeps falling before it's dropped
 const KICK := [1.5, 2.5, 4.0, 9.0]       # camera kick (px) along the hit
 const MAX_DROPS := 260
@@ -49,6 +57,7 @@ var camera: RefCounted
 var alpha := 1.0
 
 var _rng := RandomNumberGenerator.new()
+var _splashes := []   # impact splashes { p, dir, w, t, life, lump: [..], beads: [[angle, leap, r]], bolts: [[PackedVector2Array, w]] per strike }
 var _drops := []       # { p, v, r, t, splat (-1 flying, else s since landing), n: the surface's way out, sx, c }
 var _motes := []       # telegraph motes { from, id, limb, t, life }
 var _ticks := []       # parry ticks { p, a, len, t }
@@ -334,11 +343,57 @@ func _impact(e: Dictionary) -> void:
 ## an ink impact at p along dir, weight w (0 light .. 3 kill): the drops and a camera kick (also the Divine General's hits,
 ## companions/general/general_view.gd)
 func burst(p: Vector2, dir: Vector2, w: int) -> void:
+	_splash(p, dir, w)
 	for i in DROPS[w]:
 		var a := dir.angle() + _rng.randf_range(-0.9, 0.9) - 0.25
 		_drop(p, Vector2.from_angle(a) * _rng.randf_range(160.0, 340.0 + 60.0 * w), _rng.randf_range(1.0, 2.0 + 0.6 * w))
 	if camera != null:
 		camera.kick(dir, KICK[w])
+
+
+## the impact splash at p (see SPLASH, BOLT)
+func _splash(p: Vector2, dir: Vector2, w: int) -> void:
+	var lump := []
+	for i in 3:
+		lump.append([_rng.randf_range(0.06, 0.16), _rng.randf() * TAU])
+	var beads := []
+	for i in SPLASH.beads[w]:
+		var a := dir.angle() + _rng.randf_range(-1.3, 1.3)
+		beads.append([a, SPLASH.leap[w] * _rng.randf_range(0.6, 1.1), _rng.randf_range(0.18, 0.32) * SPLASH.r[w]])
+	var strikes := []
+	if w == 3:
+		for k in BOLT.strikes:
+			strikes.append(_bolts(dir, SPLASH.r[w]))
+	_splashes.append({ "p": p, "dir": dir, "w": w, "t": 0.0, "life": SPLASH.life[w], "lump": lump, "beads": beads,
+		"bolts": strikes })
+
+
+## one strike of lightning: BOLT.n jagged branches out from the centre (leaning along the hit), each with a few forks;
+## points relative to the splash's centre, [points, width share] each
+func _bolts(dir: Vector2, r: float) -> Array:
+	var out := []
+	for i in BOLT.n:
+		var a := dir.angle() + TAU * (float(i) + _rng.randf_range(-0.3, 0.3)) / BOLT.n
+		a = lerp_angle(a, dir.angle(), 0.25)
+		var reach: float = r * _rng.randf_range(BOLT.reach[0], BOLT.reach[1])
+		var pts := _crack(Vector2.from_angle(a) * r * 0.25, a, reach, 8)
+		out.append([pts, 1.0])
+		for k in BOLT.forks:
+			var j := _rng.randi_range(1, pts.size() - 2)
+			var fa := a + _rng.randf_range(0.5, 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
+			out.append([_crack(pts[j], fa, reach * _rng.randf_range(0.3, 0.45), 4), 0.6])
+	return out
+
+
+## a jagged line of n segments from p along angle a, len long
+func _crack(p: Vector2, a: float, len: float, n: int) -> PackedVector2Array:
+	var pts := PackedVector2Array([p])
+	var d := Vector2.from_angle(a)
+	var nrm := Vector2(-d.y, d.x)
+	for i in n:
+		var u := float(i + 1) / n
+		pts.append(p + d * len * u + nrm * len * _rng.randf_range(-0.09, 0.09) * (1.0 if i < n - 1 else 0.4))
+	return pts
 
 
 ## a flying ink drop (the oldest go once there are MAX_DROPS)
@@ -444,6 +499,9 @@ func _process(delta: float) -> void:
 	for sp in _splits:
 		sp.t += delta
 	_splits = _splits.filter(func(sp): return sp.t < sp.life)
+	for sp in _splashes:
+		sp.t += delta
+	_splashes = _splashes.filter(func(sp): return sp.t < sp.life)
 	for d in _drops:
 		d.t += delta
 		if d.splat < 0.0:
@@ -496,6 +554,8 @@ func _draw() -> void:
 			var k: float = 1.0 - smoothstep(0.4, 0.9, d.splat)
 			var n: Vector2 = d.n
 			_blob(d.p + n * 0.6, d.r * 1.15, n.angle() + PI / 2.0, d.sx * 1.6, k * 0.85, 0.45, d.get("c", Ink.INK))
+	for sp in _splashes:
+		_draw_splash(sp)
 	for k in _ticks:
 		var u: float = k.t / 0.16
 		var a := Vector2.from_angle(k.a)
@@ -527,6 +587,44 @@ func _draw_split(sp: Dictionary) -> void:
 			if w < 0.15:
 				continue
 			draw_line(pts[j - 1] + off * (j - 1) / (pts.size() - 1), pts[j] + off * j / (pts.size() - 1), Color(Ink.INK, al), w, true)
+
+
+## the impact splash: the splat pops out fast and sinks back to nothing, its droplets leap out shrinking; lightning on top
+func _draw_splash(sp: Dictionary) -> void:
+	var u: float = sp.t / sp.life
+	var w: int = sp.w
+	var R: float = SPLASH.r[w]
+	var grow := 1.0 - pow(1.0 - minf(1.0, u / 0.25), 3.0)   # out in the first quarter...
+	var sink := 1.0 - smoothstep(0.35, 1.0, u)                # ...then it sinks away
+	var r := R * grow * sink
+	if r > 0.4:
+		var pts := PackedVector2Array()
+		for i in 18:
+			var a := TAU * i / 18.0
+			var k := 1.0
+			for l in sp.lump:
+				k += l[0] * sin(a * 3.0 + l[1])
+			k *= 1.0 + 0.25 * maxf(0.0, Vector2.from_angle(a).dot(sp.dir))   # a little longer along the hit
+			pts.append(sp.p + Vector2.from_angle(a) * r * k)
+		draw_colored_polygon(pts, Color(Ink.INK, 0.95))
+	var fly := 1.0 - pow(1.0 - u, 2.0)
+	for b in sp.beads:
+		var br: float = b[2] * (1.0 - u)
+		if br < 0.3:
+			continue
+		var bp: Vector2 = sp.p + Vector2.from_angle(b[0]) * (R * 0.6 + b[1] * fly)
+		_blob(bp, br, b[0], 1.0 + 0.8 * (1.0 - u), 0.95)
+	if sp.bolts.is_empty() or u > BOLT.life / sp.life:
+		return
+	var strike: Array = sp.bolts[mini(sp.bolts.size() - 1, int(sp.t / (BOLT.life / sp.bolts.size())))]
+	var fade := 1.0 - smoothstep(0.6, 1.0, sp.t / BOLT.life)
+	for br in strike:
+		var pts: PackedVector2Array = (br[0] as PackedVector2Array).duplicate()
+		for i in pts.size():
+			pts[i] += sp.p
+		var bw: float = BOLT.w * br[1]
+		draw_polyline(pts, Color(Ink.INK, fade), bw + BOLT.edge * 2.0, true)
+		draw_polyline(pts, Color(1.0, 1.0, 1.0, fade), bw, true)
 
 
 ## a tapered brush spike from a (thick) to b (a point)

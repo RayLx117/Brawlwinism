@@ -1,6 +1,7 @@
 extends RefCounted
 ## The hit effects' ink drops (fx/fx_view.gd, view only): they splat only on a real surface (a floor or platform top, a wall,
-## a ceiling), never in mid-air where the floor under the hit was.
+## a ceiling), never in mid-air where the floor under the hit was. The impact splash is brief, and only kill blows crack
+## lightning over it.
 
 const Sim = preload("res://core/sim.gd")
 const Stage = preload("res://stages/stage.gd")
@@ -44,4 +45,12 @@ func run(t) -> void:
 						bad += 1
 		t.check(splats > 20, "%s: drops splat (%d)" % [map_id, splats])
 		t.check(bad == 0, "%s: every splat sits on a surface (%d off)" % [map_id, bad])
+		fx._splashes = []
+		fx.burst(Vector2(600, 400), Vector2.RIGHT, 0)
+		fx.burst(Vector2(600, 400), Vector2.RIGHT, 3)
+		t.check(fx._splashes.size() == 2 and fx._splashes[0].bolts.is_empty() and not fx._splashes[1].bolts.is_empty(),
+			"%s: a splash per hit, lightning on the kill blow only" % map_id)
+		for i in 12:
+			fx._process(1.0 / 60.0)
+		t.check(fx._splashes.is_empty(), "%s: splashes are gone within 0.2 s" % map_id)
 		fx.free()
