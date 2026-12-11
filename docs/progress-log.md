@@ -23,7 +23,7 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Ray: max 75% opacity, even at the start: the stamps draw solid into a CanvasGroup shown at SPLAT.alpha (overlaps
       stay at 75%); the flying and landed drops too. Four ways for it to vanish instead of fading (SPLAT.vanish: shrink,
       hollow, dry, scatter); slow-motion GIFs in previews/stamps/ (tests/stamp_gif.gd + stamp_gif.py). In game: scatter (Ray, 2026-12-11).
-- Next: Ray's feedback on the scatter vanish in game.
+- Next (Ray, 2026-12-11): pause menu overhaul and a new game .exe icon; wait for Ray's details before building.
 
 ## 2026-12-10: shadows and the run's feet
 
