@@ -2,6 +2,13 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## Next (Ray, 2026-12-11)
+
+- A new stage (likely painted with Gemini: ask Ray, give the prompt and a surface sheet made by tests/stage_sheet.py, which
+  is written for Practice's pieces and needs generalising to any map's blocks and platforms).
+- A Practice Tools row to change the stage (pause menu: a "Stage" choice; switching rebuilds the map's views and restarts
+  the round).
+
 ## 2026-12-11: pause menu, second pass
 
 - [x] Menu: Resume, Practice Tools, Settings, Main Menu, Exit Game. Practice Tools: Round (Restart Round, Select Cards,
