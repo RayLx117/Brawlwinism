@@ -4,7 +4,8 @@ What's done and what's next, newest first. Details and file references for each 
 
 ## Next (Ray, 2026-12-11)
 
-- The sword: a fresh moveset designed (docs/sword-moveset.md; sheets previews/sword-moves-sheet.png and
+- The sword: moveset v2 (Ray's notes: narrower swings at full reach, Sting, Zenith impales, Crosscut nair) and a
+  frame-by-frame combo sheet (tests/sword_combos.py); docs/sword-moveset.md; sheets previews/sword-moves-sheet.png and
   sword-combos-sheet.png). WAITING for Ray's okay on the sheets; then strip the old sword moves (rise, over, dash, spin,
   plunge.gd) and build the new ones one at a time, each through the review loop.
 - Drowned Tower: Ray liked the faded, foggy look (previews/drowned-tower-painted.gif); Gemini redos (docs/stage-art/drowned.md

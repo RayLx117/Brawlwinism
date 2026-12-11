@@ -228,7 +228,7 @@ def legend_tile():
         y += 28
     y += 6
     for txt in ["Ink arrow beside a hitbox: which way the blade travels. Thick line: the blade at contact.",
-                "Hitboxes are the blade's outer half (the edge), not the whole swing round you.",
+                "Full reach, hand to tip; each swing covers a narrower angle than v1.",
                 "Arrow from the target: its launch at 0% (KOs grow with damage).",
                 "Thin arrow under you: the lunge or drift into the hit.",
                 "px: the spacing it lands at, centre to centre (fist jab: 82)."]:
@@ -251,7 +251,7 @@ def moves_sheet(shapes, out_dir):
     im = Image.new("RGBA", (W * SS, H * SS), PAPER + (255,))
     d = ImageDraw.Draw(im)
     d.text((14 * SS, 14 * SS), "Sword moves  v2", fill=INK, font=font(40))
-    d.text((14 * SS, 64 * SS), "Design sheet (not animated yet). Tighter hitboxes: the blade's edge, not the whole swing.",
+    d.text((14 * SS, 64 * SS), "Design sheet (not animated yet). Same reach as v1, narrower swings: each covers less angle.",
            fill=INK, font=font(15, True))
     for i, tile in enumerate(tiles):
         im.paste(tile, ((14 + (i % cols) * (TW + 14)) * SS, (head + (i // cols) * (TH + 14)) * SS))

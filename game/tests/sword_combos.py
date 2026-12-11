@@ -22,8 +22,9 @@ FOLLOW = {"n1": "n2", "dash": "n2"}   # what a plain second press brings out
 
 
 class World:
-    def __init__(self, shapes, a=(0, 0), b=(120, 0), bv=(0, 0), a_air=False, b_air=False):
+    def __init__(self, shapes, a=(0, 0), b=(120, 0), bv=(0, 0), a_air=False, b_air=False, edge=1e9):
         self.S = shapes
+        self.edge = edge   # the floor ends here (x): past it, nobody lands
         self.hurt = {k: D.hurt(v) for k, v in shapes.items()}
         self.pts = {}
         self.f = 0
@@ -64,6 +65,10 @@ class World:
 
     def jump(self, kind):
         A = self.A
+        if kind == "ff":   # fast fall
+            A["vy"] = max(A["vy"], 900.0)
+            A["ff"] = True
+            return
         A["vy"] = -{"full": JUMP_V, "short": SHORT_V, "dj": DJ_V}[kind]
         A["ground"] = False
         if kind == "dj":
@@ -91,9 +96,11 @@ class World:
             B["stun"] = 999
             return
         B["stun"] = stun
-        if mv.get("lock"):
+        if h.get("lock", mv.get("lock")):
             B["lock"] = True
-            B["vx"] = math.sqrt(2 * KNOCK_FRICTION * mv["push"])
+            B["vx"] = math.sqrt(2 * KNOCK_FRICTION * h.get("push", mv.get("push", 0)))
+            if not B["ground"]:
+                B["vy"] = min(B["vy"], 0.0)
         else:
             B["lock"] = False
             B["vx"] = h["kb"]
@@ -136,15 +143,15 @@ class World:
             if A["float"] > 0:
                 g *= 1.0 - A["float"] / HIT_FLOAT
                 A["float"] -= 1
-            A["vy"] = min(MAX_FALL, A["vy"] + g * DT)
+            A["vy"] = min(MAX_FALL + (210.0 if A.get("ff") else 0.0), A["vy"] + g * DT)
             if A["goal"] is not None and not B["impaled"]:
                 want = max(-AIR_SPEED, min(AIR_SPEED, (B["x"] - A["goal"] - A["x"]) * 9.0))
                 dv = want - A["vx"]
                 A["vx"] += max(-AIR_ACCEL * DT, min(AIR_ACCEL * DT, dv))
             A["x"] += A["vx"] * DT
             A["y"] += A["vy"] * DT
-            if A["y"] >= 0:
-                A["y"], A["vy"], A["vx"], A["ground"], A["dj"] = 0.0, 0.0, 0.0, True, True
+            if A["y"] >= 0 and A["x"] < self.edge:
+                A["y"], A["vy"], A["vx"], A["ground"], A["dj"], A["ff"] = 0.0, 0.0, 0.0, True, True, False
                 if A["move"] and D.MOVES[A["move"]]["pose"] == "air":   # landing cuts an aerial short
                     A["move"] = None
                     A["lag"] = LAND_LAG
@@ -176,7 +183,7 @@ class World:
                 B["vx"] *= KNOCK_AIR_DRAG ** DT
             B["x"] += B["vx"] * DT
             B["y"] += B["vy"] * DT
-            if B["y"] >= 0 and not B["ko"]:
+            if B["y"] >= 0 and not B["ko"] and B["x"] < self.edge:
                 if not B["ground"] and B["stun"] > 0:
                     B["stun"] = max(B["stun"], 7)
                 B["y"], B["vy"], B["ground"], B["launched"] = 0.0, 0.0, True, False
@@ -222,22 +229,24 @@ def play(shapes, setup, route):
             continue
         # an aerial: search the jump (from the ground: jc at the end of the hit frames) and the press
         options = []
-        if w.A["ground"] or pmv["pose"] != "air":
+        if pmv["pose"] != "air":   # from the ground: jump-cancel at the end of the hit frames
             jc_at = pmv["startup"] + pmv["active"]
             for kind in ("full", "short"):
                 options.append((jc_at, kind))
-        else:
+        else:   # after an aerial: once it ends (a fresh jump if you've landed), or out of Crosscut with the double jump
             end = pmv["startup"] + pmv["active"] + pmv["recovery"]
-            options.append((end, None))
-            if pmv.get("hits") and w.A["dj"]:   # Crosscut cancels into the double jump after its hits
+            for kind in (None, "dj", "ff", "full", "short"):
+                options.append((end, kind))
+            if pmv.get("hits"):
                 options.append((D.hits(pmv)[-1]["at"] + D.hits(pmv)[-1]["frames"], "dj"))
-            if w.A["dj"]:
-                options.append((end, "dj"))
         best = None
         for at, kind in options:
-            for d in range(0, 40):
+            for d in range(0, 30, 1 if kind else 1):
                 tw = copy.deepcopy(w)
                 run_until(tw, max(0, at - (tw.f - prev_at)))
+                if kind in ("full", "short") and not tw.A["ground"] or kind in ("dj", "ff") and tw.A["ground"] \
+                        or kind == "dj" and not tw.A["dj"]:
+                    break
                 if kind:
                     tw.jump(kind)
                 run_until(tw, d)
@@ -250,17 +259,18 @@ def play(shapes, setup, route):
                 new = [e for e in tw.events[n0:] if e["move"] == mid]
                 if new:
                     e = new[0]
-                    score = (0 if e["had"] > 0 or e["first"] else 1, e["f"])
+                    score = (-len(new), 0 if e["had"] > 0 or e["first"] else 1, e["f"])
                     if best is None or score < best[0]:
                         best = (score, at, kind, d)
                     break
         if best is None:
+            run_until(w, pmv["startup"] + pmv["active"] + pmv["recovery"] + 16 - (w.f - prev_at))
             return w, plan, "miss: %s can't reach them" % mv["name"]
         _, at, kind, d = best
         run_until(w, max(0, at - (w.f - prev_at)))
         if kind:
             w.jump(kind)
-            plan.append((w.f, {"full": "jump", "short": "short hop", "dj": "double jump"}[kind]))
+            plan.append((w.f, {"full": "jump", "short": "short hop", "dj": "double jump", "ff": "fast fall"}[kind]))
         run_until(w, d)
         w.start(mid)
         plan.append((w.f, mid))
@@ -273,31 +283,45 @@ def play(shapes, setup, route):
 ROUTES = [
     ("Bread and butter", "the KO you'll land most", dict(b=(150, 0)), ["n1", "n2", "side"]),
     ("Up and out", "vertical KO", dict(b=(150, 0)), ["n1", "n2", "up", "uair"]),
-    ("Trip and chase", "carry toward the edge", dict(b=(150, 0)), ["n1", "n2", "down", "sair", "dair"]),
+    ("Trip and carry", "toward the edge", dict(b=(150, 0)), ["n1", "n2", "down", "sair"]),
     ("Dash in", "from range", dict(b=(220, 0)), ["dash", "n2", "side"]),
     ("Slide under", "from a slide", dict(b=(190, 0)), ["slide", "nair", "uair"]),
-    ("Anti-air", "they jump at you", dict(b=(70, -190), bv=(0, 250), b_air=True), ["up", "uair"]),
-    ("Air string", "both in the air", dict(a=(0, -150), b=(96, -150), a_air=True, b_air=True), ["nair", "sair", "dair"]),
-    ("Low poke", "from a crouch", dict(b=(140, 0)), ["down", "nair", "sair"]),
+    ("Anti-air", "they jump at you", dict(b=(80, -260), bv=(-60, 200), b_air=True), ["up", "uair"]),
+    ("Air string", "both in the air", dict(a=(0, -200), b=(96, -200), a_air=True, b_air=True), ["nair", "sair"]),
+    ("Low poke", "from a crouch", dict(b=(140, 0)), ["down", "nair", "uair"]),
+    ("Edgeguard", "a read: they recover from below", dict(a=(120, -150), b=(230, 90), bv=(0, -700), a_air=True, b_air=True,
+                                                          edge=150), ["dair"]),
 ]
 
 
 # ---------------------------------------------------------------- drawing
 SS = V.SS
-PW, PH = 250, 250   # a panel
-PSCALE = 0.78
+PW, PH = 214, 230   # a panel
+PSCALE = 0.66
 LINKC = {"true": (60, 120, 60), "gap": (196, 42, 30), "ko": (196, 42, 30), "start": (120, 110, 100)}
 
 
-def panel(shapes, w, ev, prev_f, nxt=None):
-    """the hit at ev: both bodies, the hitbox, and the paths since the last hit (one dot a frame, numbered every 5)"""
+def leave_panel(shapes, w, f, nxt, prev_f):
+    """where a hit leaves them: frame f, the moment the next move starts; its hitbox ghosted in where you are now"""
+    l = next(l for l in w.log if l["f"] == f)
+    ev = {"a": l["a"], "b": l["b"], "a_pose": "air" if not l["ground"] else D.MOVES[nxt]["pose"],
+          "b_pose": l["b_pose"], "f": f, "move": None}
+    return panel(shapes, w, ev, prev_f, ghost=nxt)
+
+
+def panel(shapes, w, ev, prev_f, ghost=None):
+    """the hit at ev: both bodies, the hitbox, and the paths since the last hit (one dot a frame, numbered every 5);
+    ghost: no hit, the next move's hitbox drawn faint where you stand"""
     ax, ay = ev["a"]
     bx, by = ev["b"]
     cx, cy = (ax + bx) / 2, min(ay, by) / 2 - 50
     t = V.Tile(PW, PH, PSCALE, (PW / 2 - cx * PSCALE, PH / 2 + 20 - cy * PSCALE))
     gy = t.pt(0, 0)[1]
     if gy < PH * SS:
-        t.d.line([(0, gy), (PW * SS, gy)], fill=V.INK, width=int(2.5 * SS))
+        ex = min(PW * SS, max(0, t.pt(w.edge, 0)[0]))
+        t.d.line([(0, gy), (ex, gy)], fill=V.INK, width=int(2.5 * SS))
+        if ex < PW * SS:   # the stage's edge: a cliff face down
+            t.d.line([(ex, gy), (ex, PH * SS)], fill=V.INK, width=int(2.5 * SS))
     path = [l for l in w.log if prev_f <= l["f"] <= ev["f"]]
     for l in path:   # the target's path
         x, y = l["b"]
@@ -312,6 +336,12 @@ def panel(shapes, w, ev, prev_f, nxt=None):
         t.d.ellipse([x0 - r, y0 - r, x0 + r, y0 + r], fill=(150, 140, 120))
     V.draw_body(t, shapes[ev["b_pose"]], bx, by, bx > ax, V.TARGET)
     V.draw_body(t, shapes[ev["a_pose"]], ax, ay, False, V.WASH)
+    if ghost:
+        gm = D.MOVES[ghost]
+        for h in D.hits(gm):
+            V.draw_box(t, h["box"], shapes[gm["pose"]], ax, ay, V.ROLE[gm["role"]], blade=False, alpha=34)
+        t.d.rectangle([0, 0, PW * SS - 1, PH * SS - 1], outline=V.INK, width=int(1.5 * SS))
+        return t.im
     mv = D.MOVES[ev["move"]]
     h = D.hits(mv)[ev["hit"]]
     V.draw_box(t, h["box"], shapes[mv["pose"]], ax, ay, V.ROLE[mv["role"]], blade=False)
@@ -370,19 +400,19 @@ def timeline(d, x, y, w, sim, plan, end):
 
 
 def combos_sheet(shapes, out_dir):
-    W = 1540
+    W = 1790
     blocks = []
     for name, sub, setup, route in ROUTES:
         sim, plan, err = play(shapes, setup, route)
         blocks.append((name, sub, route, sim, plan, err))
-    BH = 470
+    BH = 440
     head = 150
     H = head + BH * len(blocks) + 20
     im = Image.new("RGBA", (W * SS, H * SS), V.PAPER + (255,))
     d = ImageDraw.Draw(im)
     d.text((24 * SS, 14 * SS), "Sword combos  v2, frame by frame", fill=V.INK, font=V.font(40))
     V.wrap(d, "Each route played out at 60 frames a second with the game's own movement and knockback numbers (at 0%), the "
-              "design hitboxes and the real hurt shapes. One panel per hit, at the frame it lands: the dots are the paths "
+              "design hitboxes and the real hurt shapes. Panels alternate: a hit at the frame it lands, then where it leaves them at the frame your next move starts (that move's hitbox ghosted in). The dots are the paths "
               "since the last hit, one a frame (purple: they're in hitstun, grey: they're free), numbered every 5 frames. "
               "Aerials are timed for the earliest true combo. Theory: the built moves go through the review loop.",
            24, 66, W - 48, V.font(14, True), lh=20)
@@ -394,9 +424,9 @@ def combos_sheet(shapes, out_dir):
         names = " > ".join(D.MOVES[m]["name"] for m in route)
         d.text((260 * SS, (y + 4) * SS), names, fill=V.INK, font=V.font(17))
         evs = [e for e in sim.events if e["move"] != "fling"]
-        overall = "works" if not err and all(e["first"] or e["had"] > 0 for e in evs) and len(evs) >= len(route) else \
+        overall = "read" if name == "Edgeguard" else "works" if not err and all(e["first"] or e["had"] > 0 for e in evs) and len(evs) >= len(route) else \
             ("leaves a gap" if not err else err)
-        okc = LINKC["true"] if overall == "works" else LINKC["gap"]
+        okc = LINKC["true"] if overall == "works" else (150, 120, 40) if overall == "read" else LINKC["gap"]
         d.text(((W - 24) * SS, (y + 4) * SS), overall, fill=okc, font=V.font(17), anchor="ra")
         x = 24
         py = y + 56
@@ -416,8 +446,24 @@ def combos_sheet(shapes, out_dir):
             else:
                 d.text(((x + 6) * SS, (py + PH + 4) * SS), txt + ("" if kind == "start" else "") +
                        ("  ·  stuns %d f" % e["stun"]), fill=LINKC[kind], font=V.font(12, True))
-            x += PW + 12
+            x += PW + 8
             prev_f = e["f"]
+            # where it leaves them: the frame the next move starts (not between the hits of one move)
+            later = [(f, m) for f, m in plan if f >= e["f"] and m in D.MOVES and m != e["move"]]
+            if later and not e["kill"]:
+                f, m = later[0]
+                pre = [what for pf, what in plan if e["f"] <= pf <= f and what not in D.MOVES]
+                im.paste(leave_panel(shapes, sim, f, m, prev_f), (x * SS, py * SS))
+                d = ImageDraw.Draw(im)
+                stun = next(l for l in sim.log if l["f"] == f)["stun"]
+                d.text(((x + 6) * SS, (py + 6) * SS), "f %d  %s starts" % (f, D.MOVES[m]["name"]), fill=V.INK,
+                       font=V.font(12))
+                if pre:
+                    d.text(((x + 6) * SS, (py + 22) * SS), "after a " + pre[0], fill=(60, 90, 150), font=V.font(11, True))
+                d.text(((x + 6) * SS, (py + PH + 4) * SS), "they have %d f of stun left" % stun if stun else "they're free",
+                       fill=(120, 70, 150) if stun else LINKC["gap"], font=V.font(12, True))
+                x += PW + 8
+                prev_f = f
         if err:
             d.text(((x + 10) * SS, (py + 100) * SS), err, fill=LINKC["gap"], font=V.font(14, True))
         end = max(f for f, _ in plan) + 50

@@ -20,23 +20,31 @@ hurt shapes (`game/tests/sword_shapes.gd`). Numbers are a first pass; Ray tunes 
 
 Damage is at a base-10 sword (the weapon's rolled damage scales it). Timing in frames.
 
-| Move | Input | Role | Startup / active / recovery | Dmg | kb / pop | Gap |
-|---|---|---|---|---|---|---|
-| Draw Cut | Attack | light, 1st swing | 15 / 4 / 22 | 4 | 110 / 0 | 110 |
-| Return Cut | Attack again | light, 2nd swing | 16 / 4 / 24 | 4.5 | 140 / 0 | 112 |
-| Lunge Thrust | side + Attack | **KO** sideways | 26 / 4 / 38 | 7 | 540 / 200 | 130 |
-| Rising Moon | up + Attack | launcher, anti-air, jc | 18 / 6 / 26 | 5 | 60 / 760 | 96 |
-| Shin Cutter | down + Attack (crouched) | launcher, low, jc | 15 / 5 / 24 | 4.5 | 130 / 400 | 116 |
-| Passing Slash | Attack in / out of a dash | light, counts as the 1st swing | 11 / 5 / 26 | 4 | 130 / 0 | 120 |
-| Slide Upcut | Attack while sliding | launcher, jc | 9 / 6 / 24 | 4.5 | 160 / 720 | 104 |
-| Crescent | Attack in the air | light, hits both sides | 11 / 8 / 18 | 4 | 160 / 320 | 96 |
-| Sky Draw | side + Attack in the air | medium carry | 13 / 5 / 20 | 5 | 280 / 260 | 118 |
-| Zenith | up + Attack in the air | **KO** upward | 16 / 5 / 24 | 6.5 | 60 / 820 | above |
-| Falling Cleave | down + Attack in the air | **KO** down and away (floors them on the floor) | 20 / 6 / 22 | 6 | 420 / -380 | below |
+| Move | Input | Role | Startup / active / recovery | Dmg | kb / pop |
+|---|---|---|---|---|---|
+| Draw Cut | Attack | light, 1st swing | 15 / 4 / 22 | 4 | 110 / 0 |
+| Sting | Attack again | light, 2nd swing | 16 / 4 / 24 | 4.5 | 140 / 0 |
+| Lunge Thrust | Side + Attack | ko, sideways | 26 / 4 / 38 | 7 | 540 / 200 |
+| Rising Moon | Up + Attack | launcher, anti-air | 18 / 6 / 26 | 5 | 30 / 780 |
+| Shin Cutter | Down + Attack (crouched) | launcher, low | 15 / 5 / 24 | 4.5 | 130 / 600 |
+| Passing Slash | Attack in / out of a dash | light, dash in | 11 / 5 / 26 | 4 | 130 / 0 |
+| Slide Upcut | Attack while sliding | launcher, out of a slide | 9 / 6 / 24 | 4.5 | 120 / 740 |
+| Crosscut | Attack in the air | light, two hits | 10 / 12 / 10 | 2+3 | 150 / 480 |
+| Sky Draw | Side + Attack in the air | medium, carry | 13 / 5 / 16 | 5 | 220 / 280 |
+| Zenith | Up + Attack in the air | ko, upward | 16 / 5 / 24 | 6.5 | 40 / 860 |
+| Falling Cleave | Down + Attack in the air | ko, down and away | 18 / 6 / 22 | 6 | 420 / -380 |
 
-## Combos to check once built
+## v2 (Ray, 2026-12-11)
 
-Draw Cut > Return Cut > Lunge Thrust (in rhythm) · Draw > Return > Rising Moon > jump > Zenith · Draw > Return > Shin Cutter >
-jump > Sky Draw > Falling Cleave (edge) · Passing Slash > Return Cut > any · Slide Upcut > jump > Crescent > Zenith · Rising
-Moon > jump > Zenith · Crescent > Sky Draw > Falling Cleave (edge) · Shin Cutter > jump > Crescent > Sky Draw.
-Watch for loops: Sky Draw > Sky Draw and Crescent > Crescent must not true-combo (stun shorter than the move's own frames).
+- Swings keep their full reach (hand to tip) but cover less angle; Draw Cut stays the wide cone.
+- The 2nd swing is Sting: a narrow line straight out to the Lunge Thrust's length. Lunge Thrust unchanged.
+- Zenith impales them on the point, holds them a beat, then flings them off (a KO).
+- Neutral air is Crosscut (two diagonal cuts, an X in front): the first hangs them, the second lifts them.
+- Falling Cleave is an edgeguard read (a target launched off the edge falls faster than you can chase at full gravity).
+
+## Combos (tests/sword_combos.py plays each one frame by frame with the game's numbers)
+
+All true at 0%: Draw Cut > Sting > Lunge Thrust · Draw > Sting > Rising Moon > (short hop) Zenith · Draw > Sting > Shin
+Cutter > (short hop) Sky Draw · Passing Slash > Sting > Lunge Thrust · Slide Upcut > Crosscut > Zenith · Rising Moon > (jump)
+Zenith · Crosscut > Sky Draw · Shin Cutter > Crosscut > Zenith. Edgeguard read: Falling Cleave.
+Tight ones to watch when built: Slide Upcut and Shin Cutter routes into Zenith (2-3 frames of stun to spare).
