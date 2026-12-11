@@ -414,6 +414,8 @@ static func _clipped_tex(ci: CanvasItem, t: Texture2D, m: Transform2D, clip: Pac
 	var quad := PackedVector2Array([m * Vector2(0, 0), m * Vector2(1, 0), m * Vector2(1, 1), m * Vector2(0, 1)])
 	var inv := m.affine_inverse()
 	for poly in Geometry2D.intersect_polygons(quad, clip):
+		if Geometry2D.triangulate_polygon(poly).is_empty():
+			continue   # a sliver where the shadow is cut at a floor's end: nothing to draw (and draw_polygon would error)
 		var uv := PackedVector2Array()
 		for p in poly:
 			uv.append(inv * p)

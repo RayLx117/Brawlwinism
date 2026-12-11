@@ -55,6 +55,7 @@ var cards_view: Node2D
 var loadouts := [new_loadout(), new_loadout()]
 var _sig := ""   # the loadouts when the menu opened (a change starts a fresh round on resume)
 var home_view: Node2D
+var start_map := "practice"   # the map a session starts on (the pause menu's Stage row changes it)
 var start_home := true      # open on the home screen (the screenshot tools turn this off to go straight into practice)
 var hud: CanvasLayer          # fixed on the screen, over the world
 var camera: RefCounted        # the dynamic camera (stages/camera_view.gd): moves the world, never the sim
@@ -73,7 +74,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":   # the window / taskbar icon (the .exe file's own icon is baked in at export)
 		DisplayServer.set_icon((load("res://icon.png") as Texture2D).get_image())
 	_set_lockstep()
-	sim = Sim.create()
+	sim = Sim.create(start_map)
 	camera = CameraView.new(Stage.get_map(sim.map_id))
 	camera.on_frame(sim)
 	controls = Controls.new()

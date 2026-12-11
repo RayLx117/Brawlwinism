@@ -9,6 +9,9 @@ extends RefCounted
 ##   offscreen = [left, top, right, bottom]: room past the camera edge before the knock-out lines, where a fighter is off the
 ##               screen and can still recover (like Brawlhalla). Leaving past a knock-out line KOs you
 ##   spawns    = where each fighter starts: [x, y, facing] (standing on a floor); homes = where they drop back in from after a KO
+##   turn      = how strongly the blocks turn as the camera moves (looks only; 1 by default): the vanishing x leaves the
+##               camera edge's middle this many times as fast as the camera, so a side face shows sooner on the side the
+##               camera leans toward (a centred stage, whose edges the camera rarely passes)
 ##   paint     = the colours of its surfaces, [r, g, b] each: "top" (floors), "side" (walls), "front" (the faces towards us).
 ##               The ground is painted in them and debris knocked off a surface takes them (optional: PAINT otherwise)
 ##
@@ -44,6 +47,18 @@ const MAPS := {
 		"offscreen": [240.0, 240.0, 240.0, 240.0],
 		"spawns": [[640.0, 540.0, 1], [860.0, 540.0, -1]],
 		"homes": [[600.0, 160.0], [700.0, 120.0]],   # (between the platforms: a respawn drops to the floor)
+	},
+	# a medium block in the middle, its cliffs running down off the screen; both sides are walls (wall slide, wall jump,
+	# ledge pop) and their faces turn into view on the side the camera leans toward. Theme to come (art by Ray / Gemini)
+	"mesa": {
+		"name": "Mesa",
+		"blocks": [[300.0, 540.0, 980.0, 3200.0]],
+		"platforms": [],
+		"turn": 5.0,
+		"camera": [-240.0, -180.0, 1520.0, 810.0],   # 16:9, the block's middle under the box's middle
+		"offscreen": [240.0, 240.0, 240.0, 240.0],
+		"spawns": [[500.0, 540.0, 1], [780.0, 540.0, -1]],
+		"homes": [[560.0, 160.0], [720.0, 120.0]],
 	},
 	# a test map (tests only, never played): every kind of shape, walls facing both ways, a floating block with a ceiling
 	"lab": {

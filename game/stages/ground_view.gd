@@ -10,7 +10,7 @@ extends Node2D
 ##  - a side that looks away from vx shows no depth: its drawn edge IS the collision line, so a foot at an open edge or a hand
 ##    on a cliff meets the ink exactly, and nothing pokes into the space the fighters move in
 ##  - undersides never show (we look down on the stage); a block standing on another meets that one's top surface
-##  - vx follows the camera (look()), so the blocks turn a little as the camera moves
+##  - vx follows the camera (look()), so the blocks turn a little as the camera moves (a map's `turn` makes it run ahead)
 ## The concrete is painted once into three textures in world space (front, top and side faces); the faces are filled from them
 ## and redrawn only when vx moves.
 
@@ -58,7 +58,9 @@ func _ready() -> void:
 
 ## the camera shows this part of the world: the vanishing x follows its middle
 func look(view: Rect2) -> void:
-	vx = view.get_center().x
+	var map := Stage.get_map(map_id)
+	var mid := Stage.camera_box(map).get_center().x   # the map's turn: the vanishing x runs ahead of the camera
+	vx = mid + (view.get_center().x - mid) * float(map.get("turn", 1.0))
 	if absf(vx - _drawn_vx) * SIDE_K > 0.25:   # redrawn once an edge would move a quarter pixel (not every frame of a pan)
 		queue_redraw()
 
