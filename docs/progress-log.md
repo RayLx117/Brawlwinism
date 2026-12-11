@@ -4,8 +4,10 @@ What's done and what's next, newest first. Details and file references for each 
 
 ## Next (Ray, 2026-12-11)
 
-- Ray's feedback on the painted Drowned Tower. A thunder sound would need a recorded file. The name may not fit any more
-  (no water).
+- The sword (Ray gives some independence on it).
+- Drowned Tower: Ray liked the faded, foggy look (previews/drowned-tower-painted.gif); Gemini redos (docs/stage-art/drowned.md
+  critique in chat) are optional, and if any come back, ease stage_art_drowned.py FADE so it still looks the same. Open: a
+  thunder sound (needs a recorded file), the name (no water any more).
 
 ## 2026-12-11: Drowned Tower painted (Gemini's art in)
 
