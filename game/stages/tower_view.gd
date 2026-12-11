@@ -1,17 +1,17 @@
 extends Node2D
 ## The tower's own details (cosmetic; the map's `tower`), drawn over the ground and behind the fighters: rows of windows down
-## the front of each listed block (most dark recesses, some lit warm or cool) and the beacon, a lattice mast standing at the
+## the front of each listed block (dark recesses, one or two lit warm) and the beacon, a lattice mast standing at the
 ## back of the roof with a red lamp that blinks (blink()). Its light is light_view.gd's.
 
 const Ink = preload("res://art/ink.gd")
 const Stage = preload("res://stages/stage.gd")
 const Ground = preload("res://stages/ground_view.gd")
 
-const WIN := Vector2(26.0, 46.0)   # a window
-const GAP := Vector2(92.0, 112.0)  # window to window
+const WIN := Vector2(44.0, 74.0)   # a window
+const GAP := Vector2(128.0, 150.0) # window to window
 const INSET := 64.0                # from a block's ends (past any side face's lean)
 const FIRST := 76.0                # the first row, under the front lip
-const LIT := 0.24
+const LIT := 2                     # how many windows are lit (in the top two rows, where they show)
 const WARM := Color8(255, 196, 120)
 const COOL := Color8(176, 206, 236)
 const PERIOD := 1.6                # s between the beacon's blinks
@@ -46,9 +46,12 @@ func _ready() -> void:
 		var y: float = b[1] + Ground.D + FIRST
 		while y < b[1] + 1400.0:
 			for c in cols:
-				var q := r.randf()
-				_wins.append([Rect2(x0 + c * GAP.x, y, WIN.x, WIN.y), (WARM if r.randf() < 0.75 else COOL) if q < LIT else null])
+				_wins.append([Rect2(x0 + c * GAP.x, y, WIN.x, WIN.y), null])
 			y += GAP.y
+		for k in LIT:   # a lit window or two, apart from each other
+			var row := k % 2
+			var c := int(cols * (0.18 + 0.66 * k))   # out toward the sides (the HUD portraits sit low in the middle)
+			_wins[row * cols + clampi(c, 0, cols - 1)][1] = WARM
 
 
 func _process(delta: float) -> void:
