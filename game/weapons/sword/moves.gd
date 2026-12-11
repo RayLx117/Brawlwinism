@@ -6,6 +6,8 @@ extends RefCounted
 ##   two_hand    the off hand holds the grip too        blade_dir   which way the blade turns into the first key (1 / -1)
 ##   blade_abs   the blade held at this angle in the body frame (0 = point straight down)
 ##   fixed_pop   the pop is the same at any damage      keep_vx     no sideways push: they keep their own momentum
+##   impale      a kill blow that runs them through: carried on the point until the move's fling_at frame, then flung off
+##               as the kill (weapons/sword/impale.gd)
 ##   radial      knocked straight away from you (centre to centre), whichever side they're on; kb is the speed
 ##   cd          frames after the move ends (however it ended) before it can be used again; a press waits for it
 ## Timing is in frames (the prototype's seconds x 60). Reach: the hitbox runs along the blade, guard to tip ("blade").
@@ -177,6 +179,95 @@ const MOVES := {
 			{ "f": 13, "tl": -0.02, "hd": 0.25, "dx": 5.0, "fl": [16.0, 23.5], "bl": [-15.5, 24.0], "bf": 0.9,
 				"arm": [-2.65, 0.95], "blade": 0.31, "off": [1.2, 0.92] },
 			{ "f": 17, "tl": -0.05, "hd": 0.3, "dx": 5.0, "arm": [-2.9, 0.88], "blade": 0.02, "off": [1.1, 0.88], "stop": true },
+		],
+	},
+	# ---------------------------------------------------------------- aerials
+	# Crosscut (Attack in the air): one hand, two cuts in an X. The blade is cocked up over the shoulder, the free arm out in
+	# front, knees tucked; it comes over and down through them on a diagonal (the first hit hangs them), the wrist turns the
+	# edge up at the bottom, and it cuts back up through them on the other diagonal (the second lifts them away).
+	"sword_nair": {
+		"name": "crosscut", "air": true, "startup": 10, "active": 12, "recovery": 10, "share": 0.2,
+		"hitbox": [["blade", 4]], "r": 6.0, "stun": 30, "kb": 30.0, "pop": 0.0, "lock": 100.0, "push": 6.0,
+		"hits": [
+			{ "at": 10, "n": 4 },
+			{ "at": 18, "n": 4, "share": 0.3, "stun": 46, "kb": 150.0, "pop": 480.0, "lock": null, "push": null },
+		],
+		"grav": [0.55, 0.55], "rec": 14.0, "weight": 1, "reuse": 5, "hold": 3, "grip": true, "off_keys": true, "front": true,
+		"blade_dir": -1,
+		"keys": [
+			{ "f": 6, "tl": 0.15, "hd": 0.05, "fl": [9.0, 15.0], "bl": [-6.0, 17.0], "ff": 0.4, "bf": 0.5,
+				"arm": [-3.0, 0.75], "blade": -3.5, "twist": 1.0, "off": [-1.2, 0.7] },
+			{ "f": 8, "tl": 0.3, "hd": -0.05, "arm": [-2.7, 0.9], "blade": -2.95, "off": [-0.3, 0.75] },
+			{ "f": 10, "tl": 0.42, "hd": -0.2, "arm": [-2.3, 0.97], "blade": -2.4, "off": [0.6, 0.85] },
+			{ "f": 13, "tl": 0.55, "hd": -0.3, "fl": [11.0, 16.0], "bl": [-5.0, 18.0], "arm": [-1.25, 0.95], "blade": -0.95,
+				"off": [1.0, 0.9] },
+			{ "f": 16, "tl": 0.5, "arm": [-1.1, 0.9], "blade": -0.75, "twist": -1.0, "stop": true },
+			{ "f": 18, "tl": 0.35, "hd": -0.1, "arm": [-1.35, 0.97], "blade": -1.15, "off": [0.7, 0.85] },
+			{ "f": 21, "tl": 0.1, "hd": 0.15, "fl": [9.0, 15.0], "bl": [-6.0, 17.0], "arm": [-2.4, 0.97], "blade": -2.35,
+				"off": [0.5, 0.85] },
+			{ "f": 25, "tl": 0.05, "hd": 0.15, "arm": [-2.6, 0.9], "blade": -2.6, "stop": true },
+		],
+	},
+	# Sky Draw (side + Attack in the air): one hand, a draw round the body. The sword hand drops back to the rear hip, the blade
+	# lying back along the side, the free arm reaching at them; then the hips turn and the arm sweeps it round level (side-on
+	# it shortens toward you and comes out ahead) and on through them from just above level to just below, carrying them.
+	"sword_sair": {
+		"name": "sky draw", "air": true, "startup": 13, "active": 5, "recovery": 16, "share": 0.5,
+		"hitbox": [["blade", 4]], "r": 6.0, "stun": 54, "kb": 220.0, "pop": 280.0, "gap": 118.0, "turn": true,
+		"float": [80.0, 330.0, 0.7], "grav": [0.5, 0.6], "rec": 14.0, "weight": 1, "reuse": 8, "hold": 4, "grip": true,
+		"off_keys": true, "front": true, "blade_dir": 1,
+		"keys": [
+			{ "f": 8, "tl": 0.08, "hd": 0.05, "fl": [10.0, 14.0], "bl": [-8.0, 16.0], "ff": 0.4, "bf": 0.5,
+				"arm": [0.9, 0.5], "blade": 1.75, "len": 1.0, "twist": 1.0, "off": [-1.4, 0.75], "stop": true },
+			{ "f": 11, "tl": 0.25, "hd": -0.05, "arm": [-0.45, 0.62], "blade": 1.25, "len": 0.25, "off": [-0.4, 0.7] },
+			{ "f": 13, "tl": 0.4, "hd": -0.2, "fl": [13.0, 16.0], "bl": [-9.0, 18.0], "arm": [-1.25, 0.95], "blade": 1.15,
+				"len": -1.0, "off": [0.6, 0.85] },
+			{ "f": 18, "tl": 0.5, "hd": -0.28, "arm": [-1.75, 0.97], "blade": 1.96, "off": [1.0, 0.9] },
+			{ "f": 22, "tl": 0.45, "hd": -0.24, "arm": [-1.65, 0.9], "blade": 2.15, "off": [0.9, 0.88], "stop": true },
+		],
+	},
+	# Zenith (up + Attack in the air): both hands pull the sword down in front of the belly, the point up past the face,
+	# knees tucked under (the coil); then the whole body uncoils upward, legs driving down long and toes pointed, the arms
+	# punching the point straight up overhead. Whoever it meets is run through and held up on it (12 frames or so), then the
+	# wrists flick it forward and they're flung off it, up: a kill blow.
+	"sword_uair": {
+		"name": "zenith", "air": true, "startup": 16, "active": 5, "recovery": 24, "share": 0.65,
+		"hitbox": [["blade", 4]], "r": 9.0, "stun": 30, "kb": 40.0, "pop": 860.0, "kill": true, "spin": -6.0, "impale": true,
+		"fling_at": 31, "grav": [0.5, 0.45], "rec": 12.0, "tele": true, "weight": 2, "reuse": 12, "hold": 19, "grip": true,
+		"two_hand": true, "blade_dir": -1,
+		"keys": [
+			{ "f": 8, "tl": 0.3, "hd": 0.1, "fl": [8.0, 12.0], "bl": [-6.0, 14.0], "ff": 0.4, "bf": 0.5,
+				"arm": [-0.4, 0.36], "blade": -3.0, "twist": 1.0 },
+			{ "f": 11, "tl": 0.32, "hd": 0.14, "arm": [-0.35, 0.33], "blade": -3.05, "stop": true },
+			{ "f": 14, "tl": 0.12, "hd": 0.25, "fl": [6.0, 19.0], "bl": [-5.0, 20.0], "ff": 0.5, "bf": 0.55,
+				"arm": [-2.6, 0.72], "blade": -3.06 },
+			{ "f": 16, "tl": -0.04, "hd": 0.32, "fl": [4.0, 23.0], "bl": [-4.0, 24.0], "ff": 0.6, "bf": 0.6,
+				"arm": [-3.02, 0.97], "blade": -3.08 },
+			{ "f": 21, "tl": -0.05, "hd": 0.33, "arm": [-3.04, 0.98], "blade": -3.09 },
+			{ "f": 30, "tl": -0.02, "hd": 0.3, "fl": [6.0, 21.0], "bl": [-5.0, 22.0], "arm": [-3.0, 0.95], "blade": -3.1,
+				"stop": true },
+			{ "f": 33, "tl": 0.25, "hd": 0.15, "arm": [-2.55, 0.97], "blade": -2.45 },
+			{ "f": 40, "tl": 0.2, "hd": 0.1, "fl": [8.0, 16.0], "bl": [-6.0, 17.0], "arm": [-2.3, 0.9], "blade": -2.25,
+				"stop": true },
+		],
+	},
+	# Falling Cleave (down + Attack in the air; the edgeguard): both hands haul the sword up over the head, the blade laid
+	# far back, the body leaning back with the knees tucked (the tell); then it's chopped down in front, from level ahead
+	# to straight under your feet, the body folding over it and the knees snapping up out of its way. A spike kill (on
+	# someone standing: floored instead, like the stomp).
+	"sword_dair": {
+		"name": "falling cleave", "air": true, "startup": 18, "active": 6, "recovery": 22, "share": 0.6,
+		"hitbox": [["blade", 4]], "r": 6.0, "stun": 30, "kb": 420.0, "pop": -380.0, "kill": true, "spin": 6.0,
+		"floor_kb": 250.0, "grav": [0.45, 0.8], "rec": 12.0, "tele": true, "weight": 2, "reuse": 12, "hold": 4, "grip": true,
+		"two_hand": true, "front": true, "blade_dir": -1,
+		"keys": [
+			{ "f": 10, "tl": -0.1, "hd": 0.15, "fl": [9.0, 15.0], "bl": [-7.0, 16.0], "ff": 0.4, "bf": 0.5,
+				"arm": [-2.9, 0.72], "blade": -3.9, "twist": 1.0 },
+			{ "f": 14, "tl": -0.14, "hd": 0.18, "arm": [-2.95, 0.7], "blade": -4.0, "stop": true },
+			{ "f": 16, "tl": 0.28, "hd": -0.05, "arm": [-2.4, 0.9], "blade": -2.65 },
+			{ "f": 18, "tl": 0.6, "hd": -0.3, "fl": [12.0, 11.0], "bl": [-4.0, 12.0], "arm": [-1.7, 0.97], "blade": -1.64 },
+			{ "f": 24, "tl": 0.95, "hd": -0.5, "arm": [-0.35, 0.95], "blade": 0.14 },
+			{ "f": 28, "tl": 0.9, "hd": -0.45, "arm": [-0.2, 0.9], "blade": 0.25, "stop": true },
 		],
 	},
 }

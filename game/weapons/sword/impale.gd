@@ -5,6 +5,8 @@ extends RefCounted
 ##   impale   b is run through and carried on a's blade
 ##   carry    every frame: b's middle held on the point, a little back up the blade
 ##   release  let go of whoever's on it (the carrier hit or knocked out): they drop off it, briefly stunned
+##   fling    a kill blow that impales (the Zenith) keeps its launch in the carrier's f.fling until the move's fling_at
+##            frame: then they're thrown off the point as the kill (a ragdoll)
 
 const T = preload("res://core/tuning.gd")
 const Rig = preload("res://characters/rig.gd")
@@ -15,6 +17,7 @@ const Sword = preload("res://weapons/sword/sword.gd")
 const RIDE := 16.0                # px back up the blade from the point to the middle of someone carried on it
 const LIE := 13.0                 # px above the floor the middle of someone pinned to it sits
 const LET_GO_STUN := 21           # frames of hitstun for someone dropped off the blade (0.35 s)
+const SETTLE := 0.55               # each frame, what's left of the gap between where they were run through and where they ride
 ## run through, on their back (rot -pi/2: the body's front faces up, its back the floor; limb angles in the body frame, so 0 points
 ## at the carrier, -pi/2 straight up, +pi/2 into the floor): arms flung up and out over the head, knees up, limp
 const PINNED := { "tl": 0.05, "hd": -0.25, "fa1": -2.35, "fa2": -0.5, "ba1": 2.75, "ba2": -0.35, "fl1": -1.0, "fl2": 1.45, "bl1": -0.45,
@@ -40,6 +43,9 @@ static func impale(sim: Dictionary, a: Dictionary, b: Dictionary) -> void:
 		return
 	b.merge({ "st": "pinned", "st_t": 0, "vx": 0.0, "vy": 0.0, "ground": false, "knocked": true, "pin_by": a.id }, true)
 	a.pin = b.id
+	var e := ends(a)   # where they are against where they'll ride: eased out over a few frames (the blade drives on in)
+	var at: Vector2 = (e[0] as Vector2) - ((e[0] as Vector2) - (e[1] as Vector2)).normalized() * RIDE
+	b.pin_off = (b.R.centre as Vector2) - at
 	State.event(sim, "impale", b, { "by": a.id })
 
 
@@ -55,17 +61,25 @@ static func carry(sim: Dictionary, a: Dictionary) -> void:
 	var fy := Stage.floor_below(Stage.get_map(sim.map_id), at.x, at.y - 60.0)
 	if not is_nan(fy):
 		at.y = minf(at.y, fy - LIE)   # never carried down into the floor
-	b.pin_at = at
+	b.pin_off = (b.pin_off as Vector2) * SETTLE
+	b.pin_at = at + (b.pin_off as Vector2)
+	b.rot += wrapf(-PI / 2.0 - b.rot, -PI, PI) * (1.0 - SETTLE)   # tipped over onto their back
 	b.facing = -a.facing
 	b.vx = a.vx
 	b.vy = a.vy
 	place(b)
+	var fl: Dictionary = a.fling
+	if not fl.is_empty() and (a.st != "attack" or a.mt >= int(fl.at)):   # flung off the point: the kill
+		a.pin = -1
+		a.fling = {}
+		b.pin_by = -1
+		preload("res://animations/ragdoll.gd").start(sim, b, fl.v.x, fl.v.y, fl.spin, fl.secs, false)
+		State.event(sim, "fling", b, { "by": a.id })
 
 
 ## a pinned fighter's body put where it's held: on their back (rot is in the body frame: the head out away from the carrier),
 ## its middle on the spot
 static func place(b: Dictionary) -> void:
-	b.rot = -PI / 2.0
 	var body := preload("res://characters/fighter/body.gd")
 	b.R = body.build_rig(b)
 	var d: Vector2 = (b.pin_at as Vector2) - (b.R.centre as Vector2)
@@ -85,6 +99,7 @@ static func pinned_pose(f: Dictionary) -> void:
 static func release(sim: Dictionary, a: Dictionary) -> void:
 	var b = by_id(sim, a.pin) if a.pin >= 0 else null
 	a.pin = -1
+	a.fling = {}
 	if b != null and b.pin_by == a.id:
 		b.pin_by = -1
 		b.merge({ "st": "hitstun", "st_t": 0, "stun": LET_GO_STUN, "ground": false, "hurt": 0 }, true)
@@ -98,4 +113,5 @@ static func clear(sim: Dictionary, f: Dictionary) -> void:
 		var a = by_id(sim, f.pin_by)
 		if a != null and a.pin == f.id:
 			a.pin = -1
+			a.fling = {}
 		f.pin_by = -1

@@ -28,7 +28,7 @@ static func respawn(sim: Dictionary, f: Dictionary) -> void:
 		"rot": 0.0, "stretch": 1.0, "flip": 0, "wall_t": 0.0, "wall_slide": false, "wall_touch": false, "wall_sq": 0, "wall_kick": 0, "carry": false, "rag": {},
 		"dead": 0, "damage": 0.0, "bleed": 0, "snipe": {}, "stun": 0, "hurt": 0, "parry_t": 0, "combo": 0, "knocked": false, "fastfall": false, "drop": 0,
 		"slide_hold": false, "slide_k": 0.0, "chain": 0, "arc": 1.0, "drift": 0.0, "leap": 99, "jumps": T.AIR_JUMPS, "airdashes": T.AIR_DASHES,
-		"cds": {}, "sw": 0.0, "tw": 1.0, "sw_prev": 0.0, "tw_prev": 1.0, "sl": 1.0, "sl_prev": 1.0, "mgrip": [] }, true)
+		"cds": {}, "sw": 0.0, "tw": 1.0, "sw_prev": 0.0, "tw_prev": 1.0, "sl": 1.0, "sl_prev": 1.0, "fling": {}, "pin_off": Vector2.ZERO, "mgrip": [] }, true)
 	preload("res://weapons/sword/impale.gd").clear(sim, f)
 	f.pose = Poses.air(1.0, 0.0, 0.0)
 	f.R = Body.build_rig(f)

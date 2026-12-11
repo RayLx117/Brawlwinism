@@ -57,7 +57,7 @@ static func resolve(sim: Dictionary) -> void:
 	for h in hits:   # (all found first: a trade lands both ways, even though the first hit stops the other's attack)
 		if h[1] == null:
 			if General.alive(sim):
-				General.take_hit(sim, h[0], h[2], damage_of(h[0], Moves.MOVES[h[3]]))
+				General.take_hit(sim, h[0], h[2], damage_of(h[0], Moves.at_hit(Moves.MOVES[h[3]], h[0].mt)))
 			continue
 		land(sim, h[0], h[1], h[2], h[3])
 
@@ -111,6 +111,10 @@ static func _riposte(sim: Dictionary, a: Dictionary, b: Dictionary, cm: Dictiona
 
 static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, move: String) -> void:
 	var mv: Dictionary = Moves.MOVES[move]
+	if mv.has("hits") and move == a.move:   # (several hits: this one's window)
+		var w := Moves.at_hit(mv, a.mt)
+		if not w.is_empty():
+			mv = w
 	a.mhit.append(b.id)
 	if b.st == "parry" and not Effects.guard_break(sim, a, pt):   # parried: the attacker is knocked off balance, the parry
 		Effects.on_parry(sim, b, a, mv, pt)                         # recharges at once (Guard Breaker goes through it)
@@ -169,7 +173,17 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 			var side: int = int(signf(b.x - a.x)) if absf(b.x - a.x) > 0.5 else a.facing
 			launch = Vector2(side * float(mv.floor_kb) * kls * kbk, 0.0)
 			down = true
-		Ragdoll.start(sim, b, launch.x, launch.y, float(mv.get("spin", -7.5)), Ragdoll.rag_time(b.damage, Ragdoll.cap(b)), down)
+		if mv.get("impale", false):   # run through first: held up on the point, then flung off it as the kill (Impale.carry)
+			Impale.impale(sim, a, b)
+			a.fling = { "at": int(mv.fling_at), "v": launch, "spin": float(mv.get("spin", -7.5)),
+				"secs": Ragdoll.rag_time(b.damage, Ragdoll.cap(b)) }
+			if not a.ground:   # the carrier hangs a moment, holding them up
+				a.vy = minf(a.vy, T.HIT_FLOAT_VY)
+				a.float_t = State.F_HIT_FLOAT
+				a.float_n = State.F_HIT_FLOAT
+				a.fastfall = false
+		else:
+			Ragdoll.start(sim, b, launch.x, launch.y, float(mv.get("spin", -7.5)), Ragdoll.rag_time(b.damage, Ragdoll.cap(b)), down)
 		if mv.has("rebound") and not a.ground:   # a stomp bounces you off them, never through them
 			a.vy = minf(a.vy, -float(mv.rebound))
 			a.fastfall = false

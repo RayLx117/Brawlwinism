@@ -66,6 +66,10 @@ static func tick(sim: Dictionary, f: Dictionary, dir: int, down: bool, held := f
 		if not Moves.MOVES[id].get("opener", false):   # (a string's opener never chains: it waits for the move to end)
 			start(sim, f, id, dir)
 			return
+	if mv.has("hits"):   # a new hit window: it can hit everyone again
+		for w in mv.hits:
+			if t0 < int(w.at) and t >= int(w.at):
+				f.mhit = []
 	if t0 < mv.startup - 2 and t >= mv.startup - 2:   # (crossed, not landed on: Quick can skip a frame)
 		State.event(sim, "swing", f, { "move": f.move })
 	if mv.has("hop") and not f.hopped and t >= mv.startup - 1:
@@ -104,7 +108,7 @@ static func cancel_ok(f: Dictionary) -> bool:
 ## the live hitbox this frame: capsules along the striking parts, plus the path each tip swept since the last frame
 static func hitbox(f: Dictionary) -> void:
 	var mv: Dictionary = Moves.MOVES[f.move]
-	if f.mt < mv.startup or f.mt >= mv.startup + mv.active:
+	if f.mt < mv.startup or f.mt >= mv.startup + mv.active or Moves.at_hit(mv, f.mt).is_empty():
 		return
 	var caps := []
 	var r: float = mv.r

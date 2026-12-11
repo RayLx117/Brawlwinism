@@ -54,6 +54,9 @@ extends RefCounted
 ##             scaled by the move's value (light 4, medium 6, kill blows 10). A press in the delay is held, never dropped,
 ##             so it only reads as a touch more recovery. A chained press skips it
 ##   group     moves sharing one reuse delay (the ground string: after a finisher, the next jab waits its delay)
+##   hits      several hits in one move: [{ at: frame, n: frames, then any hit fields (share stun kb pop lock push ...; null
+##             drops one) }];
+##             the hitbox is live only in the windows, and each window can hit the same fighter again (Crosscut)
 ##   opener    starts a string: a press during another move never chains into it; it comes out once that move ends, after
 ##             its reuse delay (the sword's Draw Cut, so Draw Cut > Sting never loops as a true combo)
 
@@ -304,9 +307,21 @@ static func _static_init() -> void:
 	var STANCE: Dictionary = preload("res://animations/poses.gd").STANCE
 	var sword: Dictionary = preload("res://weapons/sword/moves.gd").MOVES
 	for id in sword:
-		MOVES[id] = sword[id]
+		MOVES[id] = sword[id].duplicate(true)   # (a const table is read-only)
 	for id in MOVES:
 		var mv: Dictionary = MOVES[id]
+		if mv.has("hits"):   # each hit window as a whole move (at_hit)
+			var ws := []
+			for w in mv.hits:
+				var m: Dictionary = mv.duplicate()
+				m.erase("hits")
+				for k in w:   # (null: this hit doesn't have that field)
+					if w[k] == null:
+						m.erase(k)
+					else:
+						m[k] = w[k]
+				ws.append(m)
+			mv["_hits"] = ws
 		var tr := {}
 		if mv.get("grip", false):   # keyed by the grip (weapons/sword/sword.gd), not by joint
 			TRACKS[id] = tr
@@ -356,6 +371,17 @@ static func chain_after(id: String) -> int:
 ## the spacing (centre to centre, px) a move lands at: its `gap`, else its `lock`, else the fallback
 static func gap(mv: Dictionary, fallback: float) -> float:
 	return float(mv.get("gap", mv.get("lock", fallback)))
+
+
+## a move with several hits (`hits`: [{ at, n, and any hit fields: share stun kb pop lock push ... }]): the move as it hits at
+## frame t (its window's fields over the move's), or {} between windows. A move without `hits` is itself all through.
+static func at_hit(mv: Dictionary, t: int) -> Dictionary:
+	if not mv.has("_hits"):
+		return mv
+	for w in mv._hits:
+		if t >= int(w.at) and t < int(w.at) + int(w.n):
+			return w
+	return {}
 
 
 static func total(mv: Dictionary) -> int:

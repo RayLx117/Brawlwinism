@@ -133,6 +133,49 @@ func run(t) -> void:
 	t.check(slid[0] and moves0 == ["sword_quickdraw"], "slide, Attack: the Quickdraw (%s)" % ", ".join(moves0))
 	t.check(y0 - top[0] > 100.0, "...knocks them up (%.0f px)" % (y0 - top[0]))
 
+	# the aerials, both of them in the air: Crosscut lands twice (2 + 3), Sky Draw once (5), Falling Cleave drives them down
+	for c in [["Crosscut", In.ATTACK, 60.0, 0.0, "sword_nair", 2, 5.0], ["Sky Draw", In.ATTACK | In.RIGHT, 80.0, 0.0, "sword_sair", 1, 5.0],
+			["Falling Cleave", In.ATTACK | In.DOWN, 30.0, -90.0, "sword_dair", 1, 6.0]]:
+		s0 = _setup(c[2])
+		a0 = s0.fighters[0]
+		b0 = s0.fighters[1]
+		b0.y -= 260.0
+		b0.ground = false
+		a0.y = b0.y + c[3]
+		a0.ground = false
+		moves0 = []
+		nh = [0]
+		var dy := [0.0]
+		var y_hit := [INF]
+		_play(s0, 60, { 0: c[1] }, 0, 0, func(ss, i):
+			_moves(moves0).call(ss, i)
+			for e in ss.events:
+				if e.type == "hit":
+					nh[0] += 1
+					y_hit[0] = ss.fighters[1].y
+			if nh[0] > 0 and i < 40:
+				dy[0] = ss.fighters[1].y - y_hit[0])
+		t.check(moves0 == [c[4]] and nh[0] == c[5], "%s: lands %d time(s) (%s, %d)" % [c[0], c[5], ", ".join(moves0), nh[0]])
+		t.check(absf(b0.damage - c[6]) < 0.01, "...for %.0f (%.1f)" % [c[6], b0.damage])
+		if c[0] == "Falling Cleave":
+			t.check(dy[0] > 20.0, "...a spike: they're driven down (%.0f px)" % dy[0])
+
+	# Rising Moon > short hop > up + Attack: Zenith runs them through, carries them up, then flings them off (a kill)
+	s0 = _setup(120.0)
+	b0 = s0.fighters[1]
+	var seen := []
+	var limp := [false]
+	for i in 70:
+		var p0: int = { 0: In.ATTACK | In.UP, 24: In.JUMP, 26: In.ATTACK | In.UP }.get(i, 0)
+		var h0: int = p0 | (In.RIGHT if i >= 24 else 0)
+		Sim.step(s0, [In.make(h0, p0), In.empty()])
+		for e in s0.events:
+			if e.type in ["impale", "fling"]:
+				seen.append(e.type)
+		limp[0] = limp[0] or s0.fighters[1].st == "ragdoll"
+	t.check(seen == ["impale", "fling"] and limp[0], "Rising Moon > short hop > Zenith: impaled, then flung limp (%s)" % ", ".join(seen))
+	t.check(absf(b0.damage - 11.5) < 0.01, "...for 5 + 6.5 (%.1f)" % b0.damage)
+
 	# rollback: the same inputs from a saved state give the same game, sword moves and all
 	var s := _setup(90.0)
 	s.fighters[1].wpn = "sword"
