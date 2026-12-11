@@ -72,6 +72,9 @@ work Ray already asked for
 - Iterate on corrections literally. When Ray says "remove", remove it fully.
 - Keep replies short, lead with the result, mention the tests you ran. Only push what builds and passes the tests.
 - Recaps: one short line per thing done (a few words each), no explanations (2026-12-10).
+- Gemini is on the table for art (2026-12-11): when painted assets (PNGs, textures, layers) would beat code-drawn ones, ask
+  Ray and give a ready-to-paste Gemini prompt (exact sizes, a template sheet to paint over when layout matters, like
+  `tests/stage_sheet.py`); critique what comes back (size, alignment, resolution, style) and ask for a redo when needed.
 
 ## Folder map (`game/`)
 
