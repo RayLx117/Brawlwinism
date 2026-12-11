@@ -4,6 +4,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --audio-driver Dummy --max-fps 60 \
 ##     --script res://tests/review.gd -- script="0:attack;12:attack;28:attack+right" frames=80 out=/tmp/rev/jab [gap=90] \
 ##     [hold=right@20,down@6-14] [boxes=0] [bot_face=1] [noimg=1] [x=420] [dmg=0] [wpn=sword] [bot_y=-2000]
+##     [bot_script=10:attack] [bot_wpn=sword]
 ## script: frame:buttons;... (buttons joined with +, pressed and held that frame). hold: buttons held from a frame on (or over
 ## a span of frames, from-to), several joined with commas.
 ## Saves <out>_000.png ... and <out>.json; tests/review_sheet.py turns them into the sheet, the trace and the clip.
@@ -23,6 +24,7 @@ var sim_frame := 0
 var tick := 0
 var log := []
 var pending := {}
+var bot_presses := {}
 
 
 func _buttons(s: String) -> int:
@@ -39,6 +41,9 @@ func _initialize() -> void:
 	for part in String(args.get("script", "0:attack")).split(";", false):
 		var kv := part.split(":")
 		presses[int(kv[0])] = _buttons(kv[1])
+	for part in String(args.get("bot_script", "")).split(";", false):   # the bot's presses, the same way
+		var kv := part.split(":")
+		bot_presses[int(kv[0])] = _buttons(kv[1])
 	if args.has("hold"):   # buttons@from or buttons@from-to, several joined with commas
 		for part in String(args.hold).split(",", false):
 			var hv := part.split("@")
@@ -92,6 +97,8 @@ func _process(_delta: float) -> bool:
 			a.wpn = args.wpn   # the player holds a weapon (wpn=sword)
 		b.x = a.x + float(args.get("gap", "90"))
 		b.facing = int(args.get("bot_face", "-1"))
+		if args.has("bot_wpn"):
+			b.wpn = args.bot_wpn
 		if args.has("bot_y"):
 			b.y = float(args.bot_y)   # (past the top knock-out line: a knock-out at once, to see it)
 			b.ground = false
@@ -115,7 +122,8 @@ func _process(_delta: float) -> bool:
 	for hd in holds:
 		if sim_frame >= hd[1] and sim_frame <= hd[2]:
 			h |= hd[0]
-	Sim.step(game.sim, [In.make(h, p), In.empty()])
+	var bp: int = bot_presses.get(sim_frame, 0)
+	Sim.step(game.sim, [In.make(h, p), In.make(bp, bp)])
 	game.fighter_view.on_events(game.sim.events)
 	game.fx_view.on_frame(game.sim.events)
 	game.fx_view._process(1.0 / 60.0)

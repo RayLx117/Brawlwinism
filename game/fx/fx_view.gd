@@ -111,7 +111,8 @@ func on_frame(events: Array) -> void:
 func _track(f: Dictionary) -> void:
 	_blade(f)
 	_limbs(f)
-	if f.st == "attack" and not f.R.is_empty() and f.move != "" and Moves.MOVES[f.move].hitbox[0][0] != "blade":
+	if f.st == "attack" and not f.R.is_empty() and f.move != "" and not Moves.MOVES[f.move].hitbox.is_empty() \
+			and Moves.MOVES[f.move].hitbox[0][0] != "blade":
 		var mv: Dictionary = Moves.MOVES[f.move]
 		if mv.get("tele", false) and f.mt < mv.startup - 2 and f.mt % 2 == 0:   # the telegraph: ink drawn in onto the limb
 			for i in 3:
@@ -125,7 +126,7 @@ func _track(f: Dictionary) -> void:
 ## filled in between frames (straight lerp of the points)
 func _limbs(f: Dictionary) -> void:
 	var mv: Dictionary = Moves.MOVES[f.move] if f.st == "attack" and f.move != "" and not f.R.is_empty() else {}
-	if mv.is_empty() or mv.hitbox[0][0] == "blade":
+	if mv.is_empty() or mv.hitbox.is_empty() or mv.hitbox[0][0] == "blade":
 		var old: Dictionary = _limb_hair.get(f.id, {})
 		if not old.is_empty():
 			old.live = false
@@ -249,13 +250,13 @@ func _blade(f: Dictionary) -> void:
 	for L in h.lines:
 		while not L.is_empty() and (L[0] == null or now - L[0].t > L[0].life):
 			L.pop_front()
-	var cur := [f.R.fa_hd, float(f.sw), float(f.tw)]
+	var cur := [f.R.fa_hd, float(f.sw), float(f.tw), Effects.reach(f) * float(f.sl)]
 	var prev: Array = h.prev
 	h.prev = cur
 	var mv: Dictionary = Moves.MOVES[f.move] if f.st == "attack" and f.move != "" else {}
-	var blade: bool = not mv.is_empty() and mv.hitbox[0][0] == "blade"
+	var blade: bool = not mv.is_empty() and not mv.hitbox.is_empty() and mv.hitbox[0][0] == "blade"
 	# ink shed off the blade when it moves fast in an attack: small flecks from the outer half, carried a little along the swing
-	var m := Sword.frame(f.R.fa_hd, f.sw, f.tw, Effects.reach(f))
+	var m := Sword.frame(f.R.fa_hd, f.sw, f.tw, cur[3])
 	var tip := m * Sword.centre(1.0)
 	var guard := m * Sword.centre(0.0)
 	var last: Vector2 = h.tip
@@ -286,8 +287,8 @@ func _blade(f: Dictionary) -> void:
 		for s_ in range(1, HAIR.sub):
 			var k: float = float(s_) / HAIR.sub
 			var hd: Transform2D = (prev[0] as Transform2D).interpolate_with(cur[0], k)
-			samples.append([now - (1.0 - k) / 60.0, _hair_pts(hd, lerp_angle(prev[1], cur[1], k), lerpf(prev[2], cur[2], k), Effects.reach(f))])
-	samples.append([now, _hair_pts(cur[0], cur[1], cur[2], Effects.reach(f))])
+			samples.append([now - (1.0 - k) / 60.0, _hair_pts(hd, lerp_angle(prev[1], cur[1], k), lerpf(prev[2], cur[2], k), lerpf(prev[3], cur[3], k))])
+	samples.append([now, _hair_pts(cur[0], cur[1], cur[2], cur[3])])
 	for smp in samples:
 		var pts: Array = smp[1]
 		for i in pts.size():
@@ -327,7 +328,7 @@ func _draw_hair(f: Dictionary, h: Dictionary) -> void:
 ## the striking end of a hitbox limb (a sword's point for "blade")
 static func _tip(f: Dictionary, limb: String) -> Vector2:
 	if limb == "blade":
-		return Sword.blade_pts(f.R, f.sw, f.tw, 2)[0]
+		return Sword.blade_pts(f.R, f.sw, f.tw, 2, f.sl)[0]
 	return Attack.limb_chain(f.R, limb, 1)[0]
 
 

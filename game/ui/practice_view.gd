@@ -45,7 +45,7 @@ func on_frame(events: Array) -> void:
 						n.p.y -= step
 					_nums.append({ "p": Vector2(e.x + e.dir * 34.0, e.y + 6.0), "v": dmg, "kill": kill, "dir": float(e.dir), "t": 0.0 })
 			"parried":
-				_say(_label(e.by), "parried")
+				_say(_label(e.by), "riposted" if e.get("riposte", false) else "parried")
 			"wdmg":   # damage from a weapon modifier (echo, splash, a crest, a ghost swing, mirror)
 				if show_dmg:
 					for n in _nums:

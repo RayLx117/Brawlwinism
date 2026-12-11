@@ -40,7 +40,7 @@ static func start(sim: Dictionary, f: Dictionary, id: String, dir: int) -> void:
 	f.pose = from.duplicate()
 	f.pose.erase("st")
 	f.mgrip = Sword.track(f, mv) if mv.get("grip", false) else []
-	if from_slide or mv.get("slide", false):
+	if (from_slide and not mv.get("grip", false)) or mv.get("slide", false):   # (a keyed swing keys its own rise)
 		f.slide_hold = true   # the body stays down at the slide's height while the foot flicks up
 	if id == "dair":
 		f.fastfall = false
@@ -111,8 +111,8 @@ static func hitbox(f: Dictionary) -> void:
 	for hb in mv.hitbox:
 		if hb[0] == "blade":   # along the sword's blade, tip first; the sweep follows every point of it between frames
 			var L := Effects.reach(f)   # (a weapon's Long draws the blade longer, and it reaches that much further)
-			var bn := Sword.blade_pts(f.R, f.sw, f.tw, hb[1], L)
-			var bb := Sword.blade_pts(f.R_prev, f.sw_prev, f.tw_prev, hb[1], L) if not f.R_prev.is_empty() else bn
+			var bn := Sword.blade_pts(f.R, f.sw, f.tw, hb[1], L * f.sl)
+			var bb := Sword.blade_pts(f.R_prev, f.sw_prev, f.tw_prev, hb[1], L * f.sl_prev) if not f.R_prev.is_empty() else bn
 			for i in bn.size() - 1:
 				caps.append([bn[i], bn[i + 1], r])
 			for i in bn.size():

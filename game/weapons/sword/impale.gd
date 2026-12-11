@@ -30,7 +30,7 @@ static func by_id(sim: Dictionary, id: int):
 
 ## the point and the guard in the world: [tip, guard]
 static func ends(f: Dictionary) -> Array:
-	return Sword.blade_pts(f.R, f.sw, f.tw, 2, preload("res://cards/effects.gd").reach(f))
+	return Sword.blade_pts(f.R, f.sw, f.tw, 2, preload("res://cards/effects.gd").reach(f) * f.sl)
 
 
 # ---------------------------------------------------------------- carried on the blade

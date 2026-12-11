@@ -11,7 +11,9 @@ extends RefCounted
 ## Keyed swings (moves with "grip"): each key places the grip (arm: [its direction from the shoulder in the body frame,
 ## 0 down, -pi/2 forward, +-pi up; its reach as a share of the full arm]), the blade's angle in the same frame (blade, or spin:
 ## its turn from where it started), which way the edge faces (twist) and the body (tl hd dx sp, the legs by angle or by
-## ankle: fl / bl = [x, y] from the hip, and the feet); a one-handed swing with `off_keys` keys the free arm too (off: [its
+## ankle: fl / bl = [x, y] from the hip, and the feet); len: the blade's drawn length (f.sl, 1 = full): a blade swung round
+## level toward you or away shortens to a sliver as it points at you, and past 0 (negative) it points the other way (the
+## Quickdraw's draw round the hips); a one-handed swing with `off_keys` keys the free arm too (off: [its
 ## direction, its reach], like arm). Values follow a
 ## smooth curve through the keys (Hermite; zero speed at a stop, the start and the end); both arms are solved to the grip
 ## every frame with the elbows bending the natural way, and the wrist turns the blade to its angle. Ported from the prototype
@@ -34,6 +36,9 @@ const AIR_ABS := -1.8              # in the air: one hand, the arm as it is, bla
 ## the parry, a supported block: the lead hand holds the blade upright in front (lead: upper arm / forearm angles in the body
 ## frame), the off arm's forearm braced across the back of the blade's middle (off); abs: the blade (+-pi = straight up)
 const PARRY_HOLD := { "lead": [0.1, -1.0], "off": [-0.53, -2.6], "abs": -2.75 }
+## sliding: the sword at the hip as if sheathed (lead / off: each fist from its shoulder, forward and down, rig units; abs: the
+## blade back along the side, a touch up so it rides clear of the floor). The Quickdraw draws from here.
+const SLIDE_HOLD := { "lead": Vector2(5.0, 15.0), "off": Vector2(2.0, 16.0), "abs": 1.78 }
 const BODY_KEYS := ["tl", "hd", "dx", "sp", "fl1", "fl2", "bl1", "bl2", "ff", "bf"]
 
 
@@ -93,7 +98,7 @@ static func track(f: Dictionary, mv: Dictionary) -> Array:
 	var dir := atan2(-v.x, v.y)
 	var ext := v.length() / REACH
 	var bl: float = arm_abs(q) + f.sw
-	var from := { "f": 0.0, "stop": true, "twist": float(f.tw) }
+	var from := { "f": 0.0, "stop": true, "twist": float(f.tw), "len": float(f.sl) }
 	from.arm = [dir + TAU * round((float(k0.arm[0]) - dir) / TAU), ext]
 	var near := wrapf(float(k0.get("blade", 0.0)) - bl, -PI, PI)
 	if k0.has("spin"):
@@ -125,7 +130,7 @@ static func track(f: Dictionary, mv: Dictionary) -> Array:
 				n.erase(leg)
 		if n.has("spin"):
 			n.blade = float(from.blade) + float(n.spin)
-		for c in BODY_KEYS + ["twist", "off"]:
+		for c in BODY_KEYS + ["twist", "off", "len"]:
 			if not n.has(c):
 				n[c] = p[c]
 		tr.append(n)
@@ -152,6 +157,10 @@ static func key_pose(f: Dictionary, mv: Dictionary, t: float) -> bool:
 	var ext := _herm(tr, i, u, h, func(k): return float(k.arm[1]))
 	var blade := _herm(tr, i, u, h, func(k): return float(k.blade))
 	f.tw = clampf(_herm(tr, i, u, h, func(k): return float(k.twist)), -1.0, 1.0)
+	var ln := _herm(tr, i, u, h, func(k): return float(k.len))
+	if ln < 0.0:   # turned through toward you: it now points the other way
+		blade += PI
+	f.sl = maxf(0.04, absf(ln))
 	q.ch = 0.0
 	q.ab = 0.0
 	q.hp = 0.0
@@ -221,7 +230,19 @@ static func hold(f: Dictionary, target: Dictionary) -> Array:
 			g.fa2 = GUARD_HOLD.fa2
 			return [g, GUARD_HOLD.abs, 11.0]
 		return [target, NAN, 30.0]
-	var run: bool = f.ground and (st == "dash" or st == "slide" or (f.gait_s > 0.55 and absf(f.vx) > 220.0))
+	if st == "slide" and f.ground:   # carried at the hip as if sheathed: hand on the hilt, the blade lying back along the side
+		var p := target.duplicate()
+		var chest: float = p.tl + p.hp + p.ab + p.ch
+		var fa := Rig.arm_ik(chest, SLIDE_HOLD.lead)
+		var ba := Rig.arm_ik(chest, SLIDE_HOLD.off)
+		p.fa1 = fa.x
+		p.fa2 = fa.y
+		p.ba1 = ba.x
+		p.ba2 = ba.y
+		p.fa3 = 0.0
+		p.ba3 = 0.0
+		return [p, SLIDE_HOLD.abs, 60.0]
+	var run: bool = f.ground and (st == "dash" or (f.gait_s > 0.55 and absf(f.vx) > 220.0))
 	if not f.ground and st != "dash":
 		return [target, AIR_ABS, 14.0]
 	var t := target.duplicate()
@@ -245,4 +266,5 @@ static func turn_wrist(f: Dictionary, abs_a: float, rate: float) -> void:
 	var w := 0.0 if is_nan(abs_a) else abs_a - arm_abs(f.pose)
 	var k := 1.0 - exp(-rate / 60.0)
 	f.sw += wrapf(w - f.sw, -PI, PI) * k
+	f.sl += (1.0 - f.sl) * k
 	f.tw += (1.0 - f.tw) * (1.0 - exp(-16.0 / 60.0))

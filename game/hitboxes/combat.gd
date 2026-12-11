@@ -2,6 +2,7 @@ extends RefCounted
 ## Hits. Every fighter's live hitbox is checked against where everyone is this frame, and only then are the hits applied, so
 ## neither player's attack lands first: a trade is a trade, whoever is player 1 (no host advantage online).
 ##   - a hit on someone in their parry window is parried: the attacker is stunned (1.5 s) and the parry recharges at once;
+##   - a hit from in front on someone in a counter stance's window (the sword's Riposte) is caught: held, then countered;
 ##   - a combo hit: hitstun that shrinks the longer the combo goes (stun_for), knocked back a little (more the more damaged
 ##     they are), popped up if the move pops; it gives back their double jump and air dash, and they can bend their flight;
 ##   - a kill blow: they ragdoll, launched harder the more damaged they are.
@@ -17,6 +18,7 @@ const Ragdoll = preload("res://animations/ragdoll.gd")
 const State = preload("res://characters/fighter/state.gd")
 const Impale = preload("res://weapons/sword/impale.gd")
 const Effects = preload("res://cards/effects.gd")
+const Attack = preload("res://characters/fighter/attack.gd")
 const General = preload("res://companions/general/general.gd")
 const GR = preload("res://companions/general/rig.gd")
 
@@ -89,6 +91,24 @@ static func damage_of(a: Dictionary, mv: Dictionary) -> float:
 	return float(a.wpn_dmg) * float(mv.get("share", 1.0 if mv.get("kill", false) else 0.5))
 
 
+## a hit from in front caught in a counter stance's window (move field `catch`): stopped dead, no damage; the attacker is
+## held off balance for the stance's `stagger` frames and the counter (`counter`) comes out at once
+static func _riposte(sim: Dictionary, a: Dictionary, b: Dictionary, cm: Dictionary, mv: Dictionary, pt: Vector2) -> void:
+	a.st = "parried"
+	a.st_t = 0
+	a.move = ""
+	a.slide_hold = false
+	a.push_arm = "fa"
+	a.since_atk = 999
+	a.chain = 0
+	a.stun = int(cm.stagger)
+	a.vx = 0.0
+	a.hit = []
+	b.combo = 0
+	sim.events.append({ "type": "parried", "f": b.id, "by": a.id, "x": pt.x, "y": pt.y, "move": mv.name, "riposte": true })
+	Attack.start(sim, b, String(cm.counter), 0)
+
+
 static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, move: String) -> void:
 	var mv: Dictionary = Moves.MOVES[move]
 	a.mhit.append(b.id)
@@ -109,6 +129,11 @@ static func land(sim: Dictionary, a: Dictionary, b: Dictionary, pt: Vector2, mov
 		b.parry_ready = 18
 		b.combo = 0
 		sim.events.append({ "type": "parried", "f": b.id, "by": a.id, "x": pt.x, "y": pt.y, "move": mv.name })
+		return
+	var cm: Dictionary = Moves.MOVES[b.move] if b.st == "attack" and b.move != "" else {}
+	if cm.get("catch", false) and b.mt >= cm.startup and b.mt < cm.startup + cm.active and b.ground \
+			and (a.x - b.x) * b.facing > -6.0:   # caught by a counter stance (the sword's Riposte)
+		_riposte(sim, a, b, cm, mv, pt)
 		return
 	Impale.clear(sim, b)   # a hit knocks anyone off a blade they're on, and makes anyone carrying someone let go
 	# contact soaks up the lunge, so you don't carry on through them (a slide kick slides on under them)

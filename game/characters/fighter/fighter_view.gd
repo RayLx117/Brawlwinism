@@ -392,10 +392,12 @@ func _draw_shadow(ci: CanvasItem, id: int) -> void:
 		if o[0] == "sword":
 			var w: float = f.sw
 			var tw: float = f.tw
+			var sl: float = f.sl
 			if alpha < 0.999:
 				w = lerp_angle(float(f.sw_prev), w, alpha)
 				tw = lerpf(float(f.tw_prev), tw, alpha)
-			var sm := Sword.frame(B.fa_hd, w, tw, Effects.reach(f))
+				sl = lerpf(float(f.sl_prev), sl, alpha)
+			var sm := Sword.frame(B.fa_hd, w, tw, Effects.reach(f) * sl)
 			var sr := Sword.TEX_RECT
 			_clipped_tex(ci, SWORD_TEX, Shadow.at(map, sm * sr.get_center(), fy) * sm * Transform2D(0.0, sr.size, 0.0, sr.position), clip)
 			continue
@@ -519,10 +521,12 @@ func _order(f: Dictionary) -> Array:
 func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
 	var w: float = f.sw
 	var tw: float = f.tw
+	var sl: float = f.sl
 	if alpha < 0.999:
 		w = lerp_angle(float(f.sw_prev), w, alpha)
 		tw = lerpf(float(f.tw_prev), tw, alpha)
-	var m := Sword.frame(hand, w, tw, Effects.reach(f))
+		sl = lerpf(float(f.sl_prev), sl, alpha)
+	var m := Sword.frame(hand, w, tw, Effects.reach(f) * sl)
 	var cut := NAN   # the floor line under the blade (world y)
 	if f.st != "ragdoll" and f.st != "dead":
 		var tip: Vector2 = m * Sword.centre(1.0)

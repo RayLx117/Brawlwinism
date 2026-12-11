@@ -96,6 +96,43 @@ func run(t) -> void:
 	t.check(moves0 == ["sword_rising"], "up + Attack: Rising Moon (%s)" % ", ".join(moves0))
 	t.check(y0 - top[0] > 100.0, "...launches them up (%.0f px)" % (y0 - top[0]))
 
+	# Riposte: a jab into the stance is caught (no damage), the jabber held, and the Riposte Cut lands; Sting chains off it
+	s0 = _setup(100.0)
+	var a0: Dictionary = s0.fighters[0]
+	b0 = s0.fighters[1]
+	moves0 = []
+	var held := [false]
+	for i in 70:
+		var p0: int = { 0: In.ATTACK | In.DOWN, 24: In.ATTACK }.get(i, 0)
+		var p1: int = In.ATTACK if i == 1 else 0
+		Sim.step(s0, [In.make(p0, p0), In.make(p1, p1)])
+		_moves(moves0).call(s0, i)
+		held[0] = held[0] or s0.fighters[1].st == "parried"
+	t.check(moves0.slice(0, 3) == ["sword_riposte", "sword_riposte_cut", "sword_sting"], "down + Attack, caught: Riposte > Riposte Cut > Sting (%s)" % ", ".join(moves0))
+	t.check(held[0] and a0.damage == 0.0, "...the jab is stopped dead (no damage) and they're held")
+	t.check(absf(b0.damage - 8.5) < 0.01, "...then cut and stung for 4 + 4.5 (%.1f)" % b0.damage)
+
+	# out of a dash: the Passing Slash; out of a slide: the Quickdraw, knocking them up
+	s0 = _setup(260.0)
+	moves0 = []
+	_play(s0, 30, { 0: In.SHIFT | In.RIGHT, 3: In.ATTACK }, In.RIGHT, 0, _moves(moves0))
+	t.check(moves0 == ["sword_passing"] and s0.fighters[1].st == "hitstun", "dash, Attack: the Passing Slash lands (%s)" % ", ".join(moves0))
+	s0 = _setup(420.0)
+	b0 = s0.fighters[1]
+	moves0 = []
+	top = [INF]
+	y0 = b0.y
+	var slid := [false]
+	for i in 70:
+		var h0 := In.RIGHT | (In.DOWN if i >= 22 and i < 30 else 0)
+		var p0: int = { 0: In.RIGHT, 22: In.DOWN, 30: In.ATTACK }.get(i, 0)
+		Sim.step(s0, [In.make(h0 | p0, p0), In.empty()])
+		slid[0] = slid[0] or s0.fighters[0].st == "slide"
+		_moves(moves0).call(s0, i)
+		top[0] = minf(top[0], s0.fighters[1].y)
+	t.check(slid[0] and moves0 == ["sword_quickdraw"], "slide, Attack: the Quickdraw (%s)" % ", ".join(moves0))
+	t.check(y0 - top[0] > 100.0, "...knocks them up (%.0f px)" % (y0 - top[0]))
+
 	# rollback: the same inputs from a saved state give the same game, sword moves and all
 	var s := _setup(90.0)
 	s.fighters[1].wpn = "sword"

@@ -104,4 +104,79 @@ const MOVES := {
 			{ "f": 28, "tl": -0.04, "hd": 0.3, "dx": 5.0, "arm": [-3.0, 0.86], "blade": -3.4, "stop": true },
 		],
 	},
+	# Riposte (down + Attack; a counter): the knees bend, the weight goes back and both hands draw the sword up by the lead
+	# shoulder, the blade standing upright and a touch back (a crouched hasso): waiting. A hit from in front in that window (its active frames) is caught on
+	# the blade, the attacker held off balance (stagger), and the Riposte Cut comes straight out. A whiff leaves you open
+	# through the recovery.
+	"sword_riposte": {
+		"name": "riposte", "air": false, "startup": 3, "active": 17, "recovery": 22, "hitbox": [], "r": 0.0, "stun": 0, "kb": 0.0,
+		"pop": 0.0, "catch": true, "stagger": 24, "counter": "sword_riposte_cut", "rec": 9.0, "weight": 1, "reuse": 8,
+		"hold": 1, "plant": true, "grip": true, "two_hand": true, "blade_dir": -1,
+		"keys": [
+			{ "f": 3, "tl": 0.3, "hd": 0.02, "dx": -3.0, "fl": [13.0, 19.0], "bl": [-16.0, 19.5], "ff": 0.0, "bf": 0.15,
+				"arm": [-2.65, 0.26], "blade": -3.36, "twist": 1.0, "stop": true },
+			{ "f": 12, "tl": 0.31, "dx": -3.3, "arm": [-2.68, 0.25], "blade": -3.4, "stop": true },
+			{ "f": 20, "tl": 0.3, "dx": -3.0, "arm": [-2.65, 0.26], "blade": -3.36, "stop": true },
+		],
+	},
+	# the Riposte Cut (not picked by a press: the Riposte's counter): straight out of the stance, the blade tips back over the
+	# shoulder as the front foot steps in, and the hands throw it forward and down across them on a short diagonal. Counts as the 1st swing:
+	# Sting chains off it.
+	"sword_riposte_cut": {
+		"name": "riposte cut", "air": false, "startup": 6, "active": 4, "recovery": 18, "link": 14, "next": 1, "share": 0.4,
+		"hitbox": [["blade", 4]], "r": 6.0, "stun": 54, "kb": 110.0, "pop": 0.0, "lock": 110.0, "gap": 110.0, "push": 14.0,
+		"lunge": [0, 6, 500.0], "rec": 11.0, "weight": 1, "hold": 4, "plant": true, "steps": [["f", 0, 6], ["b", 5, 13]],
+		"grip": true, "two_hand": true, "front": true, "blade_dir": -1,
+		"keys": [
+			{ "f": 4, "tl": 0.36, "hd": -0.1, "dx": 1.0, "fl": [16.0, 21.5], "bl": [-17.0, 22.0], "bf": 0.4,
+				"arm": [-2.55, 0.7], "blade": -3.6, "twist": 1.0 },
+			{ "f": 6, "tl": 0.48, "hd": -0.25, "dx": 4.0, "fl": [16.5, 22.5], "bl": [-18.0, 23.0], "bf": 0.6,
+				"arm": [-2.15, 0.93], "blade": -2.35 },
+			{ "f": 10, "tl": 0.55, "hd": -0.3, "dx": 5.0, "arm": [-1.55, 0.95], "blade": -1.32 },
+			{ "f": 14, "tl": 0.52, "hd": -0.28, "dx": 4.5, "arm": [-1.35, 0.86], "blade": -1.15, "stop": true },
+		],
+	},
+	# Passing Slash (Attack in or just out of a dash): one hand. The trailing blade comes up behind and over the lead shoulder
+	# as the dash carries you in, the free arm reaching forward; then the arm whips it over and forward in a flat, slightly
+	# falling arc at head height as the rear leg drives, the free arm swinging back for balance, and the run's speed skids
+	# out under you. Counts as the 1st swing: Sting chains off it.
+	"sword_passing": {
+		"name": "passing slash", "air": false, "startup": 11, "active": 5, "recovery": 26, "link": 21, "next": 1, "share": 0.4,
+		"hitbox": [["blade", 4]], "r": 6.0, "stun": 52, "kb": 130.0, "pop": 0.0, "lock": 112.0, "gap": 112.0, "push": 12.0,
+		"lunge": [0, 15, 360.0], "skid": true, "arrive": true, "rec": 11.0, "weight": 1, "reuse": 8, "hold": 5, "plant": "skid",
+		"grip": true, "off_keys": true, "front": true, "blade_dir": 1,
+		"keys": [
+			{ "f": 5, "tl": 0.45, "hd": -0.2, "dx": 0.0, "sp": 0.0, "fl": [16.0, 21.0], "bl": [-17.0, 19.5], "ff": 0.0, "bf": 0.5,
+				"arm": [2.5, 0.62], "blade": 2.75, "twist": 1.0, "off": [-1.3, 0.75] },
+			{ "f": 8, "tl": 0.5, "hd": -0.28, "dx": 3.0, "arm": [3.4, 0.8], "blade": 3.35, "off": [-0.3, 0.78] },
+			{ "f": 11, "tl": 0.6, "hd": -0.4, "dx": 6.0, "sp": 5.0, "fl": [18.0, 21.5], "bl": [-20.0, 19.5], "bf": 0.6,
+				"arm": [4.33, 0.97], "blade": 4.33, "off": [1.0, 0.92] },
+			{ "f": 16, "tl": 0.62, "hd": -0.42, "dx": 9.0, "sp": 6.0, "arm": [5.03, 0.97], "blade": 5.03, "off": [1.15, 0.94] },
+			{ "f": 21, "tl": 0.5, "hd": -0.32, "dx": 7.0, "sp": 3.0, "arm": [5.25, 0.9], "blade": 5.3, "off": [1.0, 0.9],
+				"stop": true },
+		],
+	},
+	# Quickdraw (Attack while sliding): drawn from the hip. The hand pulls the hilt forward as the blade turns round the hips
+	# (seen side-on it shortens as it swings toward you and comes out pointing ahead, edge turning up), the off hand at the
+	# hip as if holding the scabbard; it meets them low and the body rises out of the slide as the arm sweeps the cut up
+	# through them and over, the off arm swinging back. Knocks them up (jump-cancel on hit).
+	"sword_quickdraw": {
+		"name": "quickdraw", "air": false, "startup": 7, "active": 6, "recovery": 22, "share": 0.45,
+		"hitbox": [["blade", 4]], "r": 6.0, "stun": 46, "kb": 60.0, "pop": 760.0, "jc": true,
+		"lunge": [0, 8, 525.0], "skid": true, "arrive": true, "gap": 100.0, "rec": 10.0, "weight": 1, "reuse": 8, "hold": 4,
+		"plant": "skid", "grip": true, "off_keys": true, "front": true, "blade_dir": -1,
+		"keys": [
+			{ "f": 3, "tl": 0.25, "hd": -0.1, "dx": 0.0, "arm": [-0.45, 0.55], "blade": 1.72, "len": 0.5, "twist": 1.0,
+				"off": [0.3, 0.45] },
+			{ "f": 5, "tl": 0.36, "hd": -0.2, "dx": 2.0, "fl": [16.0, 16.5], "bl": [-12.0, 17.5], "ff": 0.0, "bf": 0.5,
+				"arm": [-1.05, 0.8], "blade": 1.72, "len": -0.55, "twist": 0.0, "off": [0.4, 0.5] },
+			{ "f": 7, "tl": 0.3, "hd": -0.2, "dx": 4.0, "fl": [17.0, 19.5], "bl": [-14.0, 20.5], "bf": 0.6,
+				"arm": [-1.45, 0.95], "blade": 1.68, "len": -1.0, "twist": -1.0, "off": [0.8, 0.8] },
+			{ "f": 10, "tl": 0.12, "hd": 0.05, "dx": 5.0, "fl": [16.5, 21.5], "bl": [-15.0, 22.5], "bf": 0.8,
+				"arm": [-2.0, 0.97], "blade": 1.1, "off": [1.1, 0.9] },
+			{ "f": 13, "tl": -0.02, "hd": 0.25, "dx": 5.0, "fl": [16.0, 23.5], "bl": [-15.5, 24.0], "bf": 0.9,
+				"arm": [-2.65, 0.95], "blade": 0.31, "off": [1.2, 0.92] },
+			{ "f": 17, "tl": -0.05, "hd": 0.3, "dx": 5.0, "arm": [-2.9, 0.88], "blade": 0.02, "off": [1.1, 0.88], "stop": true },
+		],
+	},
 }

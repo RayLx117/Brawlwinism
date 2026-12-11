@@ -6,7 +6,7 @@ What's done and what's next, newest first. Details and file references for each 
 
 - The sword (Ray: "build the sword moves", 2026-12-11; design docs/sword-moveset.md, sheets in previews/): building one
   move at a time through the review loop. Done: old kit stripped (plunge.gd > impale.gd, kept for Zenith), Draw Cut, Sting,
-  Lunge Thrust, Rising Moon. Next: Riposte (+ cut), Passing Slash, Quickdraw (slide hold at the hip); then the aerials
+  Lunge Thrust, Rising Moon, Riposte (+ cut), Passing Slash, Quickdraw. Next: the aerials
   (Crosscut two hits, Sky Draw, Zenith impale + fling, Falling Cleave); then combo tests in the real sim. Unbuilt inputs fall
   back to the fists' moves (Moves._sword_pick).
 - Drowned Tower: Ray liked the faded, foggy look (previews/drowned-tower-painted.gif); Gemini redos (docs/stage-art/drowned.md
@@ -25,6 +25,13 @@ What's done and what's next, newest first. Details and file references for each 
   flung back (one-handed swings can key the free arm: `off_keys`, `off`). Rising Moon: blade low in front edge-up, steps
   in, meets them at the knees and sweeps up their front over the head (gap 90, was 84 on the sheet: the hilt sank into
   their guard). Draw Cut is an `opener`: a plain press after Sting waits for the move's end and the reuse (no loop).
+- Riposte: a crouched hasso (hands by the lead shoulder, blade upright); a hit from in front in its window is caught in
+  combat.gd (`catch`, `stagger`, `counter`: no damage, the attacker held "parried" 24 f, practice label "riposted") and
+  the Riposte Cut comes down across them. Passing Slash: one hand, the trailing blade up over the shoulder and whipped
+  through head height as the dash skids in. Quickdraw: a new slide stance (Sword.SLIDE_HOLD: sword at the hip as if
+  sheathed); the draw turns the blade round the hips, shown side-on by a new blade length (`len` keys, f.sl in the sim:
+  shortens toward you, flips to point ahead), then cuts up from their shins as you rise. tests/review.gd: bot_script,
+  bot_wpn.
 
 ## 2026-12-11: Drowned Tower painted (Gemini's art in)
 
