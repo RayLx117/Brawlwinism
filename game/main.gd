@@ -27,12 +27,15 @@ const EffectsView = preload("res://cards/effects_view.gd")
 const NoScopeView = preload("res://cards/no_scope_view.gd")
 const AudioView = preload("res://audio/audio_view.gd")
 const GeneralView = preload("res://companions/general/general_view.gd")
+const Video = preload("res://ui/video.gd")
 
 const MAX_STEPS := 6   # most sim frames run in one drawn frame (after a hitch the game slows rather than jumping)
 
 var build := {}
 var volume := 0.8   # the master volume (0..1), kept in user://settings.json (each build has its own user folder)
 var colours := [0, 1]   # the player's and the bot's skin colour (Skins.COLOURS index; view only), kept with the volume
+var video := Video.defaults()   # the video settings (ui/video.gd), kept with the volume
+var hud_view: Node2D
 var sim := {}
 var bot := Bot.new()
 var controls: Node
@@ -67,8 +70,7 @@ func _ready() -> void:
 			build = d
 	print("game: started build %d (%s)" % [int(build.get("version", 0)), build.get("channel", "?")])
 	_load_settings()
-	var hz := DisplayServer.screen_get_refresh_rate()
-	lockstep = hz > 58.0 and hz < 62.0
+	_set_lockstep()
 	sim = Sim.create()
 	camera = CameraView.new(Stage.get_map(sim.map_id))
 	camera.on_frame(sim)
@@ -108,9 +110,10 @@ func _ready() -> void:
 	hud = CanvasLayer.new()
 	hud.layer = 10
 	add_child(hud)
-	var hud_view := HudView.new()
+	hud_view = HudView.new()
 	hud_view.map_id = sim.map_id
 	hud.add_child(hud_view)
+	_apply_video()
 	var offscreen := OffscreenView.new()
 	offscreen.sim = sim
 	offscreen.camera = camera
@@ -159,9 +162,10 @@ func _process(delta: float) -> void:
 				if (l.weapon_spec as Dictionary).get("id", "") != "sword":
 					l.weapon_spec = Mods.roll("sword", "common", randf)
 			apply_loadout(i)
-	if ui.has("fullscreen"):
-		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if ui.has("fullscreen"):   # F11: a window <-> windowed fullscreen (kept like the menu's Display mode)
+		video.mode = 1 if video.mode == 2 else 2
+		_apply_video()
+		_save_settings()
 	if home_view.visible:
 		home_view.step(ui, delta)
 		if home_view.is_active():
@@ -314,20 +318,33 @@ func toggle(id: String) -> bool:
 			return practice_view.show_dmg
 		"nocd":
 			return no_card_cd
+		"vsync":
+			return video.vsync
+		"showfps":
+			return video.show_fps
 	return false
 
 
 ## a choice row: its value's name, and stepping it (d = -1 / +1, wrapping)
 func choice(id: String) -> String:
+	if id.begins_with("v"):
+		return Video.label(video, id)
 	var i := 0 if id == "colour" else 1
 	return Skins.COLOURS[colours[i]][1]
 
 
 func choice_tint(id: String) -> Color:
+	if id.begins_with("v"):
+		return Color(0, 0, 0, 0)
 	return Skins.COLOURS[colours[0 if id == "colour" else 1]][2]
 
 
 func step_choice(id: String, d: int) -> void:
+	if id.begins_with("v"):
+		Video.step(video, id, d)
+		_apply_video()
+		_save_settings()
+		return
 	var i := 0 if id == "colour" else 1
 	colours[i] = posmod(colours[i] + d, Skins.COLOURS.size())
 	fighter_view.colour[i] = colours[i]
@@ -335,7 +352,17 @@ func step_choice(id: String, d: int) -> void:
 
 
 func level(id: String) -> float:
-	return volume if id == "volume" else 0.0
+	match id:
+		"volume":
+			return volume
+		"shake":
+			return video.shake
+	return 0.0
+
+
+## whether a pause menu row can change now (the video rows that depend on the display mode / monitors)
+func enabled(id: String) -> bool:
+	return Video.enabled(video, id) if id.begins_with("v") else true
 
 
 func set_level(id: String, v: float) -> void:
@@ -343,6 +370,25 @@ func set_level(id: String, v: float) -> void:
 		volume = clampf(snappedf(v, 0.1), 0.0, 1.0)
 		_apply_volume()
 		_save_settings()
+	elif id == "shake":
+		video.shake = clampf(snappedf(v, 0.1), 0.0, 1.0)
+		_apply_video()
+		_save_settings()
+
+
+## put the video settings on the window, the camera and the HUD
+func _apply_video() -> void:
+	Video.apply(video)
+	camera.shake = video.shake
+	hud_view.show_fps = video.show_fps
+	hud_view.queue_redraw()
+	_set_lockstep()
+
+
+## one sim frame per drawn frame on a 60 Hz screen (unless the frame rate cap is below that)
+func _set_lockstep() -> void:
+	var hz := DisplayServer.screen_get_refresh_rate()
+	lockstep = hz > 58.0 and hz < 62.0 and (video.fps == 0 or video.fps >= 60)
 
 
 func _apply_volume() -> void:
@@ -358,13 +404,14 @@ func _load_settings() -> void:
 			var c = d.get("colours", colours)
 			if typeof(c) == TYPE_ARRAY and c.size() == 2:
 				colours = [posmod(int(c[0]), Skins.COLOURS.size()), posmod(int(c[1]), Skins.COLOURS.size())]
+			video = Video.clean(d.get("video", {}))
 	_apply_volume()
 
 
 func _save_settings() -> void:
 	var f := FileAccess.open("user://settings.json", FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({ "volume": volume, "colours": colours }))
+		f.store_string(JSON.stringify({ "volume": volume, "colours": colours, "video": video }))
 
 
 func set_toggle(id: String, on: bool) -> void:
@@ -379,3 +426,7 @@ func set_toggle(id: String, on: bool) -> void:
 		"nocd":
 			no_card_cd = on
 			apply_loadout(0)
+		"vsync", "showfps":
+			video["vsync" if id == "vsync" else "show_fps"] = on
+			_apply_video()
+			_save_settings()

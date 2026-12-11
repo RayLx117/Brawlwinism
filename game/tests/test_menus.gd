@@ -5,6 +5,7 @@ extends RefCounted
 const Title = preload("res://ui/home/title.gd")
 const HomeView = preload("res://ui/home/home_view.gd")
 const PauseView = preload("res://ui/pause_view.gd")
+const Video = preload("res://ui/video.gd")
 const Controls = preload("res://ui/controls.gd")
 
 
@@ -24,6 +25,13 @@ class Host:
 		return Color.WHITE
 	func step_choice(id: String, d: int) -> void:
 		picks[id] = posmod(picks.get(id, 0) + d, 8)
+	var levels := {}
+	func level(id: String) -> float:
+		return levels.get(id, 0.5)
+	func set_level(id: String, v: float) -> void:
+		levels[id] = v
+	func enabled(id: String) -> bool:
+		return id != "vres"
 
 
 ## the controller stick reaches the menus with the fight stopped: one push down is one "down" for the menu
@@ -82,16 +90,17 @@ func run(t) -> void:
 	pause.open()
 	for i in 4:   # past Resume, Restart Round, Select Cards, Bot's Cards
 		pause.step({ "down": true }, 0.016)
+	t.check(pause.tab == "practice" and not pause.in_tab, "pause: picking Practice shows its rows, the menu keeps the focus")
+	pause.step({ "ok": true }, 0.016)
+	t.check(pause.in_tab and pause.psel == 0, "pause: ok enters the section")
 	pause.step({ "ok": true }, 0.016)
 	t.check(host.on.get("botparry", false), "pause: the Bot parries row flips Bot parries")
 	pause.step({ "right": true }, 0.016)
 	pause.step({ "left": true }, 0.016)
 	t.check(not host.on.get("botparry", true), "pause: left turns a switch off")
-	var row := -1
-	for i in pause.items.size():
-		if pause.items[i][1] == "colour":
-			row = i
-	pause._pick(row)
+	for i in 4:
+		pause.step({ "down": true }, 0.016)
+	t.check(pause.rows()[pause.psel][1] == "colour", "pause: down steps to Your colour")
 	pause.step({ "right": true }, 0.016)
 	pause.step({ "ok": true }, 0.016)
 	t.check(host.picks.get("colour", 0) == 2, "pause: right and ok each step Your colour on")
@@ -99,8 +108,33 @@ func run(t) -> void:
 	pause.step({ "left": true }, 0.016)
 	pause.step({ "left": true }, 0.016)
 	t.check(host.picks.get("colour", 0) == 7, "pause: left steps it back, wrapping round the colours")
+	pause.step({ "back": true }, 0.016)
+	t.check(not pause.in_tab, "pause: back leaves the section for the menu")
+	pause.step({ "down": true }, 0.016)
+	pause.step({ "right": true }, 0.016)
+	t.check(pause.tab == "video" and pause.in_tab, "pause: right enters Video")
+	pause.step({ "right": true }, 0.016)
+	t.check(host.picks.get("vmode", 0) == 1, "pause: right steps the Display mode")
+	pause.step({ "down": true }, 0.016)
+	t.check(pause.rows()[pause.psel][1] == "vscreen", "pause: a row that can't change now (Resolution) is skipped")
 	pause.queue_redraw()
+	pause.step({ "pause": true }, 0.016)
 	host.acted.clear()
 	pause.step({ "pause": true }, 0.016)
-	t.check(host.acted == ["resume"], "pause: Esc resumes")
+	t.check(host.acted == ["resume"], "pause: Esc backs out of the section, then resumes")
 	pause.free()
+
+	var v := Video.clean({ "mode": 9, "res": "x", "fps": 77, "shake": 3.0, "vsync": false })
+	t.check(v.mode == Video.MODES.size() - 1 and v.res == [1280, 720] and v.fps == 0 and v.shake == 1.0 and not v.vsync,
+		"video: a damaged save is cleaned (mode clamped, bad resolution and cap reset, shake capped, vsync kept)")
+	var back := Video.clean(JSON.parse_string(JSON.stringify(v)))
+	t.check(back == v, "video: the settings survive a save and load")
+	Video.step(v, "vfps", 1)
+	t.check(Video.label(v, "vfps") == "30", "video: the frame rate cap steps Unlimited > 30")
+	v.mode = 2
+	Video.step(v, "vres", 1)
+	t.check(v.res == [1366, 768] and Video.label(v, "vres") == "1366 × 768", "video: the resolution steps to the next size")
+	t.check(Video.label(v, "vmode") == "Windowed" and Video.enabled(v, "vres"), "video: Windowed lets the resolution change")
+	v.mode = 0
+	t.check(not Video.enabled(v, "vres"), "video: in Fullscreen the resolution follows the screen")
+

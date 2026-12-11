@@ -138,7 +138,8 @@ ui/
   hud_view.gd                everything fixed on the screen (the stage name, portraits)
   portrait_view.gd           a fighter's HUD portrait and damage %
   offscreen_view.gd          the off-screen bubbles (a small live copy of a fighter out of view)
-  pause_view.gd              the pause menu (incl. the skin colour rows); practice_view.gd the practice labels and damage numbers
+  pause_view.gd              the pause menu (menu left, Practice / Video / Audio sections right); practice_view.gd the practice labels and damage numbers
+  video.gd                   the video settings (display mode, resolution, vsync, fps cap, shake, FPS counter): values, apply
   cards_view.gd / forge_view.gd   Select Cards screen and the forge; card_ink.gd draws cards
   menu_ink.gd / type.gd      shared menu drawing and text; home/ the home screen
 art/

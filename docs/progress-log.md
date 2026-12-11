@@ -2,6 +2,17 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## 2026-12-11: pause menu overhaul
+
+- [x] Pause menu is one sheet split in two: the menu on the left (Resume, Restart Round, Select Cards, Bot's Cards,
+      Practice, Video, Audio, Controls, Main Menu), the picked section's rows on the right (previewed while browsing; ok /
+      right enters, B / Esc backs out). No bumper tabs, so no clash with the card screens' Q/E bumper tabs.
+- [x] Video section (ui/video.gd): Display mode (Fullscreen = exclusive, Windowed Fullscreen = borderless, Windowed),
+      Resolution (windowed only, sizes that fit the screen), Monitor (only with 2+), VSync, Frame rate cap, Screen shake
+      (scales the camera kick), Show FPS (HUD top right). Saved in settings.json under "video", applied at start. F11 flips
+      Windowed / Windowed Fullscreen and saves too.
+- Next: Ray's feedback on the new pause menu; the new game .exe icon.
+
 ## 2026-12-11: swing effects
 
 - [x] The fists' black teardrop swoosh is gone. Fists, kicks and the headbutt now leave the sword's thin fading ink
@@ -23,7 +34,6 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Ray: max 75% opacity, even at the start: the stamps draw solid into a CanvasGroup shown at SPLAT.alpha (overlaps
       stay at 75%); the flying and landed drops too. Four ways for it to vanish instead of fading (SPLAT.vanish: shrink,
       hollow, dry, scatter); slow-motion GIFs in previews/stamps/ (tests/stamp_gif.gd + stamp_gif.py). In game: scatter (Ray, 2026-12-11).
-- Next (Ray, 2026-12-11): pause menu overhaul and a new game .exe icon; wait for Ray's details before building.
 
 ## 2026-12-10: shadows and the run's feet
 

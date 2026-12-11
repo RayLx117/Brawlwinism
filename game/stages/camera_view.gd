@@ -40,6 +40,7 @@ var box := Rect2()           # the map's hidden camera edge
 var fixed := false           # hold today's full-screen view instead (the frame-sheet tools)
 var view := Rect2(0, 0, GW, GH)
 var zoom := 1.0
+var shake := 1.0             # the Screen shake setting (0..1) scales every kick
 
 var _pts := {}               # fighter id (or id + LEAD_KEY) -> [point last frame, point this frame] (null when there's none)
 var _soft := Vector3.ZERO    # softened targets: (share x, share y, log zoom)
@@ -58,6 +59,9 @@ func _init(map: Dictionary = {}) -> void:
 ## a hit jolts the view along it (amount in px, fading in KICK_TIME). The jolt is a small punch in, so it never shows past
 ## the camera edge even when the whole edge is in view.
 func kick(dir: Vector2, amount: float) -> void:
+	amount *= shake
+	if amount <= 0.0:
+		return
 	var left := _kick.length() * _kick_k(_kick_t)
 	if amount >= left:
 		_kick = dir.normalized() * amount
