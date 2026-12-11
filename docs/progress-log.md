@@ -34,7 +34,7 @@ What's done and what's next, newest first. Details and file references for each 
       and picks a standing spot at least STAND_EDGE in from the floor's end (no sliding off edges); joint angles blend the
       short way round; an extra joint pass after hard landings; the first skid puff comes as the slide starts; a body
       flung under a drop-through platform no longer gets torn between the platform and the fling's ball.
-- Next: Ray's feedback.
+- Next (Ray, 2026-12-11): swing and impact effects (fx/fx_view.gd: the swing swoosh, the ink impact star and spikes). Wait for Ray's details before building.
 
 ## 2026-12-10: Ray's painted skins
 
