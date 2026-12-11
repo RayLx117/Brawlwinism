@@ -46,7 +46,8 @@ const STANCE := {
 	"crouch_knee": 95.0,                      # crouched (Ray, 2026-12-11): the back thigh straight up and down, the knee at this
 	                                          # inside angle (degrees), the shin back along the floor...
 	"crouch_point": 15.0,                     # ...and the foot pointed on from the shin, bent only this much (degrees), its toe
-	                                          # on the floor. The hips sit as low as that leg allows (no crouch_drop)
+	                                          # down past the floor line onto the ground's top face (the body stays on the front foot)
+	"crouch_drop": 10.0,                      # how far the hips come down at full crouch (rig units)
 	"crouch_wide": 2.0,                       # the front foot steps this much further out at full crouch
 }
 
@@ -58,17 +59,14 @@ static func idle(t: float, deep := 0.0, wide_f := 0.0, wide_b := 0.0) -> Diction
 	var bh := 0.5 - 0.5 * cos(ph - 0.45)    # the hips follow...
 	var bc := 0.5 - 0.5 * cos(ph - 0.9)     # ...then the chest and the fists...
 	var bd := 0.5 - 0.5 * cos(ph - 1.3)     # ...then the head
-	var cb := crouch_back()   # [knee bend, foot angle, hip-to-ankle height at full crouch]
-	var d: float = c.height - c.sink * b * (1.0 - deep * 0.6) - (c.height - cb.z) * deep   # hip-to-ankle height
+	var cb := crouch_back()   # [knee bend, foot angle]
+	var d: float = c.height - c.sink * b * (1.0 - deep * 0.6) - c.crouch_drop * deep   # hip-to-ankle height
 	var dc := clampf(deep, 0.0, 1.0)
-	var bk := _crouch_back_leg(d, cb.y, cb.x)
-	for it in 2:   # (the foot keeps its bend on the shin as the bob tips the thigh a touch)
-		bk = _crouch_back_leg(d, cb.y + bk.x, cb.x)
-	var roll: float = (cb.y + bk.x) * dc
+	var roll: float = cb.y * dc
 	var f := Rig.leg_ik(c.front_foot + wide_f + c.crouch_wide * dc, d)
 	var k := Rig.leg_ik(c.back_foot - wide_b, d)
 	if dc > 0.0:   # crouching: the back leg eases into the upright thigh, the knee and the pointed foot
-		k = k.lerp(bk, dc)
+		k = k.lerp(Vector2(0.0, cb.x), dc)
 	var tl: float = c.lean + 0.04 * bh + 0.4 * deep
 	var hp: float = c.pelvis + 0.03 * bh
 	var ab: float = c.belly
@@ -76,37 +74,28 @@ static func idle(t: float, deep := 0.0, wide_f := 0.0, wide_b := 0.0) -> Diction
 	var chest_ang := tl + hp + ab + ch
 	var fa := Rig.arm_ik(chest_ang, c.front_fist + Vector2(0.0, 1.6 * bc))
 	var ba := Rig.arm_ik(chest_ang, c.back_fist + Vector2(0.0, 1.3 * bc))
-	return make({
+	var q := make({
 		"tl": tl, "hp": hp, "ab": ab, "ch": ch, "hd": c.head - chest_ang - 0.03 * bd - 0.2 * deep,
 		"fa1": fa.x, "fa2": fa.y, "fa3": c.front_aim - chest_ang - fa.x - fa.y, "ba1": ba.x, "ba2": ba.y,
 		"ba3": c.back_aim - chest_ang - ba.x - ba.y,
 		"fl1": f.x, "fl2": f.y, "bl1": k.x, "bl2": k.y, "ff": 0.0, "bf": roll, "dx": 0.0, "sp": 0.0,
 	})
+	if dc > 0.0:   # the pointed back toe reaches past the front sole's line: the body stays down on the front foot (ly < 0)
+		var legs := Rig._legs(Transform2D(Vector2(Rig.S, 0), Vector2(0, Rig.S), Vector2.ZERO), q, 1.0)
+		var lf := -1e9
+		var lb := -1e9
+		for p in Rig.SOLE:
+			lf = maxf(lf, (legs.f_ft * p).y)
+			lb = maxf(lb, (legs.b_ft * p).y)
+		q.ly = minf(0.0, lf - lb) / Rig.S
+	return q
 
 
-## the crouched back leg from STANCE: x = the knee's bend from straight, y = the foot's angle (pointed on from the shin,
-## crouch_point short of straight, measured along Ray's painted foot to its tip), z = the hip-to-ankle height (the front
-## sole's line) that puts its toe on the floor with the thigh straight down
-static func crouch_back() -> Vector3:
+## the crouched back leg from STANCE: x = the knee's bend from straight (the thigh straight down), y = the foot's angle
+## (pointed on from the shin, crouch_point short of straight, measured along Ray's painted foot to its tip)
+static func crouch_back() -> Vector2:
 	var bend := PI - deg_to_rad(STANCE.crouch_knee)
-	var foot := bend + PI / 2.0 - TOE_PAINT.angle() - deg_to_rad(STANCE.crouch_point)
-	var ankle := Rig.LEN_UPPER_LEG + Rig.LEN_LOWER_LEG * cos(bend)
-	return Vector3(bend, foot, ankle + TOE.rotated(foot).y - TOE.y)
-
-
-## the crouched back leg: knee bent by `knee`, foot at angle `roll`; the thigh angle that puts the ball of the foot on the
-## floor (the front foot's sole line, d below the hip to the ankle). Returns [hip angle, knee angle] like Rig.leg_ik
-static func _crouch_back_leg(d: float, roll: float, knee: float) -> Vector2:
-	var l1 := Rig.LEN_UPPER_LEG
-	var l2 := Rig.LEN_LOWER_LEG
-	var toe_drop: float = TOE.rotated(roll).y               # the toe below the ankle
-	var want: float = d + TOE.y - toe_drop                  # how far below the hip the ankle sits
-	# ankle y = l1 cos a + l2 cos(a + knee) = R cos(a + phi)
-	var px := l1 + l2 * cos(knee)
-	var py := l2 * sin(knee)
-	var r := sqrt(px * px + py * py)
-	var a := acos(clampf(want / r, -1.0, 1.0)) - atan2(py, px)
-	return Vector2(a, knee)
+	return Vector2(bend, bend + PI / 2.0 - TOE_PAINT.angle() - deg_to_rad(STANCE.crouch_point))
 
 
 ## ---- the gait: walking and running with planted feet (rig v2.5, 2026-12-09)
