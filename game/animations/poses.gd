@@ -43,11 +43,11 @@ const STANCE := {
 	"back_fist": Vector2(13.0, -7.0),
 	"front_aim": -1.75, "back_aim": -1.95,   # where the knuckles point (−π/2 = straight at the opponent, more − = up)
 	"head": 0.06,                             # the head's own tilt against the world (chin a touch down)
-	"crouch_roll": 0.5,                       # crouched: the back foot's angle, heel up on the ball of the foot (radians at full)
-	"crouch_knee": PI / 2.0,                  # ...its knee bent at a right angle; the thigh swings so the ball of the foot meets the
-	                                          # floor (the calf lifts only as far as that needs)
+	"crouch_knee": 95.0,                      # crouched (Ray, 2026-12-11): the back thigh straight up and down, the knee at this
+	                                          # inside angle (degrees), the shin back along the floor...
+	"crouch_point": 15.0,                     # ...and the foot pointed on from the shin, bent only this much (degrees), its toe
+	                                          # on the floor. The hips sit as low as that leg allows (no crouch_drop)
 	"crouch_wide": 2.0,                       # the front foot steps this much further out at full crouch
-	"crouch_drop": 10.0,                      # how far the hips come down at full crouch (rig units)
 }
 
 
@@ -58,13 +58,17 @@ static func idle(t: float, deep := 0.0, wide_f := 0.0, wide_b := 0.0) -> Diction
 	var bh := 0.5 - 0.5 * cos(ph - 0.45)    # the hips follow...
 	var bc := 0.5 - 0.5 * cos(ph - 0.9)     # ...then the chest and the fists...
 	var bd := 0.5 - 0.5 * cos(ph - 1.3)     # ...then the head
-	var d: float = c.height - c.sink * b * (1.0 - deep * 0.6) - c.crouch_drop * deep   # hip-to-ankle height
+	var cb := crouch_back()   # [knee bend, foot angle, hip-to-ankle height at full crouch]
+	var d: float = c.height - c.sink * b * (1.0 - deep * 0.6) - (c.height - cb.z) * deep   # hip-to-ankle height
 	var dc := clampf(deep, 0.0, 1.0)
-	var roll: float = c.crouch_roll * dc
+	var bk := _crouch_back_leg(d, cb.y, cb.x)
+	for it in 2:   # (the foot keeps its bend on the shin as the bob tips the thigh a touch)
+		bk = _crouch_back_leg(d, cb.y + bk.x, cb.x)
+	var roll: float = (cb.y + bk.x) * dc
 	var f := Rig.leg_ik(c.front_foot + wide_f + c.crouch_wide * dc, d)
 	var k := Rig.leg_ik(c.back_foot - wide_b, d)
-	if dc > 0.0:   # crouching: the back leg eases into the right-angle knee with the ball of the foot on the floor
-		k = k.lerp(_crouch_back_leg(d, c.crouch_roll, c.crouch_knee), dc)
+	if dc > 0.0:   # crouching: the back leg eases into the upright thigh, the knee and the pointed foot
+		k = k.lerp(bk, dc)
 	var tl: float = c.lean + 0.04 * bh + 0.4 * deep
 	var hp: float = c.pelvis + 0.03 * bh
 	var ab: float = c.belly
@@ -78,6 +82,16 @@ static func idle(t: float, deep := 0.0, wide_f := 0.0, wide_b := 0.0) -> Diction
 		"ba3": c.back_aim - chest_ang - ba.x - ba.y,
 		"fl1": f.x, "fl2": f.y, "bl1": k.x, "bl2": k.y, "ff": 0.0, "bf": roll, "dx": 0.0, "sp": 0.0,
 	})
+
+
+## the crouched back leg from STANCE: x = the knee's bend from straight, y = the foot's angle (pointed on from the shin,
+## crouch_point short of straight, measured along Ray's painted foot to its tip), z = the hip-to-ankle height (the front
+## sole's line) that puts its toe on the floor with the thigh straight down
+static func crouch_back() -> Vector3:
+	var bend := PI - deg_to_rad(STANCE.crouch_knee)
+	var foot := bend + PI / 2.0 - TOE_PAINT.angle() - deg_to_rad(STANCE.crouch_point)
+	var ankle := Rig.LEN_UPPER_LEG + Rig.LEN_LOWER_LEG * cos(bend)
+	return Vector3(bend, foot, ankle + TOE.rotated(foot).y - TOE.y)
 
 
 ## the crouched back leg: knee bent by `knee`, foot at angle `roll`; the thigh angle that puts the ball of the foot on the
@@ -140,6 +154,7 @@ const GAIT := {
 const MIN_STRIDE := 40.0      # the shortest stride: setting off, the steps are full-length and the cycle turns slower instead
 const HEEL := Vector2(-5, 8)   # the sole's ends, foot space (Rig.SOLE)
 const TOE := Vector2(16, 8)
+const TOE_PAINT := Vector2(12.1, 8.5)   # the painted foot's tip, foot space (its outline's point furthest from the ankle)
 
 
 ## a gait number: walk (s = 0) to run (s = 1), toward the dash sprint by b, then toward the crouch walk by c

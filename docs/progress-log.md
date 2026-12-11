@@ -22,6 +22,8 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] KO skull over the portrait: Ray's new watercolour skull (ui/skull.png), sized by DEATH.w.
 - [x] Crouch: the back knee bends at a right angle, the calf lifted just so the ball of the foot rests on the floor
       (poses.gd `_crouch_back_leg`, STANCE crouch_knee / crouch_roll).
+- [x] Crouch, Ray's final: the back thigh straight up and down, knee at 95°, the foot pointed on from the shin bent only 15°,
+      its toe on the floor (STANCE crouch_knee / crouch_point; poses.gd crouch_back sets the hip height that allows it).
 - [x] Ragdolls with the painted parts (ragdoll.gd): collision radii sized to the paint (head point at the helmet's middle,
       HEAD_C); righting itself mid-air lands on floors instead of sinking through; the get-up eases onto the floor (no pop)
       and picks a standing spot at least STAND_EDGE in from the floor's end (no sliding off edges); joint angles blend the
