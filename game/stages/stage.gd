@@ -12,7 +12,10 @@ extends RefCounted
 ##   turn      = how strongly the blocks turn as the camera moves (looks only; 1 by default): the vanishing x leaves the
 ##               camera edge's middle this many times as fast as the camera, so a side face shows sooner on the side the
 ##               camera leans toward (a centred stage, whose edges the camera rarely passes)
-##   water     = the y of a flood's surface (looks only, optional): stages/water_view.gd draws it over the ground
+##   dark      = a night map (looks only): the HUD's ink turns pale, the weather draws in light
+##   tower     = night lighting and the tower's own details (looks only, optional; stages/tower_view.gd and light_view.gd):
+##               windows = the blocks whose fronts get rows of windows; beacon = [x, mast height]: a blinking red light on a
+##               mast at the back of the roof; uplight = the city's light colour [r, g, b], rising from below
 ##   weather   = background weather (looks only, optional): { rain, wind, lightning } (stages/weather_view.gd)
 ##   paint     = the colours of its surfaces, [r, g, b] each: "top" (floors), "side" (walls), "front" (the faces towards us).
 ##               The ground is painted in them and debris knocked off a surface takes them (optional: PAINT otherwise)
@@ -50,21 +53,23 @@ const MAPS := {
 		"spawns": [[640.0, 540.0, 1], [860.0, 540.0, -1]],
 		"homes": [[600.0, 160.0], [700.0, 120.0]],   # (between the platforms: a respawn drops to the floor)
 	},
-	# Drowned Tower: the roof of a brutalist tower in a flooded city, in a storm. A wide-medium block (920 px) in the middle, its cliffs running
-	# down into the water off the screen; both sides are walls (wall slide, wall jump, ledge pop) and their faces turn into
-	# view on the side the camera leans toward. Code-drawn for now (painted art later)
+	# Drowned Tower: the roof of a brutalist tower over a dark city in a storm. A wide block (1200 px) in the middle, its cliffs
+	# running down off the screen; both sides are walls (wall slide, wall jump, ledge pop) and their faces turn into view on
+	# the side the camera leans toward. Lower buildings stand behind it, seen only near its edges. Lit from below by the city,
+	# by a blinking red beacon on its roof and by the lightning. Code-drawn for now (painted art later: docs/stage-art/drowned.md)
 	"drowned": {
 		"name": "Drowned Tower",
-		"blocks": [[180.0, 540.0, 1100.0, 3200.0]],   # 920 wide
+		"blocks": [[40.0, 540.0, 1240.0, 3200.0]],
 		"platforms": [],
 		"turn": 5.0,
-		"paint": { "top": [188, 193, 195], "side": [146, 152, 156], "front": [165, 170, 173] },
-		"backdrop": [["storm", 0.9], ["drowned_far", 0.7, 0.75], ["drowned_near", 0.45, 0.85]],
-		"water": 760.0,
-		"weather": { "rain": 1.0, "wind": 0.3, "lightning": true },   # the flood's surface (looks only: drawn in front of the tower, behind the fighters)
-		"camera": [-340.0, -230.0, 1620.0, 872.5],   # 16:9, the block's middle under the box's middle
+		"dark": true,
+		"paint": { "top": [84, 88, 98], "side": [48, 52, 61], "front": [60, 64, 74] },
+		"backdrop": [["night", 0.9], ["city_haze", 0.8], ["city_far", 0.65], ["city_mid", 0.45], ["lowrise", 0.06]],
+		"weather": { "rain": 1.0, "wind": 0.3, "lightning": true },
+		"tower": { "windows": [0], "beacon": [900.0, 92.0], "uplight": [255, 168, 96] },
+		"camera": [-480.0, -310.0, 1760.0, 950.0],   # 16:9, the block's middle under the box's middle
 		"offscreen": [240.0, 240.0, 240.0, 240.0],
-		"spawns": [[440.0, 540.0, 1], [840.0, 540.0, -1]],
+		"spawns": [[420.0, 540.0, 1], [860.0, 540.0, -1]],
 		"homes": [[540.0, 160.0], [740.0, 120.0]],
 	},
 	# a test map (tests only, never played): every kind of shape, walls facing both ways, a floating block with a ceiling

@@ -22,6 +22,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	MI.title(self, Stage.get_map(map_id).name, Vector2(40, 64), 34, 31, -1, Color(Ink.INK, 0.88))   # bold italic, brush underline
+	var ink := Color(Ink.PAPER, 0.88) if Stage.get_map(map_id).get("dark", false) else Color(Ink.INK, 0.88)   # pale on a night map
+	MI.title(self, Stage.get_map(map_id).name, Vector2(40, 64), 34, 31, -1, ink)   # bold italic, brush underline
 	if show_fps:
-		MI.text(self, Type.italic(600), "%d fps" % Engine.get_frames_per_second(), Vector2(1250, 34), 18, Color(Ink.INK, 0.7), 1)
+		MI.text(self, Type.italic(600), "%d fps" % Engine.get_frames_per_second(), Vector2(1250, 34), 18, Color(ink, 0.7), 1)

@@ -176,86 +176,177 @@ func _paint_hall(ci: CanvasItem) -> void:
 	_mist(ci, floor_y - 170.0, floor_y + 20.0, 7, 93)
 
 
-## a storm sky (Drowned Tower): the paper under heavy grey-blue cloud banks, darker overhead, thinning toward the horizon
-func _paint_storm(ci: CanvasItem) -> void:
+## a night storm sky (Drowned Tower): deep blue-grey ink overhead, heavy cloud banks whose undersides catch the city's light,
+## and the city's warm haze rising from below the horizon
+const NIGHT := Color8(30, 35, 47)
+const NIGHT_LOW := Color8(58, 56, 64)
+const CITY_LIGHT := Color8(255, 168, 96)
+const WINDOW_WARM := Color8(255, 196, 120)
+const WINDOW_COOL := Color8(176, 206, 236)
+
+
+func _paint_night(ci: CanvasItem) -> void:
 	var a := area.grow(60.0)
-	ci.draw_rect(a, Ink.PAPER_DEEP)
 	var r := RandomNumberGenerator.new()
 	r.seed = 17
-	var col := Color8(104, 116, 128)   # flat washes (a stain texture this big would show its tiling)
-	ci.draw_rect(a, Color(col, 0.16))   # an overall cold wash
-	var y := a.position.y - 40.0
-	var i := 0
-	while y < _floor_y() + 100.0:   # cloud banks: long wavy-bottomed washes, heavier the higher they are
+	var hy := _floor_y() + 160.0   # the horizon (where the city's haze is thickest)
+	var n := 14
+	for i in n:   # the sky darkening upward: flat bands, each a little lighter toward the horizon (wavy edges, no gradient)
+		var u := float(i) / (n - 1)
+		var y := lerpf(a.position.y - 60.0, hy, u)
+		ci.draw_colored_polygon(_band(a, y, a.end.y + 100.0, 14.0, r.randf() * TAU), NIGHT.lerp(NIGHT_LOW, u) if i == 0 else Color(NIGHT.lerp(NIGHT_LOW, u), 0.35))
+	var y := a.position.y + 20.0
+	while y < hy - 60.0:   # cloud banks: dark washes, their wavy undersides lit warm by the city
+		var ph := r.randf() * TAU
+		var f1 := r.randf_range(0.0015, 0.004)
+		var amp := r.randf_range(30.0, 80.0)
 		var pts := PackedVector2Array([Vector2(a.position.x - 80.0, a.position.y - 100.0), Vector2(a.end.x + 80.0, a.position.y - 100.0)])
 		var x := a.end.x + 80.0
-		var ph := r.randf() * TAU
-		var f1 := r.randf_range(0.003, 0.007)
-		var f2 := r.randf_range(0.012, 0.024)
-		var amp := r.randf_range(18.0, 46.0)
 		while x >= a.position.x - 80.0:
-			pts.append(Vector2(x, y + sin(x * f1 + ph) * amp + sin(x * f2 + ph * 2.0) * amp * 0.35))
+			pts.append(Vector2(x, y + sin(x * f1 + ph) * amp + sin(x * 0.009 + ph * 2.0) * amp * 0.35 + sin(x * 0.031 + ph) * 5.0))
 			x -= 30.0
-		var k := clampf(1.0 - (y - a.position.y) / (_floor_y() + 100.0 - a.position.y), 0.0, 1.0)
-		ci.draw_colored_polygon(pts, Color(col, 0.04 + 0.07 * k))
-		ci.draw_polyline(pts.slice(2), Color(col.darkened(0.2), 0.04 + 0.06 * k), 2.5, true)   # the bank's soft tide line
-		y += 110.0 + r.randf() * 120.0
-		i += 1
-	_mist(ci, _floor_y() + 40.0, _floor_y() + 260.0, 5, 29)
+		var k := clampf((y - a.position.y) / (hy - a.position.y), 0.0, 1.0)   # lower banks catch more light
+		ci.draw_colored_polygon(pts, Color(Color8(16, 18, 26), 0.22))
+		ci.draw_polyline(pts.slice(2), Color(CITY_LIGHT, 0.02 + 0.06 * k), 2.0, true)
+		y += 120.0 + r.randf() * 110.0
+	for i in 9:   # the city's haze: warm washes stacked up from below the horizon, thinning upward
+		var top := hy - 40.0 - i * 55.0
+		ci.draw_colored_polygon(_band(a, top, a.end.y + 100.0, 10.0, i * 1.3), Color(CITY_LIGHT, 0.045))
 
 
-## the drowned city, far (pale, small) and near (darker, bigger): towers standing in the flood, each cut off at the water with
-## a broken reflection under it, ripple strokes on the water
-func _paint_drowned_far(ci: CanvasItem) -> void:
-	_drowned(ci, 61, Color8(112, 126, 138), 0.24, 0.7, 0.55)
+## the city in depth, through the rain's fog: the further a layer, the more the fog swallows it, until only its lit windows
+## show, soft and spread (fog 0 = crisp, 1 = gone but the lights)
+const FOG := Color8(64, 62, 70)
 
 
-func _paint_drowned_near(ci: CanvasItem) -> void:
-	_drowned(ci, 83, Color8(84, 96, 108), 0.3, 1.0, 1.0)
+## the furthest city: lost in the fog, only soft window lights and a few red mast lights
+func _paint_city_haze(ci: CanvasItem) -> void:
+	_city(ci, 47, Color8(36, 39, 52), 0.45, 0.16, 380.0, 0.9)
 
 
-func _drowned(ci: CanvasItem, seed: int, col: Color, al: float, size: float, ink: float) -> void:
+## the far city: fogged, soft-edged, its lights spread
+func _paint_city_far(ci: CanvasItem) -> void:
+	_city(ci, 61, Color8(36, 39, 52), 0.62, 0.09, 300.0, 0.55)
+
+
+## the mid city: dark and crisp, rooftop clutter; kept low behind the middle of the stage
+func _paint_city_mid(ci: CanvasItem) -> void:
+	_city(ci, 83, Color8(24, 26, 35), 1.0, 0.1, 200.0, 0.12)
+
+
+func _city(ci: CanvasItem, seed: int, col: Color, size: float, lit: float, hmin: float, fog: float) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed
-	var water: float = Stage.get_map(map_id).get("water", _floor_y() + 220.0) - 40.0 * size
+	var base := area.end.y + 120.0
 	var mid := _anchor.x
-	var x := area.position.x - 40.0
-	while x < area.end.x + 40.0:
+	var x := area.position.x - 60.0
+	while x < area.end.x + 60.0:   # irregular: widths, heights and gaps all vary, like a real skyline
 		var w := (70.0 + r.randf() * 120.0) * size
-		if absf(x + w * 0.5 - mid) < 480.0 * size and size > 0.9:   # keep the near towers clear of the stage's middle
-			x += 60.0
-			continue
-		var top := water - (180.0 + r.randf() * 420.0) * size
-		_wash(ci, _wobbly_rect(Rect2(x, top, w, water - top), 2.0, r.randi()), col, al, r.randi())
-		var line := Color(Ink.INK, 0.22 * ink)
-		Ink.fill(ci, Ink.brush_path(PackedVector2Array([Vector2(x - 2.0, top), Vector2(x + w + 2.0, top + 0.5)]), 1.6, 0.05, 0.3, 0.5, r.randi()), line)
-		if r.randf() < 0.45:   # a broken top: a jagged notch
-			var nx := x + w * (0.2 + r.randf() * 0.5)
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(nx, top - 1.0), Vector2(nx + w * 0.25, top - 1.0), Vector2(nx + w * 0.12, top + 18.0 * size)]), Ink.PAPER_DEEP.lerp(col, 0.25))
-		var wy := top + 18.0 * size
-		while wy < water - 14.0:   # window slots, some dark (empty, gutted)
-			var wx := x + 8.0 * size
-			while wx < x + w - 14.0 * size:
-				if r.randf() < 0.45:
-					ci.draw_rect(Rect2(wx, wy, 9.0 * size, 3.0 * size), Color(Ink.INK, (0.08 + r.randf() * 0.1) * ink))
-				wx += 16.0 * size
-			wy += 22.0 * size
-		var ex := x + w if x + w / 2.0 < mid else x
-		Ink.fill(ci, Ink.brush_path(PackedVector2Array([Vector2(ex, top), Vector2(ex, water)]), 2.0, 0.02, 0.4, 0.6, r.randi()), Color(Ink.INK, 0.18 * ink))
-		var ry := water + 4.0
-		while ry < water + (water - top) * 0.35:   # the reflection: broken horizontal strokes, fading down
-			var f := 1.0 - (ry - water) / ((water - top) * 0.35)
-			var sx := x + (r.randf() - 0.5) * 10.0
-			ci.draw_line(Vector2(sx, ry), Vector2(sx + w * (0.4 + r.randf() * 0.6), ry), Color(col, al * 1.4 * f), 3.0 * size, true)
-			ry += 7.0 * size
+		var h := (hmin + r.randf() * r.randf() * 520.0) * size
+		if size > 0.9 and absf(x + w * 0.5 - mid) < 700.0:
+			h = minf(h, 150.0 + r.randf() * 110.0)   # behind the stage's middle: just over the roof, so the fighters have sky
+		var top := _floor_y() + 60.0 - h
+		_city_block(ci, r, Rect2(x, top, w, base - top), col, size, lit, fog)
 		x += w + (30.0 + r.randf() * 110.0) * size
-	var wa := PackedVector2Array([Vector2(area.position.x - 80.0, water), Vector2(area.end.x + 80.0, water), Vector2(area.end.x + 80.0, area.end.y + 200.0), Vector2(area.position.x - 80.0, area.end.y + 200.0)])
-	ci.draw_colored_polygon(wa, Color(col, al * 0.7))   # the flood
-	Ink.fill(ci, Ink.brush_path(PackedVector2Array([Vector2(area.position.x - 80.0, water), Vector2(area.end.x + 80.0, water)]), 1.4, 0.0, 0.0, 0.5, seed), Color(Ink.INK, 0.2 * ink))
-	for i in 40:   # ripples
-		var px := area.position.x + r.randf() * area.size.x
-		var py := water + 8.0 + r.randf() * 160.0 * size
-		ci.draw_line(Vector2(px, py), Vector2(px + (20.0 + r.randf() * 60.0) * size, py), Color(Ink.INK, 0.08 * ink), 1.2, true)
+	ci.draw_colored_polygon(_band(area.grow(60.0), _floor_y() + 40.0, base + 100.0, 8.0, float(seed)), Color(CITY_LIGHT, 0.05))   # haze at their feet
+	for i in int(fog * 6.0):   # the rain's fog in front of this layer: veils thickening downward
+		ci.draw_colored_polygon(_band(area.grow(60.0), _floor_y() - 260.0 + i * 70.0, base + 100.0, 12.0, float(seed + i)), Color(FOG, 0.07))
+
+
+## one city building: a dark watercolour wash (pooling, a tide line), sometimes a broken notch or a stepped roof, a faint lit roof
+## edge, the shade side in ink, windows (tall slots like the tower's, loosely set: floors and bays skipped, some lit in runs) and
+## rooftop clutter
+func _city_block(ci: CanvasItem, r: RandomNumberGenerator, b: Rect2, col: Color, size: float, lit: float, fog := 0.0) -> void:
+	var crisp := 1.0 - fog
+	col = col.lerp(FOG, fog * 0.85)
+	var body := 1.0 - fog * 0.75   # deep in the fog the building is barely there
+	_wash(ci, _wobbly_rect(b, 2.0 + fog * 4.0, r.randi()), col, body, r.randi())
+	var top := b.position.y
+	if r.randf() < 0.5:   # a stepped roof
+		var sw := b.size.x * (0.3 + r.randf() * 0.35)
+		var sx := b.position.x + r.randf() * (b.size.x - sw)
+		var sh := (20.0 + r.randf() * 40.0) * size
+		_wash(ci, _wobbly_rect(Rect2(sx, top - sh, sw, sh + 4.0), 1.5 + fog * 3.0, r.randi()), col, body, r.randi())
+		ci.draw_line(Vector2(sx, top - sh + 1.0), Vector2(sx + sw, top - sh + 1.0), Color(CITY_LIGHT, 0.1 * crisp), 1.4, true)
+	ci.draw_line(b.position + Vector2(0, 1), Vector2(b.end.x, top + 1.0), Color(CITY_LIGHT, 0.12 * crisp), 1.4, true)   # the roof's edge catching light
+	var ex := b.end.x if b.get_center().x < _anchor.x else b.position.x   # the side away from the middle in shade
+	Ink.fill(ci, Ink.brush_path(PackedVector2Array([Vector2(ex, top), Vector2(ex, b.end.y)]), 2.0, 0.02, 0.4, 0.6, r.randi()), Color(Ink.INK, 0.35 * crisp * crisp))
+	# windows: tall slots, the bays spread across the face, each floor sometimes skipped or dark; lit ones come in runs
+	var ws := Vector2(9.0, 15.0) * size
+	var bays := maxi(1, int((b.size.x - 12.0 * size) / (ws.x * 2.4)))
+	var gx := (b.size.x - 12.0 * size) / bays
+	var y := top + 16.0 * size
+	while y < b.end.y - 20.0 and y < _floor_y() + 440.0:
+		if r.randf() < 0.82:
+			var run := 0
+			for c in bays:
+				if r.randf() < 0.15:
+					continue
+				if run <= 0 and r.randf() < lit:
+					run = r.randi_range(1, 4)   # a lit run: an office floor, a flat
+				var p := Vector2(b.position.x + 6.0 * size + c * gx + (gx - ws.x) * 0.5 + (r.randf() - 0.5) * 1.5, y)
+				if run > 0:
+					var wc := WINDOW_WARM if r.randf() < 0.8 else WINDOW_COOL
+					var a := 0.5 + r.randf() * 0.4
+					var wr := Rect2(p, ws)
+					if fog > 0.3:   # through the fog the light spreads: a soft halo, a dimmer core
+						for g in [[6.0, 0.08], [3.5, 0.14], [1.5, 0.22]]:
+							ci.draw_rect(wr.grow(g[0] * size * fog * 2.0), Color(wc, a * g[1]))
+						ci.draw_rect(wr, Color(wc.lerp(FOG, fog * 0.3), a * 0.75))
+					else:
+						ci.draw_rect(wr, Color(wc, a))
+						ci.draw_rect(Rect2(p + Vector2(0, ws.y * 0.55), Vector2(ws.x, ws.y * 0.45)), Color(0, 0, 0, 0.18))
+					run -= 1
+				elif fog < 0.8:
+					ci.draw_rect(Rect2(p, ws), Color(0.0, 0.0, 0.0, 0.32 * crisp))
+		y += ws.y + 12.0 * size
+	var k := r.randf()
+	var rx := b.position.x + 8.0 + r.randf() * maxf(1.0, b.size.x - 30.0)
+	if k < 0.35:   # a mast
+		var h := (30.0 + r.randf() * 50.0) * size
+		ci.draw_line(Vector2(rx, top), Vector2(rx, top - h), Color(col.lightened(0.1), body), 2.0, true)
+		if size < 0.9 and r.randf() < 0.7:   # a small steady red light on far masts (spread by the fog)
+			ci.draw_circle(Vector2(rx, top - h), 1.8 + fog * 4.0, Color(1.0, 0.25, 0.18, 0.15 * fog))
+			ci.draw_circle(Vector2(rx, top - h), 1.8, Color(1.0, 0.25, 0.18, 0.8))
+	elif k < 0.6:   # a water tank on legs
+		var tw := 20.0 * size
+		ci.draw_rect(Rect2(rx, top - 22.0 * size, tw, 13.0 * size), Color(col, body))
+		for lx in [rx + 3.0, rx + tw - 3.0]:
+			ci.draw_line(Vector2(lx, top - 9.0 * size), Vector2(lx, top), Color(col, body), 1.5, true)
+
+
+## the low buildings beside the tower (hardly any parallax): roofs well under the stage's floor, stood just past each end of the
+## main block so they show only when the camera nears an edge. Dark, lit windows, parapets catching the city's light
+func _paint_lowrise(ci: CanvasItem) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 29
+	var map := Stage.get_map(map_id)
+	var bl: Array = map.blocks[0]
+	var base := area.end.y + 120.0
+	for side in [-1, 1]:
+		var x: float = bl[0] + 120.0 if side < 0 else bl[2] - 120.0   # starting just behind the block's end, going outward
+		var reach := area.position.x - 60.0 if side < 0 else area.end.x + 60.0
+		while (x - reach) * side < 0.0:
+			var w := 130.0 + r.randf() * 170.0
+			var top := _floor_y() + 90.0 + r.randf() * 180.0
+			var bx := x - w if side < 0 else x
+			_city_block(ci, r, Rect2(bx, top, w, base - top), Color8(20, 22, 29), 1.7, 0.18)
+			# a parapet lip and its ink line
+			ci.draw_rect(Rect2(bx - 3.0, top - 6.0, w + 6.0, 7.0), Color8(28, 30, 38))
+			Ink.fill(ci, Ink.brush_path(PackedVector2Array([Vector2(bx - 3.0, top - 6.0), Vector2(bx + w + 3.0, top - 6.0)]), 1.6, 0.05, 0.1, 0.4, r.randi()), Color(CITY_LIGHT, 0.25))
+			x += (w + 20.0 + r.randf() * 50.0) * side
+
+
+## a band across the area from y to bot, its top edge wavy (wob px)
+func _band(a: Rect2, y: float, bot: float, wob: float, ph: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var x := a.position.x - 80.0
+	while x <= a.end.x + 80.0:
+		pts.append(Vector2(x, y + sin(x * 0.007 + ph) * wob + sin(x * 0.023 + ph * 1.7) * wob * 0.4))
+		x += 40.0
+	pts.append(Vector2(a.end.x + 80.0, bot))
+	pts.append(Vector2(a.position.x - 80.0, bot))
+	return pts
 
 
 # ================================================================ helpers
