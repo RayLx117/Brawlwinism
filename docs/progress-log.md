@@ -16,11 +16,8 @@ What's done and what's next, newest first. Details and file references for each 
 - [x] Drops land only on real surfaces: each step checks the path against the map's floors and platforms (from above),
       walls and ceilings (fx_view.gd `_surface_hit`) and splats flat along what it meets; one that meets nothing falls on out
       of sight (no more splats in mid-air next to a platform). Test: tests/test_fx.gd.
-- [x] Impact splash (Ray: brief, puddle-drop ink splashes showing contact; KOs more intense, white lightning): at the hit
-      point a round lumpy ink splat pops out and sinks away in ~0.12 s while a few round droplets leap off along the hit
-      (SPLASH table). Kill blows splash bigger and white lightning cracks with a thin ink edge branch out over it, striking
-      twice (BOLT table). fx_view.gd `_splash` / `_draw_splash`; also the Divine General's hits (burst).
-- Next: Ray's feedback on the impact splash and KO lightning.
+- [x] Tried a puddle-drop ink splash with white KO lightning; Ray: forget it, removed. Impacts are drops only again.
+- Next: Ray picks an impact style from the sample sheet (tests/impact_sheet.gd).
 
 ## 2026-12-10: shadows and the run's feet
 
