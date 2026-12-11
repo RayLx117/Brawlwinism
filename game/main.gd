@@ -70,6 +70,8 @@ func _ready() -> void:
 			build = d
 	print("game: started build %d (%s)" % [int(build.get("version", 0)), build.get("channel", "?")])
 	_load_settings()
+	if DisplayServer.get_name() != "headless":   # the window / taskbar icon (the .exe file's own icon is baked in at export)
+		DisplayServer.set_icon((load("res://icon.png") as Texture2D).get_image())
 	_set_lockstep()
 	sim = Sim.create()
 	camera = CameraView.new(Stage.get_map(sim.map_id))

@@ -11,7 +11,10 @@ What's done and what's next, newest first. Details and file references for each 
       Resolution (windowed only, sizes that fit the screen), Monitor (only with 2+), VSync, Frame rate cap, Screen shake
       (scales the camera kick), Show FPS (HUD top right). Saved in settings.json under "video", applied at start. F11 flips
       Windowed / Windowed Fullscreen and saves too.
-- Next: Ray's feedback on the new pause menu; the new game .exe icon.
+- [x] New .exe icon (Ray's cracked-helmet knight): game/icon.ico baked into the .exe at export (modify_resources on),
+      game/icon.png for the window and taskbar (main.gd sets it at start, so it updates with the pack). The .exe file's own
+      icon only changes with a freshly downloaded .exe.
+- Next: Ray's feedback on the new pause menu.
 
 ## 2026-12-11: swing effects
 
