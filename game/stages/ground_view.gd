@@ -34,6 +34,7 @@ var vx := 640.0            # the vanishing x
 var _drawn_vx := INF
 var _tex := {}             # "front" / "top" / "side": the painted concrete (viewport textures, kept alive by their viewports)
 var _ta := Rect2()         # the textures' world rect
+var _art := {}             # painted surfaces (the map's "surfaces"): key -> [texture, world rect]; others use the concrete
 
 
 class Painter extends Node2D:
@@ -49,6 +50,10 @@ func _ready() -> void:
 	var paint := Stage.paint(Stage.get_map(map_id))   # the map's surface colours (debris off them takes the same)
 	_tex.top = _bake(func(ci): _concrete(ci, _rect_poly(_ta), paint.top, 213, Color8(80, 80, 84)))
 	_tex.side = _bake(func(ci): _concrete(ci, _rect_poly(_ta), paint.side, 212, Color8(70, 70, 74)))
+	var map := Stage.get_map(map_id)
+	for key in map.get("surfaces", {}):   # [file, x0, y0, x1, y1] (a side: x unused, y0..y1 along its front edge)
+		var e: Array = map.surfaces[key]
+		_art[key] = [load(map.art + e[0] + ".png"), Rect2(e[1], e[2], e[3] - e[1], e[4] - e[2])]
 
 
 ## the camera shows this part of the world: the vanishing x follows its middle
@@ -117,11 +122,12 @@ func _draw() -> void:
 		var st := _stands(map, i)
 		var fb: float = b[3] + D if st else b[3]
 		var bb: float = b[3] - D if st else b[3] - 2.0 * D
-		fronts.append([_poly([[L[0], tf], [R[0], tf], [R[0], fb], [L[0], fb]]), b, L, R, tf, fb, st])
-		for E in [[L, b[0]], [R, b[2]]]:
+		fronts.append([_poly([[L[0], tf], [R[0], tf], [R[0], fb], [L[0], fb]]), b, L, R, tf, fb, st, "b%d_front" % i])
+		for E in [[L, b[0], -1], [R, b[2], 1]]:
 			var e: Array = E[0]
 			if e[2] and _face_open(g, E[1], b):
-				sides.append([_poly([[e[0], tf], [e[1], tb], [e[1], bb], [e[0], fb]]), Vector2(e[0], tf), Vector2(e[0], fb), Vector2(e[1], tb), Vector2(e[1], bb)])
+				sides.append([_poly([[e[0], tf], [e[1], tb], [e[1], bb], [e[0], fb]]), Vector2(e[0], tf), Vector2(e[0], fb), Vector2(e[1], tb), Vector2(e[1], bb),
+					"b%d_side_%s" % [i, "l" if E[2] < 0 else "r"], E[2]])
 		for t in g.tops:
 			if t[3] or t[2] != b[1] or t[0] < b[0] or t[1] > b[2]:
 				continue
@@ -129,15 +135,15 @@ func _draw() -> void:
 			var wall_r: bool = t[1] < b[2]
 			var l := _edge(t[0], 1) if wall_l else L
 			var r := _edge(t[1], -1) if wall_r else R
-			tops.append({ "fl": Vector2(l[0], tf), "fr": Vector2(r[0], tf), "br": Vector2(r[1], tb), "bl": Vector2(l[1], tb),
+			tops.append({ "key": "b%d_top" % i, "fl": Vector2(l[0], tf), "fr": Vector2(r[0], tf), "br": Vector2(r[1], tb), "bl": Vector2(l[1], tb),
 				"wall_l": wall_l, "wall_r": wall_r, "open_l": not wall_l and not L[2], "open_r": not wall_r and not R[2] })
 	# fills: tops, then the side faces, then the fronts (a block standing on another covers that one's top behind it)
 	for t in tops:
-		_face(PackedVector2Array([t.fl, t.fr, t.br, t.bl]), "top", clip)
+		_face(PackedVector2Array([t.fl, t.fr, t.br, t.bl]), "top", clip, t.key)
 	for s in sides:
-		_face(s[0], "side", clip)
+		_face(s[0], "side", clip, s[5], [s[1].x, s[3].x, s[1].y - s[3].y, s[6]])
 	for f in fronts:
-		_face(f[0], "front", clip)
+		_face(f[0], "front", clip, f[7])
 	# shade: along each front lip, down each visible front corner, along the inner corners of the side faces, where a wall
 	# meets the floor
 	for f in fronts:
@@ -153,9 +159,11 @@ func _draw() -> void:
 	for s in sides:
 		for wa in [[30.0, 0.06], [12.0, 0.1]]:
 			_clipped_line(PackedVector2Array([s[3], s[4]]), wa[0], Color(Ink.INK, wa[1]), Geometry2D.intersect_polygons(s[0], clip))
-		_side_marks(s)
+		if not _art.has(s[5]):
+			_side_marks(s)
 	for t in tops:
-		_top_marks(t, map.blocks[0][0], clip)
+		if not _art.has(t.key):
+			_top_marks(t, map.blocks[0][0], clip)
 	_platform_shade(map, tops)
 	_platforms(map, clip)
 	_ink(map, tops, sides, fronts, clip)
@@ -169,19 +177,30 @@ func _face_open(g: Dictionary, x: float, b: Array) -> bool:
 	return false
 
 
-## a face filled from its painted concrete (texture in world space)
-func _face(poly: PackedVector2Array, tex: String, clip: PackedVector2Array) -> void:
+## a face filled from its painted concrete (texture in world space), or from the map's painted surface `key` when it has
+## one: a top or front laid over its world rect; a side (sd = [front x, back x, how much higher its back edge is, facing])
+## unfolded across its depth, front edge to back edge, so the painting narrows as the face turns
+func _face(poly: PackedVector2Array, tex: String, clip: PackedVector2Array, key := "", sd := []) -> void:
+	var art: Array = _art.get(key, [])
 	for piece in Geometry2D.intersect_polygons(poly, clip):
 		var uv := PackedVector2Array()
 		for p in piece:
-			uv.append((p - _ta.position) / _ta.size)
+			if art.is_empty():
+				uv.append((p - _ta.position) / _ta.size)
+			elif sd.is_empty():
+				uv.append((p - (art[1] as Rect2).position) / (art[1] as Rect2).size)
+			else:
+				var u := clampf((p.x - sd[0]) / (sd[1] - sd[0]), 0.0, 1.0) if absf(sd[1] - sd[0]) > 0.01 else 0.0
+				var r: Rect2 = art[1]
+				uv.append(Vector2(u if sd[3] > 0 else 1.0 - u, (p.y + u * sd[2] - r.position.y) / r.size.y))
 		var idx := Geometry2D.triangulate_polygon(piece)
 		if idx.is_empty():
 			continue
 		var cols := PackedColorArray()
 		cols.resize(piece.size())
 		cols.fill(Color.WHITE)
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, piece, cols, uv, PackedInt32Array(), PackedFloat32Array(), _tex[tex].get_rid())
+		var t: Texture2D = _tex[tex] if art.is_empty() else art[0]
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, piece, cols, uv, PackedInt32Array(), PackedFloat32Array(), t.get_rid())
 
 
 ## a translucent band (a shade) inside a face
@@ -275,11 +294,13 @@ func _platforms(map: Dictionary, clip: PackedVector2Array) -> void:
 		# a soft shadow under the slab, on whatever is behind it
 		for wa in [[10.0, 0.05], [4.0, 0.07]]:
 			draw_colored_polygon(_poly([[L[0] + 6, tf + PT], [R[0] - 6, tf + PT], [R[0] - 14, tf + PT + wa[0]], [L[0] + 14, tf + PT + wa[0]]]), Color(Ink.INK, wa[1]))
-		_face(top, "top", clip)
-		for e in [L, R]:
+		_face(top, "top", clip, "p%d_top" % pi)
+		for ei in 2:
+			var e: Array = [L, R][ei]
 			if e[2]:
-				_face(_poly([[e[0], tf], [e[1], tb], [e[1], tb + PT], [e[0], tf + PT]]), "side", clip)
-		_face(front, "front", clip)
+				_face(_poly([[e[0], tf], [e[1], tb], [e[1], tb + PT], [e[0], tf + PT]]), "side", clip, "p%d_side_%s" % [pi, "lr"[ei]],
+					[e[0], e[1], tf - tb, -1 if ei == 0 else 1])
+		_face(front, "front", clip, "p%d_front" % pi)
 		for wa in [[8.0, 0.1], [3.0, 0.14]]:
 			_band(front, Rect2(L[0], tf, R[0] - L[0], wa[0] * 0.5), Color(Ink.INK, wa[1]), clip)
 		var ink := Ink.INK

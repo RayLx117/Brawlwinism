@@ -24,7 +24,22 @@ const MAPS := {
 			[1180.0, -1400.0, 1780.0, 540.0],  # the back wall, from the floor up off the screen
 		],
 		"platforms": [[280.0, 510.0, 400.0], [790.0, 1020.0, 400.0]],   # 140 px up: a full jump (188) lands on them
-		"backdrop": [["paper", 0.7], ["skyline", 0.5], ["hall", 0.25]],
+		"backdrop": [["image:bg_sky", 0.85], ["image:bg_far", 0.65], ["image:bg_mid", 0.45], ["image:bg_near", 0.25]],
+		# Ray's painted surfaces (stages/art/practice/, cut from the surface sheet by tests/stage_sheet.py): [file, x0, y0, x1, y1]
+		# in the world; a side face's y0..y1 run along its front edge (its depth is unfolded across the image)
+		"art": "res://stages/art/practice/",
+		"surfaces": {
+			"b0_top": ["ground_top", 150.0, 520.0, 1220.0, 560.0],
+			"b0_front": ["ground_front", 150.0, 560.0, 1320.0, 760.0],
+			"b1_front": ["wall_front", 1180.0, -130.0, 1320.0, 560.0],
+			"b1_side_l": ["wall_side", 0.0, -130.0, 0.0, 560.0],
+			"p0_top": ["plat1_top", 262.0, 389.0, 528.0, 411.0],
+			"p0_front": ["plat1_front", 262.0, 411.0, 528.0, 425.0],
+			"p0_side_r": ["plat1_side", 0.0, 411.0, 0.0, 425.0],
+			"p1_top": ["plat2_top", 772.0, 389.0, 1038.0, 411.0],
+			"p1_front": ["plat2_front", 772.0, 411.0, 1038.0, 425.0],
+			"p1_side_l": ["plat2_side", 0.0, 411.0, 0.0, 425.0],
+		},
 		"camera": [-160.0, -90.0, 1280.0, 720.0],   # 16:9, so fully zoomed out the camera shows exactly this box (zoom 0.89)
 		"offscreen": [240.0, 240.0, 240.0, 240.0],
 		"spawns": [[640.0, 540.0, 1], [860.0, 540.0, -1]],

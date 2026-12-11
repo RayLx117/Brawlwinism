@@ -38,8 +38,12 @@ func run(t) -> void:
 			t.check(not is_nan(Stage.floor_at(m, sp[0], sp[1])), tag + "spawn %s stands on a floor" % [sp])
 		var bd = StageView.BackdropView.new()
 		for layer in m.get("backdrop", []):
-			t.check(bd.has_method("_paint_" + layer[0]) and float(layer[1]) >= 0.0 and float(layer[1]) < 1.0,
-				tag + "backdrop layer %s is a known kind at a depth in 0..1" % [layer])
+			var k: String = layer[0]
+			var known := ResourceLoader.exists(m.get("art", "") + k.substr(6) + ".png") if k.begins_with("image:") else bd.has_method("_paint_" + k)
+			t.check(known and float(layer[1]) >= 0.0 and float(layer[1]) < 1.0,
+				tag + "backdrop layer %s is a known kind (or painted image) at a depth in 0..1" % [layer])
+		for key in m.get("surfaces", {}):
+			t.check(ResourceLoader.exists(m.art + m.surfaces[key][0] + ".png"), tag + "painted surface %s has its image" % key)
 		bd.free()
 		for h in m.homes:
 			t.check(cam.has_point(Vector2(h[0], h[1])), tag + "home %s inside the camera edge" % [h])

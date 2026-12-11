@@ -2,6 +2,7 @@ extends Node2D
 ## The depth behind a stage (cosmetic): layers listed in the map's "backdrop" as [kind, depth], back to front. Depth 0 moves with
 ## the stage, 1 would stay fixed on the screen; a layer in between moves and zooms only that share less than the stage as the
 ## camera moves (parallax), so the stage reads as standing in front of a deep space, like a Brawlhalla backdrop.
+## Painted layers: "image:<name>" draws stages/art/<map>/<name>.png (Ray's art), back to front like the rest.
 ## Each layer is painted once, at rest (the camera centred on the map, zoom 1, the layer lined up with the world), over the
 ## camera edge plus stage_view.EDGE; look() only moves it. Kinds: "paper" (the sheet of graph paper the whole stage sits on),
 ## "skyline" (far brutalist towers fading into mist), "hall" (the concrete frame of a training hall: columns and a beam).
@@ -34,7 +35,10 @@ func _ready() -> void:
 		l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		l.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		var kind: String = entry[0]
-		l.paint = Callable(self, "_paint_" + kind)
+		if kind.begins_with("image:"):   # a painted layer: stages/art/<map>/<name>.png
+			l.paint = _paint_image.bind(load(map.get("art", "") + kind.substr(6) + ".png"))
+		else:
+			l.paint = Callable(self, "_paint_" + kind)
 		add_child(l)
 		_layers.append([l, float(entry[1])])
 
@@ -52,6 +56,15 @@ func look(view: Rect2) -> void:
 
 
 # ================================================================ the layers
+
+## a painted layer ("image:<name>" in the map's backdrop): the picture laid over the art's whole area (plus a margin), scaled to
+## cover it and centred, its bottom on the area's bottom (where painted layers fade into mist)
+func _paint_image(ci: CanvasItem, tex: Texture2D) -> void:
+	var a := area.grow(60.0)
+	var k := maxf(a.size.x / tex.get_width(), a.size.y / tex.get_height())
+	var sz := Vector2(tex.get_width(), tex.get_height()) * k
+	ci.draw_texture_rect(tex, Rect2(Vector2(a.get_center().x - sz.x * 0.5, a.end.y - sz.y), sz), false)
+
 
 var _paper: ImageTexture   # textures are held here: one freed after _draw leaves the draw call pointing at nothing (white)
 var _grid: ImageTexture

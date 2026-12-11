@@ -178,14 +178,50 @@ def context(w):
 	return im
 
 
+def box_size(pid):
+	for p in PIECES:
+		if p[0] == pid:
+			x0, y0, x1, y1 = p[3]
+			return (x1 - x0, y1 - y0)
+
+
+def _lum(im, box):
+	"""mean brightness of a strip"""
+	g = im.crop(box).convert("L")
+	h = g.histogram()
+	n = sum(h)
+	return sum(i * c for i, c in enumerate(h)) / max(1, n)
+
+
+def trim(im, x0, y0, x1, y1, most=16):
+	"""step each edge in past the dark outline a painter drew round the box (stops at the paint, or after `most` px)"""
+	inner = _lum(im, (x0 + (x1 - x0) // 4, y0 + (y1 - y0) // 4, x1 - (x1 - x0) // 4, y1 - (y1 - y0) // 4))
+	dark = inner * 0.8
+	lim_x = min(most, (x1 - x0) // 5)
+	lim_y = min(most, (y1 - y0) // 5)
+	t = 0
+	while t < lim_y and _lum(im, (x0, y0 + t, x1, y0 + t + 1)) < dark: t += 1
+	ny0 = y0 + t + 1
+	t = 0
+	while t < lim_y and _lum(im, (x0, y1 - t - 1, x1, y1 - t)) < dark: t += 1
+	ny1 = y1 - t - 1
+	t = 0
+	while t < lim_x and _lum(im, (x0 + t, ny0, x0 + t + 1, ny1)) < dark: t += 1
+	nx0 = x0 + t + 1
+	t = 0
+	while t < lim_x and _lum(im, (x1 - t - 1, ny0, x1 - t, ny1)) < dark: t += 1
+	nx1 = x1 - t - 1
+	return nx0, ny0, nx1, ny1
+
+
 def cut(src, out):
 	os.makedirs(out, exist_ok=True)
 	im = Image.open(src).convert("RGBA")
 	if im.size != (W, H):
 		im = im.resize((W, H), Image.LANCZOS)
 	for pid, label, kind, (x0, y0, x1, y1), _, _ in PIECES:   # trimmed off the box's ink outline, back to full size
-		t = 4 if min(x1 - x0, y1 - y0) > 40 else 2
-		im.crop((x0 + t, y0 + t, x1 - t, y1 - t)).resize((x1 - x0, y1 - y0), Image.LANCZOS).save(os.path.join(out, pid + ".png"))
+		x0, y0, x1, y1 = trim(im, x0, y0, x1, y1)
+		im.crop((x0, y0, x1, y1)).resize(box_size(pid), Image.LANCZOS).save(os.path.join(out, pid + ".png"))
 	print("cut", len(PIECES), "pieces into", out)
 
 

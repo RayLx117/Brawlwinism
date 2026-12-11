@@ -2,6 +2,19 @@
 
 What's done and what's next, newest first. Details and file references for each item: `docs/godot-plan.md` ("Start here").
 
+## 2026-12-11: painted Practice stage (Gemini art)
+
+- [x] Surface sheet for painting (docs/stage-sheet/, tests/stage_sheet.py make / cut): every face unfolded at 2 px per game
+      px plus bleed; the cutter trims the painter's box outlines and scales each piece back to size.
+- [x] Practice uses Ray's painted pieces (stages/art/practice/; map `art` + `surfaces` in stage.gd): tops and fronts laid
+      over their world rect, side faces unfolded across their depth (they narrow as the camera turns). Faces with no
+      painting keep the concrete (the lab map). Code ink edges and shade bands stay; the code's joint marks are off on
+      painted faces.
+- [x] Backdrop: Ray's 4 painted layers (`image:<name>` kind): sky 0.85, far blocks 0.65, mid city 0.45, near pillars 0.25.
+- Note: Gemini's sheet came back at 1600 x 900 (pieces upscaled 2.4x, a bit soft); a 3840 x 2160 sheet drops straight in
+  (tests/stage_sheet.py cut).
+- Next: Ray's feedback on the painted stage.
+
 ## 2026-12-11: pause menu overhaul
 
 - [x] Pause menu is one sheet split in two: the menu on the left (Resume, Restart Round, Select Cards, Bot's Cards,
