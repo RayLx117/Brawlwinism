@@ -4,10 +4,10 @@ What's done and what's next, newest first. Details and file references for each 
 
 ## Next (Ray, 2026-12-11)
 
-- Home screen repaint (Ray, 2026-12-12): Gemini prompts and template sheets in docs/home-art/README.md (sheets from
-  game/tests/home_sketch.py). The shore changes: the sand stays still and the water runs up it and back (foam rim, lace,
-  a wet band that dries). The title is in (ui/home/title.png: a brush-wipe reveal, then a small punch; the code underline is gone, the
-  logo has its own slash). Waiting for the other painted images; then a cutter and wiring them in.
+- Home screen repaint (Ray, 2026-12-12; docs/home-art/README.md): all Gemini art in. Scene, reflection (made from the
+  mountains), mist, painted glints, reeds (bending in slices), birds (3 wing frames), menu underline and pointer, the logo
+  (brush-wipe reveal and punch). The shore: still sand; every 7 s a wave runs up it (foam rim, thin water), slides back
+  (lace left behind) and leaves a wet band that dries (home_view.gd _draw_shore; WAVE, REACH). Waiting for Ray's look.
 - The sword (Ray: "build the sword moves", 2026-12-11; design docs/sword-moveset.md): all 11 moves built and every combo
   route tested in the real sim. Ray is going through the moves one by one (body and head movement on each); done: the
   ground string (Draw Cut, Sweeping Cut), the Flash Cut (side) and the sprint hold.

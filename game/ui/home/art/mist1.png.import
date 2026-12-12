@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mix2m4gkxxw2"
-path="res://.godot/imported/sky.png-f489b73e7f8d07547c41ffd557daa314.ctex"
+uid="uid://hdhlbv8hg4fn"
+path="res://.godot/imported/mist1.png-f6b72708bc0ff64b55f8c18be33e008c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/home/sky.png"
-dest_files=["res://.godot/imported/sky.png-f489b73e7f8d07547c41ffd557daa314.ctex"]
+source_file="res://ui/home/art/mist1.png"
+dest_files=["res://.godot/imported/mist1.png-f6b72708bc0ff64b55f8c18be33e008c.ctex"]
 
 [params]
 

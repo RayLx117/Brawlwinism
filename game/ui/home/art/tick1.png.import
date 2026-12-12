@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://byiceeovhmo5l"
-path="res://.godot/imported/refl.png-155be926b5ea39574855b5d46233e039.ctex"
+uid="uid://cqao7mgokk88m"
+path="res://.godot/imported/tick1.png-08439b69ebe6f95eab2dd929c31337fc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/home/refl.png"
-dest_files=["res://.godot/imported/refl.png-155be926b5ea39574855b5d46233e039.ctex"]
+source_file="res://ui/home/art/tick1.png"
+dest_files=["res://.godot/imported/tick1.png-08439b69ebe6f95eab2dd929c31337fc.ctex"]
 
 [params]
 

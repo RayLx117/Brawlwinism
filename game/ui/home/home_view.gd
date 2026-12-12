@@ -1,9 +1,9 @@
 extends Node2D
-## The home screen (the game opens here), from the prototype: misty ink mountains across a lake, the shore of the lake along
-## the bottom, a red-ochre sun with a flock of birds looping round it, reeds in the near corners, and "Brawlwinism" painted with
-## a bristle brush over it (Ray's painted logo, ui/home/title.png, from Gemini). The still layers (sky, hills, sun, lake, reflection, shore, mist) are the prototype's own paintings
-## (ui/home/*.png); the moving parts are drawn live: the reflection shimmering in slices, ripples drifting on the lake, mist
-## banks sliding between the ridges, the water rising and falling on the shore with foam along its edge, reeds swaying, birds.
+## The home screen (the game opens here): misty mountains across a lake under a red-ochre sun with a flock of birds looping
+## round it, reeds in the near corners, the beach along the bottom, and the "Brawlwinism" logo. Every layer is Ray's painting
+## (Gemini sheets in docs/home-art/, cut into ui/home/art/ by tests/home_cut.py); the motion is live: the reflection shimmering
+## in slices, glints drifting on the lake, mist banks sliding between the ridges, waves running up the still sand and sliding
+## back (a foam rim, lace left behind, the wet band drying), reeds swaying, birds beating their wings.
 ## On opening, the logo is brushed on left to right with a ragged, slanted edge, lands with a small punch, and the menu
 ## fades up (any press skips ahead). UI only: what a row does is up to the host (main.gd).
 
@@ -11,26 +11,38 @@ const Ink = preload("res://art/ink.gd")
 const Type = preload("res://ui/type.gd")
 const MI = preload("res://ui/menu_ink.gd")
 const Title = preload("res://ui/home/title.gd")
-const SKY := preload("res://ui/home/sky.png")          # 2x
-const SHORE := preload("res://ui/home/shore.png")      # 2x, from y 620
-const REFL := preload("res://ui/home/refl.png")        # 1x, from y 420
-const LOGO := preload("res://ui/home/title.png")      # Ray's painted logo (its own speed slash under it)
-const MIST := [preload("res://ui/home/mist0.png"), preload("res://ui/home/mist1.png"), preload("res://ui/home/mist2.png")]
+const Data = preload("res://ui/home/art_data.gd")
+const SKY := preload("res://ui/home/art/sky.png")        # the whole screen
+const REFL := preload("res://ui/home/art/refl.png")      # from the horizon down
+const LOGO := preload("res://ui/home/title.png")         # Ray's painted logo (its own speed slash under it)
+const MIST := [preload("res://ui/home/art/mist0.png"), preload("res://ui/home/art/mist1.png"), preload("res://ui/home/art/mist2.png")]
+const GLINTS := preload("res://ui/home/art/glints.png")  # boxes in art_data.gd
+const SAND := preload("res://ui/home/art/sand.png")
+const WET := preload("res://ui/home/art/wet.png")
+const SHEET := preload("res://ui/home/art/sheet.png")    # the thin water over the sand (light)
+const FOAM := preload("res://ui/home/art/foam.png")      # the wave's rim (light)
+const LACE := preload("res://ui/home/art/lace.png")      # the foam left as it slides back (light)
+const REEDS := [preload("res://ui/home/art/reed00.png"), preload("res://ui/home/art/reed01.png"), preload("res://ui/home/art/reed02.png"),
+	preload("res://ui/home/art/reed03.png"), preload("res://ui/home/art/reed04.png"), preload("res://ui/home/art/reed05.png"),
+	preload("res://ui/home/art/reed06.png"), preload("res://ui/home/art/reed07.png"), preload("res://ui/home/art/reed08.png"),
+	preload("res://ui/home/art/reed09.png"), preload("res://ui/home/art/reed10.png"), preload("res://ui/home/art/reed11.png")]
+const CATTAILS := [2, 5, 8, 11]   # the reeds with a seed head
+const BIRDS := [preload("res://ui/home/art/bird0.png"), preload("res://ui/home/art/bird1.png"), preload("res://ui/home/art/bird2.png")]   # wings up, level, down
+const UNDERLINES := [preload("res://ui/home/art/under0.png"), preload("res://ui/home/art/under1.png"), preload("res://ui/home/art/under2.png")]
+const TICKS := [preload("res://ui/home/art/tick0.png"), preload("res://ui/home/art/tick1.png"), preload("res://ui/home/art/tick2.png")]
 
 const GW := 1280.0
 const GH := 720.0
-const HORIZON := 478.0
-const SHORE_Y := 666.0
-const TIDE := 7.0
-const TIDE_PERIOD := 7.5
-const MIST_AT := [[345.0, 9.0], [392.0, -6.0], [428.0, 13.0]]   # each bank's image top (y) and drift (px/s)
+const HORIZON := 477.0
+const SAND_Y := 636.0         # the sand image's top (its painted edge sits a little below)
+const LAKE := Color8(182, 200, 212)   # the thin water over the sand
+const WAVE := 7.0             # s from one wave to the next
+const REACH := 24.0           # px a wave runs up the sand (each wave 70-100% of it)
+const SEGS := 40              # the water's edge, in pieces across the screen
+const REED_SLICES := 8        # each reed bends in this many pieces
+const MIST_AT := [[335.0, 9.0], [384.0, -6.0], [426.0, 13.0]]   # each bank's top (y) and drift (px/s)
 const FLOCK := [985.0, 190.0, 150.0, 62.0]   # the birds loop round this patch of sky [cx, cy, rx, ry]
 const LOOP := 26.0
-## the shore's ragged top edge (x from -20 every 20 px), as painted
-const SHORE_TOP := [667.6, 667.4, 667.0, 666.3, 665.4, 663.3, 660.9, 659.4, 658.9, 659.1, 659.1, 658.7, 658.9, 659.4, 659.8, 660.1,
-	660.6, 661.5, 663.0, 665.2, 667.4, 669.2, 670.8, 672.3, 673.5, 674.4, 675.2, 675.6, 675.8, 675.4, 674.8, 674.5, 674.9, 675.7, 676.6,
-	677.0, 677.0, 676.9, 676.9, 676.5, 675.0, 673.6, 673.1, 673.8, 674.8, 675.4, 675.5, 676.4, 677.2, 677.0, 675.2, 672.8, 671.5, 672.0,
-	673.0, 673.8, 673.5, 672.6, 671.5, 670.5, 670.2, 670.4, 670.5, 670.0, 669.0, 668.0, 667.6]
 const ROW0 := 430.0
 const ROW := 52.0
 const LOGO_C := Vector2(640.0, 180.0)   # the logo's centre
@@ -54,6 +66,7 @@ var _rag := []               # each band's lead or lag on the wipe's edge
 var _ripples := []
 var _birds := []
 var _reeds := []
+var _sand_h := GW * SAND.get_height() / SAND.get_width()
 var _title_node: Node2D
 var _title_k := -1.0         # the title as last drawn (redrawn only while it changes)
 var _fade := 0.0             # 1 = hidden behind the game (leaving), animated by show_home / leave
@@ -64,6 +77,7 @@ var _skipped := false
 
 
 func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED   # the water strips wrap
 	var rg := Title.Rng.new(940)
 	for i in BANDS:
 		_rag.append((rg.next() - 0.5) * 0.08)
@@ -76,9 +90,10 @@ func _ready() -> void:
 ## the scene's moving parts, seeded as in the prototype
 func _build_scene() -> void:
 	var rr := Title.Rng.new(500)
-	for i in 46:   # ripples: short pale and dark brush dashes that drift and breathe
-		var y := HORIZON + 10.0 + pow(rr.next(), 1.3) * (SHORE_Y - HORIZON - 20.0)
-		var depth := (y - HORIZON) / (SHORE_Y - HORIZON)
+	var lake_end := SAND_Y + 8.0
+	for i in 46:   # ripples: painted pale glints and dark brush dashes that drift and breathe
+		var y := HORIZON + 10.0 + pow(rr.next(), 1.3) * (lake_end - HORIZON - 20.0)
+		var depth := (y - HORIZON) / (lake_end - HORIZON)
 		var length := 14.0 + rr.next() * 50.0 * (0.5 + depth)
 		var w := 0.9 + rr.next() * 1.6 * depth + 0.4
 		var path := Title.brush_path([Vector2(-length / 2.0, 0), Vector2(0, -0.6), Vector2(length / 2.0, 0)], w, 0.3, 0.3, 0.0, 510 + i)
@@ -87,24 +102,31 @@ func _build_scene() -> void:
 		var ph := rr.next() * TAU
 		var sp := 0.35 + rr.next() * 0.5
 		var v := 3.0 + rr.next() * 6.0
-		_ripples.append({ "x": x, "y": y, "path": path, "light": light, "ph": ph, "sp": sp, "v": v })
+		_ripples.append({ "x": x, "y": y, "path": path, "light": light, "ph": ph, "sp": sp, "v": v,
+			"gi": i % Data.GLINTS.size(), "sc": 0.3 + 0.4 * depth })
 	var br := Title.Rng.new(600)
 	for i in 6:   # the flock: each bird's place on the loop and its own wing beat
 		var ph := i / 6.0 * TAU + br.next() * 0.4
 		var off := Vector2((br.next() - 0.5) * 30.0, (br.next() - 0.5) * 22.0)
 		_birds.append({ "ph": ph, "off": off, "s": 7.0 + br.next() * 4.0, "flap": 6.0 + br.next() * 3.0, "fp": br.next() * TAU })
 	var qr := Title.Rng.new(700)
+	var plain := []
+	for k in REEDS.size():
+		if not k in CATTAILS:
+			plain.append(k)
 	for c in [[60.0, 9], [150.0, 5], [1170.0, 7], [1240.0, 10]]:   # reeds in the near corners, each swaying on its own
 		var cx: float = c[0]
 		for i in int(c[1]):
 			var h := 60.0 + qr.next() * 110.0 * (1.2 if (cx < 100.0 or cx > 1200.0) else 0.8)
 			var x := cx + (qr.next() - 0.5) * 70.0
-			var lean := (qr.next() - 0.5) * 0.5 + (0.12 if cx < 640.0 else -0.12)
-			var w := 2.0 + qr.next() * 2.6
+			var lean := ((qr.next() - 0.5) * 0.5 + (0.12 if cx < 640.0 else -0.12)) * 0.5
+			qr.next()
 			var ph := qr.next() * TAU
 			var sp := 0.6 + qr.next() * 0.5
 			var head := qr.next() < 0.35
-			_reeds.append({ "x": x, "y": GH + 6.0, "h": h, "lean": lean, "w": w, "ph": ph, "sp": sp, "head": head, "seed": 710 + _reeds.size() })
+			var n := _reeds.size()
+			var tex: Texture2D = REEDS[CATTAILS[n % CATTAILS.size()]] if head else REEDS[plain[n % plain.size()]]
+			_reeds.append({ "x": x, "y": GH + 6.0, "h": h * 1.1, "lean": lean, "ph": ph, "sp": sp, "tex": tex, "flip": n % 3 == 1 })
 
 
 ## open the home screen; intro = paint the title on (the first time), else it's already there
@@ -215,65 +237,134 @@ func _title_progress() -> float:
 
 func _draw() -> void:
 	draw_texture_rect(SKY, Rect2(0, 0, GW, GH), false)
-	# the water's level on the shore this moment: a slow swell in and out
-	var tide := sin(t * TAU / TIDE_PERIOD) * TIDE + sin(t * TAU / (TIDE_PERIOD * 0.43) + 1.0) * TIDE * 0.25
 	# the reflection, in thin slices nudged side to side so it shimmers, more toward us
+	var k := REFL.get_height() / (GH - HORIZON)
 	var y := HORIZON
-	while y < SHORE_Y + 20.0:
-		var d := (y - HORIZON) / (SHORE_Y - HORIZON)
+	while y < GH:
+		var d := (y - HORIZON) / (GH - HORIZON)
 		var dx := sin(t * 1.1 + y * 0.21) * (0.6 + 2.4 * d) + sin(t * 0.7 + y * 0.05) * 1.2
-		draw_texture_rect_region(REFL, Rect2(dx, y, GW, 4), Rect2(0, y - 420.0, GW, 4))
+		draw_texture_rect_region(REFL, Rect2(dx, y, GW, 4), Rect2(0, (y - HORIZON) * k, REFL.get_width(), 4.0 * k))
 		y += 4.0
-	for p in _ripples:   # ripples drift along and fade in and out
+	for p in _ripples:   # glints and ripples drift along and fade in and out
 		var a := maxf(0.0, sin(t * p.sp + p.ph))
 		if a < 0.02:
 			continue
 		var x: float = fposmod(p.x + t * p.v, GW + 120.0) - 60.0
-		draw_set_transform(Vector2(x, p.y))
-		var col := Color8(240, 240, 236, int(255 * 0.55 * a)) if p.light else Color8(96, 110, 126, int(255 * 0.32 * a))
-		Ink.fill_stroke(self, p.path, col, 0.6)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+		if p.light:
+			var g: Rect2 = Data.GLINTS[p.gi]
+			var sz: Vector2 = g.size * p.sc
+			draw_texture_rect_region(GLINTS, Rect2(Vector2(x, p.y) - sz / 2.0, sz), g, Color(1, 1, 1, 0.75 * a))
+		else:
+			draw_set_transform(Vector2(x, p.y))
+			Ink.fill_stroke(self, p.path, Color8(96, 110, 126, int(255 * 0.25 * a)), 0.6)
+			draw_set_transform_matrix(Transform2D.IDENTITY)
 	for i in 3:   # mist banks sliding between the ridges, each at its own pace
 		var off := fposmod(t * MIST_AT[i][1], GW)
 		var tex: Texture2D = MIST[i]
+		var h := tex.get_height() * GW / tex.get_width()
 		var col := Color(1, 1, 1, 0.75 + 0.2 * sin(t * 0.13 + i))
 		for rep in [-1.0, 0.0]:
-			draw_texture_rect(tex, Rect2(off + rep * GW, MIST_AT[i][0], GW, tex.get_height()), false, col)
-	# the near shore, lifted and lowered by the water
-	draw_texture_rect(SHORE, Rect2(0, 620.0 + tide, GW, SHORE.get_height() * 0.5), false)
-	var edge := []
-	for j in SHORE_TOP.size():
-		var x := -20.0 + 20.0 * j
-		edge.append(Vector2(x, SHORE_TOP[j] + 2.0 + tide + sin(x * 0.02 + t * 0.9) * 1.4))
-	Ink.fill_stroke(self, Title.brush_path(edge, 2.2, 0.02, 0.02, 0.8, 520), Color8(244, 243, 238, 178), 0.6)   # foam where the water laps
-	var edge2 := []
-	for p in edge:
-		edge2.append(Vector2(p.x, p.y - 5.0 - 2.0 * sin(t * 0.6 + p.x * 0.05)))
-	Ink.fill_stroke(self, Title.brush_path(edge2, 1.2, 0.05, 0.05, 0.6, 521), Color8(244, 243, 238, 89), 0.6)
-	var reed_col := Color8(52, 54, 50, 209)
-	for q in _reeds:   # each blade bends a little in a slow breeze, more toward its tip; some carry a seed head
+			draw_texture_rect(tex, Rect2(off + rep * GW, MIST_AT[i][0], GW, h), false, col)
+	_draw_shore()
+	for q in _reeds:   # each blade bends a little in a slow breeze, more toward its tip
 		var sw := sin(t * q.sp + q.ph) * 0.07 + sin(t * 0.37 + q.x * 0.01) * 0.05
-		var pts := []
-		for j in 5:
-			var u := j / 4.0
-			var b: float = (q.lean + sw * u) * u * u
-			pts.append(Vector2(q.x + sin(b) * q.h * u, q.y - cos(b) * q.h * u))
-		Ink.fill_stroke(self, Title.brush_path(pts, q.w, 0.02, 0.85, 0.0, q.seed), reed_col, 0.6)
-		if q.head:
-			Ink.fill_stroke(self, Title.brush_path([pts[3], (pts[3] + pts[4]) * 0.5, pts[4]], q.w * 2.4, 0.3, 0.4, 0.0, q.seed + 50), reed_col, 0.6)
-	var bird_col := Color8(42, 44, 50, 158)
+		var tex: Texture2D = q.tex
+		var h: float = q.h
+		var w := h * tex.get_width() / tex.get_height() * (-1.0 if q.flip else 1.0)
+		var col := PackedColorArray([Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.85)])
+		for j in REED_SLICES:
+			var u0 := float(j) / REED_SLICES
+			var u1 := float(j + 1) / REED_SLICES
+			var o0: float = sin((q.lean + sw * u0) * u0 * u0) * h * u0
+			var o1: float = sin((q.lean + sw * u1) * u1 * u1) * h * u1
+			var y0: float = q.y - h * u0
+			var y1: float = q.y - h * u1
+			draw_primitive(PackedVector2Array([Vector2(q.x - w / 2.0 + o0, y0), Vector2(q.x + w / 2.0 + o0, y0), Vector2(q.x + w / 2.0 + o1, y1), Vector2(q.x - w / 2.0 + o1, y1)]),
+				col, PackedVector2Array([Vector2(0, 1.0 - u0), Vector2(1, 1.0 - u0), Vector2(1, 1.0 - u1), Vector2(0, 1.0 - u1)]), tex)
 	for b in _birds:   # a slow figure-of-eight round the sky by the sun, each bird on its own beat
 		var a: float = t * TAU / LOOP + b.ph
 		var x: float = FLOCK[0] + sin(a) * FLOCK[2] + b.off.x + sin(t * 0.5 + b.ph * 3.0) * 8.0
 		var yb: float = FLOCK[1] + sin(2.0 * a) * FLOCK[3] * 0.6 + b.off.y + cos(t * 0.7 + b.ph) * 5.0
 		var dir := 1.0 if cos(a) >= 0.0 else -1.0
 		var wb := sin(t * b.flap + b.fp)
-		var s: float = b.s
-		var tip := -s * (0.15 + 0.55 * wb)
-		var mid_y := yb - s * 0.32 - wb * s * 0.15
-		Ink.fill_stroke(self, Title.brush_path([Vector2(x - s * dir, yb + tip), Vector2(x - s * 0.45 * dir, mid_y), Vector2(x, yb)], 1.7, 0.05, 0.15, 0.0, 530), bird_col, 0.5)
-		Ink.fill_stroke(self, Title.brush_path([Vector2(x, yb), Vector2(x + s * 0.45 * dir, mid_y), Vector2(x + s * 0.9 * dir, yb + tip * 0.9)], 1.5, 0.15, 0.6, 0.0, 531), bird_col, 0.5)
+		var tex: Texture2D = BIRDS[0 if wb > 0.4 else (2 if wb < -0.4 else 1)]
+		var bw: float = b.s * 2.6
+		var bh := bw * tex.get_height() / tex.get_width()
+		draw_set_transform(Vector2(x, yb), 0.0, Vector2(dir, 1.0))
+		draw_texture_rect(tex, Rect2(-bw / 2.0, -bh / 2.0, bw, bh), false, Color(1, 1, 1, 0.65))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_menu()
+
+
+## the sand's painted top edge at x
+func _sand_top(x: float) -> float:
+	var f := clampf(x / GW, 0.0, 1.0) * 64.0
+	var i := mini(int(f), 63)
+	return SAND_Y + lerpf(Data.SAND_TOP[i], Data.SAND_TOP[i + 1], f - i) * _sand_h
+
+
+## the beach: the sand stays still; every WAVE s the water runs up it (its foam rim leading), holds, and slides back, leaving
+## lace that dissolves and a dark wet band that dries until the next one
+func _draw_shore() -> void:
+	draw_texture_rect(SAND, Rect2(0, SAND_Y, GW, _sand_h), false)
+	var c := t / WAVE
+	var n := floori(c)
+	var p := c - n
+	var amp := 0.7 + 0.3 * fposmod(sin(n * 12.9898) * 43758.5453, 1.0)   # this wave's strength
+	var r := 0.0                                                          # how far up it is now (0..1)
+	if p < 0.28:
+		r = 1.0 - pow(1.0 - p / 0.28, 2.0)
+	elif p < 0.4:
+		r = 1.0
+	elif p < 0.85:
+		var q := (p - 0.4) / 0.45
+		r = 1.0 - q * q * (3.0 - 2.0 * q)
+	var xs := PackedFloat32Array()
+	var top := PackedFloat32Array()
+	var edge := PackedFloat32Array()   # the water's edge now
+	var most := PackedFloat32Array()   # as far as this wave gets
+	for i in SEGS + 1:
+		var x := -10.0 + (GW + 20.0) * i / SEGS
+		var tp := _sand_top(x) - 1.0
+		var run := amp * (REACH + sin(x * 0.011 + n * 2.3) * 6.0 + sin(x * 0.037 + n * 1.1) * 3.0)
+		xs.append(x)
+		top.append(tp)
+		most.append(tp + run)
+		edge.append(tp + r * run + sin(x * 0.05 + t * 1.3) * 1.5 * r)
+	var back := clampf((p - 0.4) / 0.6, 0.0, 1.0)   # 0 until it turns back, then 1 by the next wave
+	var wet_a := 0.85 * pow(1.0 - back, 0.8)
+	if wet_a > 0.01:
+		_band(WET, xs, _off(top, -2.0), _off(most, 10.0), 0.0, Color(1, 1, 1, wet_a))
+	if r > 0.01:
+		var body := PackedColorArray([Color(LAKE, 0.45), Color(LAKE, 0.45), Color(LAKE, 0.5), Color(LAKE, 0.5)])
+		for i in SEGS:
+			if edge[i] > top[i] + 0.5 or edge[i + 1] > top[i + 1] + 0.5:
+				draw_primitive(PackedVector2Array([Vector2(xs[i], top[i] - 3.0), Vector2(xs[i + 1], top[i + 1] - 3.0), Vector2(xs[i + 1], edge[i + 1]), Vector2(xs[i], edge[i])]), body, PackedVector2Array())
+		_band(SHEET, xs, _off(top, -3.0), edge, t * 0.01, Color(1, 1, 1, 0.7))
+	if back > 0.0:
+		_band(LACE, xs, _off(edge, -4.0), _off(most, 4.0), n * 0.37, Color(1, 1, 1, pow(1.0 - back, 1.1)))
+	var fa := 0.55 + 0.45 * (r if p < 0.4 else r * 0.6)
+	_band(FOAM, xs, _off(edge, -12.0), _off(edge, 6.0), t * 0.004 + n * 0.21, Color(1, 1, 1, fa))
+	_band(FOAM, xs, _off(edge, -10.0), _off(edge, 4.0), 0.5 - t * 0.003, Color(1, 1, 1, fa * 0.5))   # a second, offset pass so the rim reads
+
+
+func _off(a: PackedFloat32Array, d: float) -> PackedFloat32Array:
+	var o := PackedFloat32Array()
+	for v in a:
+		o.append(v + d)
+	return o
+
+
+## a strip texture laid along a band between two edges (one screen width per repeat, sliding by u0)
+func _band(tex: Texture2D, xs: PackedFloat32Array, top: PackedFloat32Array, bot: PackedFloat32Array, u0: float, col: Color) -> void:
+	var cols := PackedColorArray([col, col, col, col])
+	for i in xs.size() - 1:
+		if bot[i] - top[i] < 0.5 and bot[i + 1] - top[i + 1] < 0.5:
+			continue
+		var a := u0 + xs[i] / GW
+		var b := u0 + xs[i + 1] / GW
+		draw_primitive(PackedVector2Array([Vector2(xs[i], top[i]), Vector2(xs[i + 1], top[i + 1]), Vector2(xs[i + 1], bot[i + 1]), Vector2(xs[i], bot[i])]),
+			cols, PackedVector2Array([Vector2(a, 0), Vector2(b, 0), Vector2(b, 1), Vector2(a, 1)]), tex)
 
 
 ## the logo, brushed on in bands: each band shows up to the wipe's edge, which leans with the lettering and is ragged
@@ -309,9 +400,13 @@ func _draw_menu() -> void:
 		var on := i == sel
 		var col := Color(Ink.INK, a) if on else Color(Ink.INK, 0.6 * a)
 		var w := MI.text(self, Type.italic(700 if on else 600), items[i][0], Vector2(GW / 2.0, yy + 10.0), 32, col, 0)
-		if on:
+		if on:   # Ray's painted underline swept in under it, and the painted pointer
 			var g := minf(1.0, _sel_t / 0.14)
 			var l := GW / 2.0 - w / 2.0
-			Ink.fill_stroke(self, Ink.brush_path(PackedVector2Array([Vector2(l - 4, yy + 20), Vector2(l + w * 0.5 * g, yy + 21), Vector2(l + (w + 8) * g, yy + 19)]), 4, 0.05, 0.55, 0.3, 920 + i), Color(Ink.INK, a))
-			MI.tick(self, l - 32.0, yy, 930 + i, Color(Ink.INK, a))
-	MI.text(self, Type.italic(500), "Enter, Space or A to start", Vector2(GW / 2.0, 640.0), 17, Color(Ink.INK, 0.5 * a), 0)
+			var ut: Texture2D = UNDERLINES[i % 3]
+			var uw := w + 16.0
+			var uh := minf(ut.get_height() * uw / ut.get_width(), 13.0)
+			draw_texture_rect_region(ut, Rect2(l - 8.0, yy + 15.0, uw * g, uh), Rect2(0, 0, ut.get_width() * g, ut.get_height()), Color(1, 1, 1, a))
+			var tt: Texture2D = TICKS[i % 3]
+			draw_texture_rect(tt, Rect2(l - 36.0, yy - 10.0, 17.0, 20.0), false, Color(1, 1, 1, a))
+	MI.text(self, Type.italic(500), "Enter, Space or A to start", Vector2(GW / 2.0, 616.0), 17, Color(Ink.INK, 0.5 * a), 0)

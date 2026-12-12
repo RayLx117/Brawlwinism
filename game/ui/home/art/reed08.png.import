@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cy1y40us8rkk1"
-path="res://.godot/imported/mist2.png-640852d2d676f51232830c1d0d5b73f4.ctex"
+uid="uid://4riydrhfidwf"
+path="res://.godot/imported/reed08.png-3f813c22cf8cf995634791c871b87442.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/home/mist2.png"
-dest_files=["res://.godot/imported/mist2.png-640852d2d676f51232830c1d0d5b73f4.ctex"]
+source_file="res://ui/home/art/reed08.png"
+dest_files=["res://.godot/imported/reed08.png-3f813c22cf8cf995634791c871b87442.ctex"]
 
 [params]
 

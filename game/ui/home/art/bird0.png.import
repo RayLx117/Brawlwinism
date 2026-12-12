@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6gmgs0i46gae"
-path="res://.godot/imported/mist1.png-39054119fdcc68b8ec3280b9f7424373.ctex"
+uid="uid://magv0xtnwsrw"
+path="res://.godot/imported/bird0.png-196d960dd957d7b066d48094dc49d787.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/home/mist1.png"
-dest_files=["res://.godot/imported/mist1.png-39054119fdcc68b8ec3280b9f7424373.ctex"]
+source_file="res://ui/home/art/bird0.png"
+dest_files=["res://.godot/imported/bird0.png-196d960dd957d7b066d48094dc49d787.ctex"]
 
 [params]
 

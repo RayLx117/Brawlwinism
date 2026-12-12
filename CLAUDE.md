@@ -145,7 +145,8 @@ ui/
   pause_view.gd              the pause menu (menu left; Practice Tools / Settings sections right; Exit Game confirm); practice_view.gd the practice labels and damage numbers
   video.gd                   the video settings (display mode, resolution, vsync, fps cap, shake, FPS counter): values, apply
   cards_view.gd / forge_view.gd   Select Cards screen and the forge; card_ink.gd draws cards
-  menu_ink.gd / type.gd      shared menu drawing and text; home/ the home screen
+  menu_ink.gd / type.gd      shared menu drawing and text; home/ the home screen (art/ Ray's painted layers, cut from
+                             docs/home-art/ by tests/home_cut.py; the waves run up still sand)
 art/
   ink.gd / textures.gd       ink colours, brush paths, polygon fill; stain and dry-brush textures
 audio/
