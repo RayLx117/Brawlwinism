@@ -467,11 +467,11 @@ static func _sword_pick(ctx: Dictionary) -> String:
 	if ctx.down or ctx.crouch:
 		return "sword_riposte"
 	if ctx.dir != 0 and ctx.chain != 0:
-		return "sword_lunge"   # (a direction held into a string press: the ender)
+		return "sword_flash"   # (a direction held into a string press: the ender)
 	if ctx.dash:
 		return "sword_passing"
 	if ctx.dir != 0:
-		return "sword_lunge"
+		return "sword_flash"
 	if ctx.chain == 1:
 		return "sword_sting"
 	return "sword_draw"

@@ -6,10 +6,19 @@ What's done and what's next, newest first. Details and file references for each 
 
 - The sword (Ray: "build the sword moves", 2026-12-11; design docs/sword-moveset.md): all 11 moves built and every combo
   route tested in the real sim. Ray is going through the moves one by one (body and head movement on each); done: the
-  ground string (Draw Cut, Sweeping Cut).
+  ground string (Draw Cut, Sweeping Cut), the Flash Cut (side) and the sprint hold.
 - Drowned Tower: Ray liked the faded, foggy look (previews/drowned-tower-painted.gif); Gemini redos (docs/stage-art/drowned.md
   critique in chat) are optional, and if any come back, ease stage_art_drowned.py FADE so it still looks the same. Open: a
   thunder sound (needs a recorded file), the name (no water any more).
+
+## 2026-12-12: Ray's sword pass, the Flash Cut and the sprint
+
+- Sprinting (and the ground dash) carries the sword at the hip like the slide, both hands on it (Sword.RUN_HOLD, the
+  trailing one-hand hold is gone).
+- Side + Attack (and the string ender) is now the Flash Cut (sword_flash; the Lunge Thrust is gone): a quick-draw level
+  cut, the Sweeping Cut done fast, from the rear hip out flat; knocks them back sliding along the floor (push 95, no
+  kill). Out of a run it draws straight from the hip (a swing into a turned-round first key keeps a blade already pointing
+  that way). Tests: the string ender slides them back on the floor; the combo routes still true.
 
 ## 2026-12-11: Ray's sword pass, the ground string
 

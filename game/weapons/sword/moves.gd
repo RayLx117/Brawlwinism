@@ -76,27 +76,33 @@ const MOVES := {
 		],
 	},
 	# ---------------------------------------------------------------- ground enders and specials
-	# Lunge Thrust (side + Attack; the string's ender): the off hand comes off the grip and reaches out at them, measuring,
-	# while the sword hand draws back past the shoulder, the point level on them, and the weight sinks onto the back leg (the
-	# tell); then the back leg drives, the front foot shoots out into a long low lunge, the sword arm punches the point
-	# straight out at full stretch and the off arm flings back behind for balance. A kill blow, sideways and a little up.
-	"sword_lunge": {
-		"name": "lunge thrust", "air": false, "startup": 26, "active": 4, "recovery": 38, "share": 0.7,
-		"hitbox": [["blade", 4]], "r": 8.0, "stun": 30, "kb": 540.0, "pop": 200.0, "kill": true, "spin": -6.0, "tele": true,
-		"lunge": [18, 8, 345.0], "gap": 130.0, "rec": 9.0, "weight": 2, "reuse": 12, "hold": 6, "plant": true,
-		"steps": [["f", 19, 26], ["b", 20, 27]], "grip": true, "off_keys": true, "front": true, "turn": true,
+	# Flash Cut (side + Attack; the string's ender; Ray 2026-12-12, replacing the Lunge Thrust): a quick-draw level cut, the
+	# Sweeping Cut done fast. Both hands snap the sword back to the rear hip (the blade lying back along the side, as if
+	# sheathed), the hips whip round and it's drawn out flat at waist height, short as it turns at them and full length at
+	# contact, then wraps past the lead shoulder behind you and back to guard. Not a kill: it knocks them back, sliding
+	# along the floor (push).
+	"sword_flash": {
+		"name": "flash cut", "air": false, "startup": 9, "active": 3, "recovery": 20, "share": 0.5,
+		"hitbox": [["blade", 4]], "r": 6.0, "stun": 26, "kb": 420.0, "pop": 0.0, "push": 95.0,
+		"lunge": [3, 6, 300.0], "gap": 120.0, "rec": 12.0, "weight": 1, "reuse": 8, "hold": 3, "plant": true,
+		"steps": [["f", 4, 9], ["b", 6, 12]], "grip": true, "two_hand": true, "front": true, "twist": 0.8, "level": true,
 		"keys": [
-			{ "f": 10, "tl": 0.08, "hd": 0.1, "dx": -4.0, "fl": [14.0, 22.0], "bl": [-17.0, 21.0], "ff": 0.0, "bf": 0.0,
-				"arm": [1.35, 0.32], "blade": -1.62, "twist": 1.0, "off": [-1.92, 0.98], "stop": true },
-			{ "f": 20, "tl": 0.02, "hd": 0.14, "dx": -6.0, "fl": [14.0, 21.0], "bl": [-17.0, 20.0],
-				"arm": [1.42, 0.3], "blade": -1.62, "off": [-1.95, 1.0], "stop": true },
-			{ "f": 24, "tl": 0.45, "hd": -0.15, "dx": 3.0, "fl": [19.0, 19.5], "bl": [-18.0, 21.5], "bf": 0.5,
-				"arm": [-0.9, 0.55], "blade": -1.58, "off": [0.3, 0.8] },
-			{ "f": 26, "tl": 0.72, "hd": -0.42, "dx": 9.0, "sp": 6.0, "fl": [19.5, 19.5], "bl": [-19.0, 21.5], "bf": 0.9,
-				"arm": [-1.57, 1.0], "blade": -1.57, "off": [1.2, 0.95] },
-			{ "f": 30, "tl": 0.78, "hd": -0.46, "dx": 10.0, "sp": 7.0, "arm": [-1.57, 1.0], "blade": -1.57, "off": [1.3, 0.97] },
-			{ "f": 36, "tl": 0.68, "hd": -0.38, "dx": 9.0, "sp": 4.0, "arm": [-1.52, 0.92], "blade": -1.55, "off": [1.2, 0.9],
+			{ "f": 3, "tl": -0.03, "hd": 0.07, "dx": -3.0, "fl": [13.0, 22.8], "bl": [-15.0, 23.0], "ff": 0.0, "bf": 0.0,
+				"arm": [0.55, 0.42], "blade": -1.4, "len": -0.95, "twist": 1.0, "sp": -4.0, "stop": true },
+			{ "f": 5, "tl": -0.05, "hd": 0.08, "dx": -3.5, "arm": [0.6, 0.4], "blade": -1.38, "len": -1.0, "sp": -4.5, "stop": true },
+			{ "f": 7, "tl": 0.24, "hd": -0.05, "dx": 1.5, "fl": [16.0, 22.8], "bl": [-17.5, 23.2], "bf": 0.4,
+				"arm": [-0.55, 0.62], "blade": -1.5, "len": -0.2, "sp": 0.5 },
+			{ "f": 9, "tl": 0.52, "hd": -0.16, "dx": 6.5, "fl": [17.5, 21.4], "bl": [-19.5, 22.0], "bf": 0.8,
+				"arm": [-1.4, 0.98], "blade": -1.57, "len": 1.0, "sp": 5.0 },
+			{ "f": 11, "tl": 0.56, "hd": -0.2, "dx": 7.0, "arm": [-1.25, 0.84], "blade": -1.6, "len": 0.45, "sp": 5.5 },
+			{ "f": 13, "tl": 0.5, "hd": -0.2, "dx": 6.5, "arm": [-1.68, 0.6], "blade": -1.45, "len": -0.42, "sp": 4.5,
+				"far": true },
+			{ "f": 17, "tl": 0.36, "hd": -0.15, "dx": 5.0, "arm": [-2.0, 0.5], "blade": -1.3, "len": -0.82, "sp": 3.0,
 				"stop": true },
+			{ "f": 22, "tl": 0.24, "hd": -0.09, "dx": 3.0, "arm": [-1.75, 0.5], "blade": -1.75, "len": -0.15, "sp": 1.0 },
+			{ "f": 24, "tl": 0.18, "hd": -0.05, "dx": 2.0, "arm": [-1.55, 0.5], "blade": -2.05, "len": 0.45, "sp": 0.0,
+				"far": false },
+			{ "f": 28, "tl": 0.1, "hd": 0.0, "dx": 1.0, "arm": [-1.35, 0.5], "blade": -2.05, "len": 1.0, "stop": true },
 		],
 	},
 	# Rising Moon (up + Attack; the launcher and anti-air): the knees bend and both hands drop the sword low in front of the

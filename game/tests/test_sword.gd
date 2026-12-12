@@ -138,22 +138,29 @@ func run(t) -> void:
 	t.check(moves0 == ["sword_draw", "sword_sting", "sword_draw"], "Attack x3: Draw Cut, Sweeping Cut, Draw Cut again (%s)" % ", ".join(moves0))
 	t.check(freed[0], "...and they're free before the third swing (no loop)")
 
-	# Draw Cut > Sweeping Cut > side: the Lunge Thrust ends it, a kill blow
+	# Draw Cut > Sweeping Cut > side: the Flash Cut ends it, knocking them back along the floor (no kill)
 	s0 = _setup(140.0)
 	b0 = s0.fighters[1]
 	moves0 = []
 	var rag := [false]
 	var sl_hit := [0.0]
-	_play(s0, 80, { 0: In.ATTACK, 22: In.ATTACK, 44: In.ATTACK | In.RIGHT }, 0, 0, func(ss, i):
+	var bx := [0.0, 0.0]
+	var air := [false]
+	_play(s0, 110, { 0: In.ATTACK, 22: In.ATTACK, 44: In.ATTACK | In.RIGHT }, 0, 0, func(ss, i):
 		_moves(moves0).call(ss, i)
 		for e in ss.events:
-			if e.type == "hit" and ss.fighters[0].move == "sword_lunge":
+			if e.type == "hit" and ss.fighters[0].move == "sword_flash":
 				sl_hit[0] = ss.fighters[0].sl
+				bx[0] = ss.fighters[1].x
+		if bx[0] != 0.0:
+			air[0] = air[0] or not ss.fighters[1].ground
+		bx[1] = ss.fighters[1].x
 		rag[0] = rag[0] or ss.fighters[1].st == "ragdoll")
-	t.check(moves0 == ["sword_draw", "sword_sting", "sword_lunge"], "Attack, Attack, side: > Lunge Thrust (%s)" % ", ".join(moves0))
-	t.check(rag[0], "...a kill blow")
-	t.check(absf(b0.damage - 15.5) < 0.01, "...for 4 + 4.5 + 7 (%.1f)" % b0.damage)
-	t.check(absf(sl_hit[0] - 1.0) < 0.001, "...the Sweeping Cut's side-on blade is back to full length by the thrust (%.2f)" % sl_hit[0])
+	t.check(moves0 == ["sword_draw", "sword_sting", "sword_flash"], "Attack, Attack, side: > Flash Cut (%s)" % ", ".join(moves0))
+	t.check(not rag[0] and not air[0], "...not a kill: they stay on the floor")
+	t.check(bx[1] - bx[0] > 60.0, "...slid back along it (%.0f px)" % (bx[1] - bx[0]))
+	t.check(absf(b0.damage - 13.5) < 0.01, "...for 4 + 4.5 + 5 (%.1f)" % b0.damage)
+	t.check(absf(sl_hit[0] - 1.0) < 0.001, "...the blade is full length (side-on) at the Flash Cut's contact (%.2f)" % sl_hit[0])
 
 	# Rising Moon pops them straight up, and a jump cancels it once it's hit
 	s0 = _setup(120.0)
@@ -253,12 +260,12 @@ func run(t) -> void:
 	for r in [
 			["Draw > Sweeping Cut > Rising Moon > (hop) Zenith", _route(140.0, { 0: A }, 0, [[A, "sword_sting"], [A | In.UP, "sword_rising"],
 				[A | In.UP, "sword_uair", 2]]), 4],
-			["Riposte > Sweeping Cut > Lunge Thrust", _route(100.0, { 0: A | In.DOWN }, 0, [[A, "sword_sting"], [A | In.RIGHT, "sword_lunge"]],
+			["Riposte > Sweeping Cut > Flash Cut", _route(100.0, { 0: A | In.DOWN }, 0, [[A, "sword_sting"], [A | In.RIGHT, "sword_flash"]],
 				false, true), 3],
 			["Riposte > Rising Moon > Zenith", _route(100.0, { 0: A | In.DOWN }, 0, [[A | In.UP, "sword_rising"],
 				[A | In.UP, "sword_uair", 2]], false, true), 3],
-			["Passing Slash > Sweeping Cut > Lunge Thrust", _route(260.0, { 0: In.SHIFT | In.RIGHT, 3: A }, 20, [[A, "sword_sting"],
-				[A | In.RIGHT, "sword_lunge"]]), 3],
+			["Passing Slash > Sweeping Cut > Flash Cut", _route(260.0, { 0: In.SHIFT | In.RIGHT, 3: A }, 20, [[A, "sword_sting"],
+				[A | In.RIGHT, "sword_flash"]]), 3],
 			["Quickdraw > (hop) Crosscut > Zenith", _route(300.0, slide, 30, [[A, "sword_nair", 2], [0, "sword_nair"],
 				[A | In.UP, "sword_uair"]]), 4],
 			["Crosscut > Sky Draw", _route(60.0, { 0: A }, 0, [[0, "sword_nair"], [A | In.RIGHT, "sword_sair"]], true), 3],

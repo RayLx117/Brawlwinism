@@ -13,7 +13,7 @@ hurt shapes (`game/tests/sword_shapes.gd`). Numbers are a first pass; Ray tunes 
 - **Two swings, then your call** (Ray): Attack gives Draw Cut, Attack again gives Return Cut (a different swing, so spamming
   alternates). No auto finisher: after the two swings a direction + Attack picks the next move (side KO, up launcher, down
   trip). A third plain Attack starts over at Draw Cut (the string's reuse delay, so it never loops as a true combo).
-- On the ground the direction is read on every press, not only the third: side + Attack from neutral is the Lunge Thrust raw
+- On the ground the direction is read on every press, not only the third: side + Attack from neutral is the Flash Cut raw
   (slow and parryable), up + Attack is Rising Moon raw (the anti-air).
 
 ## Moves
@@ -24,7 +24,7 @@ Damage is at a base-10 sword (the weapon's rolled damage scales it). Timing in f
 |---|---|---|---|---|---|
 | Draw Cut | Attack | light, 1st swing | 15 / 4 / 22 | 4 | 110 / 0 |
 | Sweeping Cut | Attack again | light, 2nd swing | 16 / 4 / 24 | 4.5 | 140 / 0 |
-| Lunge Thrust | Side + Attack | ko, sideways | 26 / 4 / 38 | 7 | 540 / 200 |
+| Flash Cut | Side + Attack | push, sideways | 9 / 3 / 20 | 5 | 420 / 0, slides 95 |
 | Rising Moon | Up + Attack | launcher, anti-air | 18 / 6 / 26 | 5 | 30 / 780 (gap 90) |
 | Riposte | Down + Attack | counter, then a light cut | 3 / 17 / 22 | 4 | 110 / 0 |
 | Passing Slash | Attack in / out of a dash | light, dash in | 11 / 5 / 26 | 4 | 130 / 0 |
@@ -41,22 +41,26 @@ A whiff leaves you open for the recovery.
 ## v2 (Ray, 2026-12-11)
 
 - Swings keep their full reach (hand to tip) but cover less angle; Draw Cut stays the wide cone.
-- The 2nd swing is Sting: a long narrow oval starting a little over your own body, out to the Lunge Thrust's length. Lunge Thrust unchanged.
+- The 2nd swing is Sting: a long narrow oval starting a little over your own body, out to the Flash Cut's length. Flash Cut unchanged.
   (v3, Ray 2026-12-11: the 2nd swing is now the Sweeping Cut, a two-handed horizontal slash; same reach and numbers.)
 - Zenith impales them on the point, holds them a beat, then flings them off (a KO).
 - Neutral air is Crosscut (two big diagonal cuts, an X starting over your own body): the first hangs them, the second lifts them.
 - Falling Cleave chops downward: from straight ahead down to under your feet.
 - Shin Cutter is now the Riposte (down + Attack: a counter).
 - The slide attack is the Quickdraw: while sliding the sword rides low at your hip, point back, as if sheathed (a new slide
-  hold, next to the run's trail hold); Attack draws it straight up from the floor in front over your head, knocking them up.
+  hold, the run carries it the same way); Attack draws it straight up from the floor in front over your head, knocking them up.
 - Falling Cleave is an edgeguard read (a target launched off the edge falls faster than you can chase at full gravity).
 
 ## Combos (checked in the real sim: game/tests/test_sword.gd; the sheet was tests/sword_combos.py)
 
-All true at 0%: Draw Cut > Sweeping Cut > Lunge Thrust · Draw > Sweeping Cut > Rising Moon > (short hop) Zenith · Riposte (catch) >
-Sweeping Cut > Lunge Thrust · Riposte > Rising Moon > Zenith · Passing Slash > Sweeping Cut > Lunge Thrust · Quickdraw > Crosscut >
+All true at 0%: Draw Cut > Sweeping Cut > Flash Cut · Draw > Sweeping Cut > Rising Moon > (short hop) Zenith · Riposte (catch) >
+Sweeping Cut > Flash Cut · Riposte > Rising Moon > Zenith · Passing Slash > Sweeping Cut > Flash Cut · Quickdraw > Crosscut >
 Zenith · Rising Moon > (jump) Zenith · Crosscut > Sky Draw. Edgeguard read: Falling Cleave.
 Built (2026-12-11), each one a true combo at 0% in the game. Two numbers moved to get there: Crosscut's second hit lifts
 harder (pop 480 > 800: at 480 they dropped below you and Zenith couldn't reach), and the Quickdraw lands closer (gap 100 >
 75: from 100 Crosscut couldn't reach them). Zenith after Crosscut comes without a double jump (the jump rises past them),
 drifting in; Quickdraw > Crosscut needs a slide that arrives (from close enough).
+
+- v4 (Ray 2026-12-12): the Lunge Thrust is replaced by the **Flash Cut** (id sword_flash): a quick-draw level cut, the
+  Sweeping Cut done fast (9 / 3 / 20), snapped back to the rear hip and drawn out flat; not a kill, it knocks them back
+  sliding along the floor (push 95). Sprinting and dashing carry the sword at the hip like the slide.

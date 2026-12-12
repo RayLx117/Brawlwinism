@@ -33,7 +33,6 @@ const REACH := Rig.LEN_UPPER_ARM + Rig.LEN_FOREARM + 5.75   # shoulder to fist, 
 
 ## stances, in the body frame (fa1 / ba1 against the torso as usual; abs = the blade's angle in the body frame)
 const GUARD_HOLD := { "fa1": -0.55, "fa2": -1.05, "ba1": -0.42, "ba2": -1.0, "abs": -2.22 }   # both hands on the grip in front, blade up and out
-const TRAIL_HOLD := { "fa1": 0.95, "fa2": -0.05, "abs": 1.12 }   # running / dashing: one hand, arm swept back, blade trailing
 const AIR_ABS := -1.8              # in the air: one hand, the arm as it is, blade out forward and a little up
 ## the parry, a supported block: the lead hand holds the blade upright in front (lead: upper arm / forearm angles in the body
 ## frame), the off arm's forearm braced across the back of the blade's middle (off); abs: the blade (+-pi = straight up)
@@ -41,6 +40,7 @@ const PARRY_HOLD := { "lead": [0.1, -1.0], "off": [-0.53, -2.6], "abs": -2.75 }
 ## sliding: the sword at the hip as if sheathed (lead / off: each fist from its shoulder, forward and down, rig units; abs: the
 ## blade back along the side, a touch up so it rides clear of the floor). The Quickdraw draws from here.
 const SLIDE_HOLD := { "lead": Vector2(5.0, 15.0), "off": Vector2(2.0, 16.0), "abs": 1.78 }
+const RUN_HOLD := SLIDE_HOLD   # sprinting and dashing: at the hip the same way (Ray 2026-12-12)
 const BODY_KEYS := ["tl", "hd", "dx", "sp", "fl1", "fl2", "bl1", "bl2", "ff", "bf"]
 
 
@@ -136,6 +136,10 @@ static func track(f: Dictionary, mv: Dictionary) -> Array:
 	var ext := v.length() / REACH
 	var bl: float = arm_abs(q) + f.sw
 	var from := { "f": 0.0, "stop": true, "twist": float(f.tw), "len": float(f.sl) }
+	var kb := float(k0.get("blade", bl))
+	if float(k0.get("len", 1.0)) < 0.0 and absf(wrapf(bl + PI - kb, -PI, PI)) < absf(wrapf(bl - kb, -PI, PI)):
+		bl += PI   # into a turned-round first key from a blade already pointing that way (a draw from the hip): stay turned
+		from.len = -float(f.sl)
 	from.arm = [dir + TAU * round((float(k0.arm[0]) - dir) / TAU), ext]
 	var near := wrapf(float(k0.get("blade", 0.0)) - bl, -PI, PI)
 	if k0.has("spin"):
@@ -309,11 +313,18 @@ static func hold(f: Dictionary, target: Dictionary) -> Array:
 	if not f.ground and st != "dash":
 		return [target, AIR_ABS, 14.0]
 	var t := target.duplicate()
-	if run:
-		t.fa1 = TRAIL_HOLD.fa1 + 0.06 * sin(f.run)
-		t.fa2 = TRAIL_HOLD.fa2
+	if run:   # sprinting: carried at the hip like the slide, both hands on it, bobbing a little with the stride
+		var chest: float = t.tl + t.hp + t.ab + t.ch
+		var bob := Vector2(0.0, 0.8 * sin(f.run * 2.0))
+		var fa := Rig.arm_ik(chest, RUN_HOLD.lead + bob)
+		var ba := Rig.arm_ik(chest, RUN_HOLD.off + bob)
+		t.fa1 = fa.x
+		t.fa2 = fa.y
+		t.ba1 = ba.x
+		t.ba2 = ba.y
 		t.fa3 = 0.0
-		return [t, TRAIL_HOLD.abs, 12.0]
+		t.ba3 = 0.0
+		return [t, RUN_HOLD.abs, 20.0]
 	var sway := 0.04 * sin(f.time * 0.1 - 0.75)
 	t.fa1 = GUARD_HOLD.fa1 + sway
 	t.fa2 = GUARD_HOLD.fa2

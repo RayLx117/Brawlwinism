@@ -82,7 +82,7 @@ to the fists' moves (`Moves._sword_pick`).
 |---|---|---|
 | Draw Cut | Attack | Quick wind-up: hands at the chin (the lead forearm behind the head with the blade), blade laid over the far shoulder behind the head; then a full-arm swing over the top and down through them on the diagonal, ending low in front. The swing is in the arms: the wrist bends 15° at most (`wrist`). An `opener`: never chains from a link. |
 | Sweeping Cut | Attack again | Two-handed horizontal slash: hands swept back past the rear hip (blade level behind), then the hips turn through and it comes round flat at waist height, wrapping behind the lead shoulder (`far`) and back round to guard. The sword turns in 3D as it swings at you and away, hilt and all (`level`). |
-| Lunge Thrust | Side + Attack (also the string ender) | Off hand reaching out to measure, sword hand cocked back; a long low one-handed lunge. Kill blow. |
+| Flash Cut | Side + Attack (also the string ender) | A quick-draw level cut: both hands snap the sword back to the rear hip and draw it out flat at waist height, wrapping past the lead shoulder. Knocks them back sliding along the floor (not a kill). |
 | Rising Moon | Up + Attack | Blade low in front edge-up; meets them at the knees and sweeps up over the head. Launcher, jump-cancel on hit. |
 | Riposte | Down + Attack | Crouched hasso; a hit from in front in its window is caught (no damage, they're held) and the Riposte Cut comes down. |
 | Passing Slash | Attack out of a dash | One hand, the trailing blade up over the shoulder and whipped through head height as the dash skids in. |
