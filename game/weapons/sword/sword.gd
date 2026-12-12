@@ -44,11 +44,43 @@ const SLIDE_HOLD := { "lead": Vector2(5.0, 15.0), "off": Vector2(2.0, 16.0), "ab
 const BODY_KEYS := ["tl", "hd", "dx", "sp", "fl1", "fl2", "bl1", "bl2", "ff", "bf"]
 
 
-## the sword's frame in the world, from the lead hand's bone
-static func frame(hand: Transform2D, w: float, tw := 1.0, fs := 1.0) -> Transform2D:
+## the sword's frame in the world, from the lead hand's bone (lv: a level cut's turn, from level(); zero for any other swing)
+static func frame(hand: Transform2D, w: float, tw := 1.0, fs := 1.0, lv := Vector3.ZERO) -> Transform2D:
 	var k := (-1.0 if tw < 0.0 else 1.0) * maxf(0.12, absf(tw))
-	return hand * Transform2D(0.0, Rig.HAND_C) * Transform2D(w, Vector2.ZERO) \
-		* Transform2D(Vector2(SCALE * k, 0.0), Vector2(0.0, SCALE * fs), Vector2.ZERO) * Transform2D(0.0, -FIST)
+	var base := hand * Transform2D(0.0, Rig.HAND_C) * Transform2D(w, Vector2.ZERO)
+	if lv == Vector3.ZERO:
+		return base * Transform2D(Vector2(SCALE * k, 0.0), Vector2(0.0, SCALE * fs), Vector2.ZERO) * Transform2D(0.0, -FIST)
+	var ax := _level_axes(base.x, base.y, k, fs, lv)
+	return Transform2D(ax[0], ax[1], base.origin) * Transform2D(0.0, -FIST)
+
+
+## a level cut (moves with `level`): the blade swung flat round the body, seen from a little above. Its turn from side-on
+## (cos = the drawn length f.sl, sin: + away from you, - toward you) is a real turn in 3D: the whole sword, hilt and all,
+## foreshortens along its length and tips up as it points away (down as it points at you), and its flat, seen nearly
+## edge-on (LEVEL_K), shows its width as it points into the screen. Eased in over the first frames and out at the end, so
+## it starts and ends as the usual side-on sword. Returns (sin, the depth's squash, reach); zero when it's no level cut.
+const LEVEL_K := 0.3
+const LEVEL_CURVE := 0.4   # the blade's curve as it points at you or away (1 = true to life, reads as a hook at this size)
+static func level(mv: Dictionary, t: float, sl: float, reach: float) -> Vector3:
+	if not mv.get("level", false):
+		return Vector3.ZERO
+	var total := float(mv.startup + mv.active + mv.recovery)
+	var lam := smoothstep(0.0, 4.0, t) * smoothstep(0.0, 6.0, total - t)
+	var s := sqrt(maxf(0.0, 1.0 - sl * sl)) * (-1.0 if t < float(mv.startup) else 1.0)   # toward you before the hit, away after
+	return Vector3(s, lerpf(1.0, LEVEL_K, lam), reach)
+
+
+## a level cut's two axes (sword x: the width, sword y: the length) from the side-on ones (xa, ya; +y down)
+static func _level_axes(xa: Vector2, ya: Vector2, k: float, fs: float, lv: Vector3) -> Array:
+	var ux := ya.normalized()
+	var up := Vector2(ux.y, -ux.x)
+	if up.y > 0.0:
+		up = -up
+	var c := fs / lv.z
+	var ln := (ux * c + up * (lv.y * lv.x)) * (ya.length() * SCALE * lv.z)
+	var sg := 1.0 if (xa * k).dot(up) >= 0.0 else -1.0
+	var wd := (-ux * (lv.x * LEVEL_CURVE) + up * (lv.y * c)) * (sg * xa.length() * SCALE * absf(k))
+	return [wd, ln]
 
 
 ## the blade's centre line, guard (u 0) to tip (u 1), in sword space: straight, then curving out to the tip
@@ -59,8 +91,8 @@ static func centre(u: float) -> Vector2:
 
 
 ## n points along the blade in the world, tip first (for the hit test)
-static func blade_pts(R: Dictionary, w: float, tw: float, n := 4, fs := 1.0) -> Array:
-	var m := frame(R.fa_hd, w, tw, fs)
+static func blade_pts(R: Dictionary, w: float, tw: float, n := 4, fs := 1.0, lv := Vector3.ZERO) -> Array:
+	var m := frame(R.fa_hd, w, tw, fs, lv)
 	var out := []
 	for i in n:
 		out.append(m * centre(1.0 - float(i) / (n - 1)))
@@ -80,9 +112,12 @@ static func fist_from_shoulder(q: Dictionary, arm := "fa") -> Vector2:
 
 
 ## solve the off arm so its fist holds the grip behind the lead hand (the blade at body-frame angle abs)
-static func off_hand(q: Dictionary, abs_a: float, tw: float) -> void:
+static func off_hand(q: Dictionary, abs_a: float, tw: float, fs := 1.0, lv := Vector3.ZERO) -> void:
 	var k := (-1.0 if tw < 0.0 else 1.0) * maxf(0.12, absf(tw))
 	var g := fist_from_shoulder(q) + Vector2((GRIP2.x - FIST.x) * SCALE * k, (GRIP2.y - FIST.y) * SCALE).rotated(abs_a)
+	if lv != Vector3.ZERO:   # a level cut: the grip turned with the blade
+		var ax := _level_axes(Vector2.RIGHT.rotated(abs_a), Vector2.DOWN.rotated(abs_a), k, fs, lv)
+		g = fist_from_shoulder(q) + ax[0] * (GRIP2.x - FIST.x) + ax[1] * (GRIP2.y - FIST.y)
 	var chest_a: float = q.tl + q.hp + q.ab + q.ch
 	var a := Rig.arm_ik(chest_a, g)
 	q.ba1 = a.x
@@ -179,7 +214,8 @@ static func key_pose(f: Dictionary, mv: Dictionary, t: float) -> bool:
 		f.sw = clampf(wrapf(f.sw, -PI, PI), -lim, lim)
 		blade = arm_abs(q) + f.sw
 	if mv.get("two_hand", false):
-		off_hand(q, blade, f.tw)
+		var reach: float = preload("res://cards/effects.gd").reach(f)
+		off_hand(q, blade, f.tw, reach * f.sl, level(mv, t, f.sl, reach))
 	elif mv.get("off_keys", false):   # the free arm keyed too: [direction, reach] like the grip
 		var oa := Rig.arm_ik_dir(chest_a, _herm(tr, i, u, h, func(k): return float(k.off[0])), _herm(tr, i, u, h, func(k): return float(k.off[1])))
 		q.ba1 = oa.x

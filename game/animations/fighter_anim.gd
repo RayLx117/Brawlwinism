@@ -295,7 +295,8 @@ static func animate_attack(f: Dictionary, base: Dictionary) -> void:
 		Sword.turn_wrist(f, held[1], held[2])
 		if mv.get("two_hand_pose", false) or (mv.get("grip", false) and mv.get("two_hand", false)):   # both hands on the grip
 			# (a two-handed swing keeps them there through its recovery too)
-			Sword.off_hand(f.pose, Sword.arm_abs(f.pose) + f.sw, f.tw)
+			var reach: float = preload("res://cards/effects.gd").reach(f)
+			Sword.off_hand(f.pose, Sword.arm_abs(f.pose) + f.sw, f.tw, reach * f.sl, Sword.level(mv, float(f.mt), f.sl, reach))
 		return
 	_attack_body(f, mv, base)
 

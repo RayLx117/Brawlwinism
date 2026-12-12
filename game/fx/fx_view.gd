@@ -250,18 +250,18 @@ func _blade(f: Dictionary) -> void:
 	for L in h.lines:
 		while not L.is_empty() and (L[0] == null or now - L[0].t > L[0].life):
 			L.pop_front()
-	var cur := [f.R.fa_hd, float(f.sw), float(f.tw), Effects.reach(f) * float(f.sl)]
+	var mv: Dictionary = Moves.MOVES[f.move] if f.st == "attack" and f.move != "" else {}
+	var cur := [f.R.fa_hd, float(f.sw), float(f.tw), Effects.reach(f) * float(f.sl), Sword.level(mv, float(f.mt), float(f.sl), Effects.reach(f))]
 	var prev: Array = h.prev
 	h.prev = cur
-	var mv: Dictionary = Moves.MOVES[f.move] if f.st == "attack" and f.move != "" else {}
 	var blade: bool = not mv.is_empty() and not mv.hitbox.is_empty() and mv.hitbox[0][0] == "blade"
 	# ink shed off the blade when it moves fast in an attack: small flecks from the outer half, carried a little along the swing
-	var m := Sword.frame(f.R.fa_hd, f.sw, f.tw, cur[3])
+	var m := Sword.frame(f.R.fa_hd, f.sw, f.tw, cur[3], cur[4])
 	var tip := m * Sword.centre(1.0)
 	var guard := m * Sword.centre(0.0)
 	var last: Vector2 = h.tip
 	h.tip = tip
-	if blade and last != Vector2.INF and not mv.get("slash", false):   # (no ink flecks over a white slash)
+	if blade and last != Vector2.INF:
 		var vel := (tip - last) * 60.0
 		var sp := vel.length()
 		if sp >= SHED.speed:
@@ -271,7 +271,6 @@ func _blade(f: Dictionary) -> void:
 				_drop(guard.lerp(tip, u), vel * 0.12 * u + Vector2(_rng.randf_range(-25, 25), _rng.randf_range(-25, 25)),
 					_rng.randf_range(0.35, 0.8))
 	var live: bool = blade and f.mt >= mv.startup and f.mt < mv.startup + mv.active
-	live = live and not mv.get("slash", false)   # (a side swipe draws its own white slash: fighter_view.gd)
 	if not live:
 		h.live = false
 		return
@@ -288,16 +287,16 @@ func _blade(f: Dictionary) -> void:
 		for s_ in range(1, HAIR.sub):
 			var k: float = float(s_) / HAIR.sub
 			var hd: Transform2D = (prev[0] as Transform2D).interpolate_with(cur[0], k)
-			samples.append([now - (1.0 - k) / 60.0, _hair_pts(hd, lerp_angle(prev[1], cur[1], k), lerpf(prev[2], cur[2], k), lerpf(prev[3], cur[3], k))])
-	samples.append([now, _hair_pts(cur[0], cur[1], cur[2], cur[3])])
+			samples.append([now - (1.0 - k) / 60.0, _hair_pts(hd, lerp_angle(prev[1], cur[1], k), lerpf(prev[2], cur[2], k), lerpf(prev[3], cur[3], k), (prev[4] as Vector3).lerp(cur[4], k))])
+	samples.append([now, _hair_pts(cur[0], cur[1], cur[2], cur[3], cur[4])])
 	for smp in samples:
 		var pts: Array = smp[1]
 		for i in pts.size():
 			h.lines[i].append({ "p": pts[i], "t": smp[0], "life": h.life[i] })
 
 
-static func _hair_pts(hand: Transform2D, w: float, tw: float, fs: float) -> Array:
-	var m := Sword.frame(hand, w, tw, fs)
+static func _hair_pts(hand: Transform2D, w: float, tw: float, fs: float, lv := Vector3.ZERO) -> Array:
+	var m := Sword.frame(hand, w, tw, fs, lv)
 	var out := []
 	for i in HAIR.n:
 		out.append(m * Sword.centre(HAIR.from + (1.0 - HAIR.from) * i / (HAIR.n - 1)))

@@ -115,8 +115,9 @@ static func hitbox(f: Dictionary) -> void:
 	for hb in mv.hitbox:
 		if hb[0] == "blade":   # along the sword's blade, tip first; the sweep follows every point of it between frames
 			var L := Effects.reach(f)   # (a weapon's Long draws the blade longer, and it reaches that much further)
-			var bn := Sword.blade_pts(f.R, f.sw, f.tw, hb[1], L * f.sl)
-			var bb := Sword.blade_pts(f.R_prev, f.sw_prev, f.tw_prev, hb[1], L * f.sl_prev) if not f.R_prev.is_empty() else bn
+			var bn := Sword.blade_pts(f.R, f.sw, f.tw, hb[1], L * f.sl, Sword.level(mv, float(f.mt), f.sl, L))
+			var bb := Sword.blade_pts(f.R_prev, f.sw_prev, f.tw_prev, hb[1], L * f.sl_prev,
+				Sword.level(mv, float(f.mt) - 1.0, f.sl_prev, L)) if not f.R_prev.is_empty() else bn
 			for i in bn.size() - 1:
 				caps.append([bn[i], bn[i + 1], r])
 			for i in bn.size():

@@ -6,7 +6,7 @@ extends RefCounted
 ##   two_hand    the off hand holds the grip too (through the recovery as well)
 ##   blade_dir   which way the blade turns into the first key (1 / -1)
 ##   wrist       the most the wrist bends off the forearm line in the keyed swing (radians): the swing is in the arms
-##   slash       a side swipe: while its hit is live the blade is drawn as a grey blur slash (fighter_view.gd _draw_slash)
+##   level       a level cut swung flat round the body: the sword (hilt and all) turns in 3D as it points at you and away (sword.gd level)
 ##   blade_abs   the blade held at this angle in the body frame (0 = point straight down)
 ##   fixed_pop   the pop is the same at any damage      keep_vx     no sideways push: they keep their own momentum
 ##   impale      a kill blow that runs them through: carried on the point until the move's fling_at frame, then flung off
@@ -53,7 +53,7 @@ const MOVES := {
 		"name": "sweeping cut", "air": false, "startup": 16, "active": 4, "recovery": 24, "link": 22, "next": 2, "share": 0.45,
 		"hitbox": [["blade", 4]], "r": 6.0, "stun": 50, "kb": 140.0, "pop": 0.0, "lock": 132.0, "gap": 132.0, "push": 16.0,
 		"lunge": [9, 8, 225.0], "rec": 11.0, "weight": 1, "reuse": 5, "group": "string", "hold": 4, "plant": true,
-		"steps": [["f", 9, 16], ["b", 12, 21]], "grip": true, "two_hand": true, "front": true, "twist": 0.8, "slash": true,
+		"steps": [["f", 9, 16], ["b", 12, 21]], "grip": true, "two_hand": true, "front": true, "twist": 0.8, "level": true,
 		"keys": [
 			{ "f": 4, "tl": 0.3, "hd": -0.1, "dx": 2.0, "arm": [-0.4, 0.55], "blade": -1.3, "len": 0.5, "twist": 1.0, "sp": -1.0 },
 			{ "f": 8, "tl": -0.04, "hd": 0.08, "dx": -3.5, "fl": [13.0, 22.8], "bl": [-15.0, 23.0], "ff": 0.0, "bf": 0.0,
