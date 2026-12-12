@@ -4,6 +4,9 @@ What's done and what's next, newest first. Details and file references for each 
 
 ## Next (Ray, 2026-12-11)
 
+- Home screen repaint (Ray, 2026-12-12): Gemini prompts and template sheets in docs/home-art/README.md (sheets from
+  game/tests/home_sketch.py). The shore changes: the sand stays still and the water runs up it and back (foam rim, lace,
+  a wet band that dries). Waiting for Ray's painted images; then a cutter and wiring them in (title: a brush-wipe reveal).
 - The sword (Ray: "build the sword moves", 2026-12-11; design docs/sword-moveset.md): all 11 moves built and every combo
   route tested in the real sim. Ray is going through the moves one by one (body and head movement on each); done: the
   ground string (Draw Cut, Sweeping Cut), the Flash Cut (side) and the sprint hold.
