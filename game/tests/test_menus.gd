@@ -84,7 +84,7 @@ func run(t) -> void:
 	home._ready()
 	home.show_home(true)
 	home.step({ "ok": true }, 0.1)   # during the intro a press only skips it
-	t.check(host.acted.is_empty() and home.t > 2.0, "a press during the intro skips to the menu")
+	t.check(host.acted.is_empty() and home.t >= home._paint_end + home.UNDER, "a press during the intro skips to the menu")
 	home.step({ "down": true }, 0.1)
 	home.step({ "ok": true }, 0.1)
 	t.check(host.acted == ["quit"], "down then ok picks Quit")

@@ -1,11 +1,11 @@
 extends Node2D
 ## The home screen (the game opens here), from the prototype: misty ink mountains across a lake, the shore of the lake along
 ## the bottom, a red-ochre sun with a flock of birds looping round it, reeds in the near corners, and "Brawlwinism" painted with
-## a bristle brush over it. The still layers (sky, hills, sun, lake, reflection, shore, mist) are the prototype's own paintings
+## a bristle brush over it (Ray's painted logo, ui/home/title.png, from Gemini). The still layers (sky, hills, sun, lake, reflection, shore, mist) are the prototype's own paintings
 ## (ui/home/*.png); the moving parts are drawn live: the reflection shimmering in slices, ripples drifting on the lake, mist
 ## banks sliding between the ridges, the water rising and falling on the shore with foam along its edge, reeds swaying, birds.
-## New here: on opening, the title paints itself on stroke by stroke in stroke order, flicking its spatter, then the underline
-## sweeps in under it and the menu fades up (any press skips ahead). UI only: what a row does is up to the host (main.gd).
+## On opening, the logo is brushed on left to right with a ragged, slanted edge, lands with a small punch, and the menu
+## fades up (any press skips ahead). UI only: what a row does is up to the host (main.gd).
 
 const Ink = preload("res://art/ink.gd")
 const Type = preload("res://ui/type.gd")
@@ -14,6 +14,7 @@ const Title = preload("res://ui/home/title.gd")
 const SKY := preload("res://ui/home/sky.png")          # 2x
 const SHORE := preload("res://ui/home/shore.png")      # 2x, from y 620
 const REFL := preload("res://ui/home/refl.png")        # 1x, from y 420
+const LOGO := preload("res://ui/home/title.png")      # Ray's painted logo (its own speed slash under it)
 const MIST := [preload("res://ui/home/mist0.png"), preload("res://ui/home/mist1.png"), preload("res://ui/home/mist2.png")]
 
 const GW := 1280.0
@@ -32,13 +33,15 @@ const SHORE_TOP := [667.6, 667.4, 667.0, 666.3, 665.4, 663.3, 660.9, 659.4, 658.
 	673.0, 673.8, 673.5, 672.6, 671.5, 670.5, 670.2, 670.4, 670.5, 670.0, 669.0, 668.0, 667.6]
 const ROW0 := 430.0
 const ROW := 52.0
-const BASE := 270.0          # the title's baseline
+const LOGO_C := Vector2(640.0, 180.0)   # the logo's centre
+const LOGO_W := 760.0        # its width on screen
 # the intro (s)
 const PAINT_AT := 0.3        # the brush starts
-const SPEED := 2600.0        # px/s along a stroke...
-const STROKE_MIN := 0.025    # ...plus this for each stroke (landing the brush)
-const LIFT := 0.018          # s between strokes
-const UNDER := 0.3          # the underline's sweep
+const WIPE := 0.5            # the brush crossing the logo
+const UNDER := 0.16          # the punch as it lands (1.06 -> 1)
+const PUNCH := 0.06
+const BANDS := 28            # the wipe's edge: rows, each a little ahead or behind (ragged), leaning with the lettering
+const LEAN := 0.35
 const MENU_IN := 0.35
 
 var host: Object
@@ -46,9 +49,8 @@ var items := [["Practice Tool", "practice"], ["Quit", "quit"]]
 var sel := 0
 var t := 0.0
 var _sel_t := 0.0
-var _title := Title.new()
-var _times := []             # when each title mark starts and ends [t0, t1]
-var _paint_end := 0.0
+var _paint_end := PAINT_AT + WIPE
+var _rag := []               # each band's lead or lag on the wipe's edge
 var _ripples := []
 var _birds := []
 var _reeds := []
@@ -62,13 +64,9 @@ var _skipped := false
 
 
 func _ready() -> void:
-	_title.build(GW / 2.0, BASE)
-	var at := PAINT_AT
-	for m in _title.marks:
-		var d: float = 0.16 if m.kind == "spat" else STROKE_MIN + float(m.len) / SPEED
-		_times.append([at, at + d])
-		at += d + (0.0 if m.kind == "spat" else LIFT)
-	_paint_end = at
+	var rg := Title.Rng.new(940)
+	for i in BANDS:
+		_rag.append((rg.next() - 0.5) * 0.08)
 	_build_scene()
 	_title_node = Node2D.new()
 	add_child(_title_node)
@@ -208,13 +206,11 @@ func _process(_delta: float) -> void:
 			_title_node.queue_redraw()
 
 
-## how much of the title is painted, as a fractional mark count
+## how far the brush has crossed the logo (0..1), then the punch as it lands (1..2)
 func _title_progress() -> float:
-	var n := _times.size()
-	for i in n:
-		if t < _times[i][1]:
-			return i + clampf((t - _times[i][0]) / (_times[i][1] - _times[i][0]), 0.0, 1.0)
-	return float(n)
+	if t < _paint_end:
+		return clampf((t - PAINT_AT) / WIPE, 0.0, 1.0)
+	return 1.0 + clampf((t - _paint_end) / UNDER, 0.0, 1.0)
 
 
 func _draw() -> void:
@@ -280,30 +276,28 @@ func _draw() -> void:
 	_draw_menu()
 
 
-## the title and its underline: a loaded brush stroke that runs dry into bristle hairlines, swept in after the word
+## the logo, brushed on in bands: each band shows up to the wipe's edge, which leans with the lettering and is ragged
 func _draw_title() -> void:
-	_title.draw(_title_node, _title_progress(), Ink.INK)
-	var g := clampf((t - _paint_end) / UNDER, 0.0, 1.0)
-	if g <= 0.0:
+	var k := _title_progress()
+	if k <= 0.0:
 		return
-	g = 1.0 - pow(1.0 - g, 2.0)
-	var l := _title.x0
-	var tw := _title.w
-	var pts := [Vector2(l - 10, 300), Vector2(l + tw * 0.35, 303), Vector2(l + tw * 0.75, 299), Vector2(l + tw + 14, 301)]
-	var full := Title.brush_path(pts, 13.0, 0.03, 0.45, 0.8, 901)
-	var half := full.size() / 2
-	var shown := maxi(2, int(half * g))
-	var part := full.slice(0, shown)
-	part.append_array(full.slice(full.size() - shown))
-	Ink.fill_stroke(_title_node, part, Ink.INK)
-	var r := Title.Rng.new(905)
-	for h in 6:   # the dry tail splitting into bristles
-		var yy := 296.0 + h * 1.9
-		var hx0 := l + tw * (0.62 + r.next() * 0.1)
-		var e1 := Vector2(l + tw + 30.0 + r.next() * 30.0, yy + (r.next() - 0.5) * 3.0)
-		var e2 := Vector2(l + tw + 50.0 + r.next() * 50.0, yy + (r.next() - 0.3) * 5.0)
-		if g > 0.8:
-			Ink.fill_stroke(_title_node, Title.brush_path([Vector2(hx0, yy), e1, e2], 1.3, 0.05, 0.6, 0.1, 910 + h), Color(Ink.INK, (g - 0.8) / 0.2), 0.5)
+	var sz := Vector2(LOGO_W, LOGO_W * LOGO.get_height() / LOGO.get_width())
+	if k >= 1.0:
+		var g := k - 1.0
+		var sc := 1.0 + PUNCH * (1.0 - g) * (1.0 - g)
+		_title_node.draw_texture_rect(LOGO, Rect2(LOGO_C - sz * sc / 2.0, sz * sc), false)
+		return
+	var tw := LOGO.get_width()
+	var th := LOGO.get_height()
+	var e := 1.0 - pow(1.0 - k, 2.0)
+	for i in BANDS:
+		var v0 := float(i) / BANDS
+		var v1 := float(i + 1) / BANDS
+		var u := clampf(e * (1.0 + LEAN + 0.1) - LEAN * (1.0 - (v0 + v1) * 0.5) + _rag[i], 0.0, 1.0)
+		if u <= 0.0:
+			continue
+		var dst := Rect2(LOGO_C.x - sz.x / 2.0, LOGO_C.y - sz.y / 2.0 + v0 * sz.y, sz.x * u, sz.y / BANDS + 0.5)
+		_title_node.draw_texture_rect_region(LOGO, dst, Rect2(0, v0 * th, tw * u, th / float(BANDS) + 0.5))
 
 
 func _draw_menu() -> void:

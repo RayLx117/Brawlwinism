@@ -112,8 +112,9 @@ Variants to try (swap the "chunky bold capitals" sentence):
 If a letter is wrong (Gemini often drops or doubles a letter in long words), reply: "Wrong spelling. Redo it spelled
 exactly B R A W L W I N I S M, nothing else changed."
 
-(The title now paints itself on stroke by stroke. A painted logo can't follow those strokes, so it'll come in as a fast
-brush-wipe from left to right with the splatter flicking in last.)
+**Done (2026-12-12):** Ray's logo is in (`game/ui/home/title.png`, 1807 x 578, came back already cut out). It's brushed on
+left to right with a ragged, slanted edge, then lands with a small punch. A sharper redo at about 3800 px wide would help
+on 4K screens.
 
 ## 7. Menu marks (green)
 
