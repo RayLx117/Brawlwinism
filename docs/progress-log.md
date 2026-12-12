@@ -24,9 +24,9 @@ What's done and what's next, newest first. Details and file references for each 
   A swing's first key now defaults to full length, and outside swings the length recovers fast. Test added.
 - Ray's 4th note: the Draw Cut's swing is in the elbows and shoulders, the wrist bending 15° at most (move field `wrist`,
   clamped in Sword.key_pose; the arm keys re-set so the forearms carry the blade).
-- Side swipes (`slash`, the Sweeping Cut): a white crescent swept round the body on a flat ellipse (the level cut seen from a
+- Side swipes (`slash`, the Sweeping Cut): a grey crescent (Ray: the blade's blur, halfway between its ink and its grey) swept round the body on a flat ellipse (the level cut seen from a
   little above: its leading end follows the blade's side-on length, fading toward the tail, the part behind the body drawn
-  behind it), plus a white streak over the blade from the hilt to the tip with the blade turned edge-on under it; the near
+  behind it), plus a grey streak over the blade from the hilt to the tip with the blade turned edge-on under it; the near
   half is drawn over every fighter; no ink hairlines or flecks on it (fighter_view.gd _draw_slash). Sky Draw doesn't use it
   (its blade turns in the plane, full length).
 - Sting replaced by the Sweeping Cut (id still sword_sting): a two-handed horizontal slash drawn side-on with `len`

@@ -6,7 +6,7 @@ extends RefCounted
 ##   two_hand    the off hand holds the grip too (through the recovery as well)
 ##   blade_dir   which way the blade turns into the first key (1 / -1)
 ##   wrist       the most the wrist bends off the forearm line in the keyed swing (radians): the swing is in the arms
-##   slash       a side swipe: while its hit is live the blade is drawn as a white slash (fighter_view.gd _draw_slash)
+##   slash       a side swipe: while its hit is live the blade is drawn as a grey blur slash (fighter_view.gd _draw_slash)
 ##   blade_abs   the blade held at this angle in the body frame (0 = point straight down)
 ##   fixed_pop   the pop is the same at any damage      keep_vx     no sideways push: they keep their own momentum
 ##   impale      a kill blow that runs them through: carried on the point until the move's fling_at frame, then flung off

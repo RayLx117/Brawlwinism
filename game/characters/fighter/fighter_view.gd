@@ -545,7 +545,7 @@ func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
 		w = lerp_angle(float(f.sw_prev), w, alpha)
 		tw = lerpf(float(f.tw_prev), tw, alpha)
 		sl = lerpf(float(f.sl_prev), sl, alpha)
-	if _slash_e(f) >= 0.0:   # a side swipe: the blade turned edge-on under its white slash
+	if _slash_e(f) >= 0.0:   # a side swipe: the blade turned edge-on under its grey slash
 		tw *= 0.3
 	var m := Sword.frame(hand, w, tw, Effects.reach(f) * sl)
 	var cut := NAN   # the floor line under the blade (world y)
@@ -572,10 +572,11 @@ func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
 		ci.draw_polygon(poly, PackedColorArray([Color.WHITE]), uv, SWORD_TEX)
 
 
-## a side swipe's cut (moves with `slash`): a white crescent swept round the body on a flat ellipse (a level cut seen from
+## a side swipe's cut (moves with `slash`): a grey crescent (the blade's blur) swept round the body on a flat ellipse (a level cut seen from
 ## a little above), its leading end on the blade, fading toward its tail; and the blade itself turned edge-on and covered
-## from the hilt to the tip by a white streak. The ellipse is set on the first frame (the blade's line, the pivot behind
+## from the hilt to the tip by a grey streak. The ellipse is set on the first frame (the blade's line, the pivot behind
 ## the hands) and rides with the hand; the leading end follows the blade's drawn length (side-on: cos of its turn).
+const SLASH_COL := Color8(110, 108, 103)   # the blade blurred: halfway between its ink and its grey
 const SLASH_K := 0.3          # the ellipse's flatness (its short axis over its long one)
 const SLASH_PIVOT := 0.55      # the pivot sits this many blade lengths behind the hilt
 const SLASH_SWEEP := [0.9, 2.0]  # the crescent's length (radians of the turn), first frame to last
@@ -646,8 +647,8 @@ func _draw_slash(ci: CanvasItem, f: Dictionary, hand: Transform2D, far := false)
 			outer.append(c + fwd * (r_out * cos(th)) - nrm * (r_out * SLASH_K * sin(th)))
 			inner.append(c + fwd * (ri * cos(th)) - nrm * (ri * SLASH_K * sin(th)))
 			var al := a * pow(u, 1.1)
-			cols_o.append(Color(1.0, 1.0, 1.0, al))
-			cols_i.append(Color(1.0, 1.0, 1.0, al * 0.3))
+			cols_o.append(Color(SLASH_COL, al))
+			cols_i.append(Color(SLASH_COL, al * 0.3))
 		inner.reverse()
 		cols_i.reverse()
 		var band := outer + inner
@@ -673,7 +674,7 @@ func _draw_slash(ci: CanvasItem, f: Dictionary, hand: Transform2D, far := false)
 		left.append(p + n * h)
 		right.append(p - n * h)
 	right.reverse()
-	Ink.fill(ci, left + right, Color(1.0, 1.0, 1.0, a * smoothstep(0.04, 0.3, sl)), 0.8)   # (gone as it turns into the screen)
+	Ink.fill(ci, left + right, Color(SLASH_COL, a * smoothstep(0.04, 0.3, sl)), 0.8)   # (gone as it turns into the screen)
 
 
 ## the fighter's skin colour index (the pause menu's colour switch sets it; view only)
