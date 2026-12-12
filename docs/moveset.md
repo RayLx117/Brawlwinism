@@ -80,7 +80,7 @@ to the fists' moves (`Moves._sword_pick`).
 
 | Move | Input | Notes |
 |---|---|---|
-| Draw Cut | Attack | Quick wind-up: hands at the shoulder, blade laid over the far shoulder behind the head; then a full-arm swing over the top and down through them on the diagonal, ending low in front. An `opener`: never chains from a link. |
+| Draw Cut | Attack | Quick wind-up: hands at the chin (the lead forearm behind the head with the blade), blade laid over the far shoulder behind the head; then a full-arm swing over the top and down through them on the diagonal, ending low in front. The swing is in the arms: the wrist bends 15° at most (`wrist`). An `opener`: never chains from a link. |
 | Sweeping Cut | Attack again | Two-handed horizontal slash: hands swept back past the rear hip (blade level behind), then the hips turn through and it comes round flat at waist height, wrapping behind the lead shoulder (`far`) and back round to guard. Drawn as a white slash while it hits (`slash`). |
 | Lunge Thrust | Side + Attack (also the string ender) | Off hand reaching out to measure, sword hand cocked back; a long low one-handed lunge. Kill blow. |
 | Rising Moon | Up + Attack | Blade low in front edge-up; meets them at the knees and sweeps up over the head. Launcher, jump-cancel on hit. |
@@ -88,7 +88,7 @@ to the fists' moves (`Moves._sword_pick`).
 | Passing Slash | Attack out of a dash | One hand, the trailing blade up over the shoulder and whipped through head height as the dash skids in. |
 | Quickdraw | Attack while sliding | Slide stance: sword at the hip as if sheathed. Drawn round the hips and cut up from their shins. Launcher. |
 | Crosscut | Attack in the air | Two big diagonal cuts, an X over your own body (`hits` windows): the first hangs them, the second lifts them. |
-| Sky Draw | Side + Attack in the air | A horizontal draw from the hip across them at reach. Drawn as a white slash while it hits (`slash`). |
+| Sky Draw | Side + Attack in the air | A horizontal draw from the hip across them at reach. |
 | Zenith | Up + Attack in the air | Runs them through overhead (`impale`), holds them a beat on the point, then flicks them off (`fling_at`): a kill. |
 | Falling Cleave | Down + Attack in the air | Hauled up over the head, then chopped from straight ahead down under your feet. A spike kill (edgeguard). |
 

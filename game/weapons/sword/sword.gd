@@ -174,6 +174,10 @@ static func key_pose(f: Dictionary, mv: Dictionary, t: float) -> bool:
 	q.fa1 = arm.x
 	q.fa2 = arm.y
 	f.sw = blade - arm_abs(q)
+	if mv.has("wrist"):   # the swing is in the arms: the wrist bends this much at most (eased in from the start pose)
+		var lim := float(mv.wrist) + PI * maxf(0.0, 1.0 - t / 4.0)
+		f.sw = clampf(wrapf(f.sw, -PI, PI), -lim, lim)
+		blade = arm_abs(q) + f.sw
 	if mv.get("two_hand", false):
 		off_hand(q, blade, f.tw)
 	elif mv.get("off_keys", false):   # the free arm keyed too: [direction, reach] like the grip

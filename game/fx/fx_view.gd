@@ -261,7 +261,7 @@ func _blade(f: Dictionary) -> void:
 	var guard := m * Sword.centre(0.0)
 	var last: Vector2 = h.tip
 	h.tip = tip
-	if blade and last != Vector2.INF:
+	if blade and last != Vector2.INF and not mv.get("slash", false):   # (no ink flecks over a white slash)
 		var vel := (tip - last) * 60.0
 		var sp := vel.length()
 		if sp >= SHED.speed:
@@ -271,6 +271,7 @@ func _blade(f: Dictionary) -> void:
 				_drop(guard.lerp(tip, u), vel * 0.12 * u + Vector2(_rng.randf_range(-25, 25), _rng.randf_range(-25, 25)),
 					_rng.randf_range(0.35, 0.8))
 	var live: bool = blade and f.mt >= mv.startup and f.mt < mv.startup + mv.active
+	live = live and not mv.get("slash", false)   # (a side swipe draws its own white slash: fighter_view.gd)
 	if not live:
 		h.live = false
 		return

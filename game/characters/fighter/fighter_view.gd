@@ -135,6 +135,9 @@ func _draw() -> void:
 		for f in sim.fighters:
 			if _drawn.has(f.id) and (f.st == "pinned") == pass_pinned:
 				draw_fighter(self, f)
+	for q in _slash_queue:   # side swipes' near halves and streaks, over the bodies they pass through
+		_draw_slash(self, q[0], q[1])
+	_slash_queue.clear()
 	for f in sim.fighters:
 		if _drawn.has(f.id):
 			_cooldowns(f)
@@ -482,6 +485,8 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 	if not ghost and GOO_BORDER:
 		_goo[f.id].draw(ci, B, _drawn[f.id][1], ink, xf, clampf(float(f.damage) / Ragdoll.cap(f), 0.0, 1.0))   # the liquid-ink border, under the parts; red with damage
 		_goo[f.id].shimmer(ci, _drawn[f.id][1])   # can't be hit: the border shimmers
+	if f.wpn != "" and f.st != "snipe":
+		_draw_slash(ci, f, xf * B.fa_hd, true)   # (a side swipe's turn behind the body)
 	for o in order:
 		if o[0] == "sword":
 			_draw_sword(ci, f, xf * B.fa_hd)
@@ -491,7 +496,10 @@ func draw_fighter(ci: CanvasItem, f: Dictionary, xf := Transform2D.IDENTITY, k :
 			continue
 		draw_skin(ci, skin, Skins.image(o[0], o[1]), xf * B[o[0]], wash, shade_mod)
 	if f.wpn != "" and f.st != "snipe":
-		_draw_slash(ci, f, xf * B.fa_hd)
+		if ci == self and not ghost:   # over everyone it cuts through: drawn once all the fighters are down
+			_slash_queue.append([f, xf * B.fa_hd])
+		else:
+			_draw_slash(ci, f, xf * B.fa_hd)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -537,6 +545,8 @@ func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
 		w = lerp_angle(float(f.sw_prev), w, alpha)
 		tw = lerpf(float(f.tw_prev), tw, alpha)
 		sl = lerpf(float(f.sl_prev), sl, alpha)
+	if _slash_e(f) >= 0.0:   # a side swipe: the blade turned edge-on under its white slash
+		tw *= 0.3
 	var m := Sword.frame(hand, w, tw, Effects.reach(f) * sl)
 	var cut := NAN   # the floor line under the blade (world y)
 	if f.st != "ragdoll" and f.st != "dead":
@@ -562,58 +572,108 @@ func _draw_sword(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
 		ci.draw_polygon(poly, PackedColorArray([Color.WHITE]), uv, SWORD_TEX)
 
 
-## a side swipe's cut (moves with `slash`): while its hit is live the blade is covered by a sharp white diamond with a thin
-## ink edge, set where the blade lay on the first hit frame (it then rides with the hand, keeping that angle); it zips off
-## toward the tip and thins out as it goes
-const SLASH_W := 4.2      # half its width at the widest, sword space
-const SLASH_U := [-0.04, 1.22]   # from just past the guard to past the tip (along the blade)
-const SLASH_PEAK := 0.58  # where along it it's widest
-const SLASH_N := 14       # points down each side
-var _slash := {}          # fighter id -> the blade's frame on the first hit frame, its origin against the hand (view only)
+## a side swipe's cut (moves with `slash`): a white crescent swept round the body on a flat ellipse (a level cut seen from
+## a little above), its leading end on the blade, fading toward its tail; and the blade itself turned edge-on and covered
+## from the hilt to the tip by a white streak. The ellipse is set on the first frame (the blade's line, the pivot behind
+## the hands) and rides with the hand; the leading end follows the blade's drawn length (side-on: cos of its turn).
+const SLASH_K := 0.3          # the ellipse's flatness (its short axis over its long one)
+const SLASH_PIVOT := 0.55      # the pivot sits this many blade lengths behind the hilt
+const SLASH_SWEEP := [0.9, 2.0]  # the crescent's length (radians of the turn), first frame to last
+const SLASH_N := 22            # points along it
+const SLASH_CORE := 4.2        # the streak over the blade: half its width at the widest (px)
+var _slash_queue := []        # [fighter, lead hand] drawn after all the fighters this frame
+var _slash := {}               # fighter id -> [the blade's line (unit), its length, the pivot against the hand] (view only)
 
 
-func _draw_slash(ci: CanvasItem, f: Dictionary, hand: Transform2D) -> void:
+## how far through its slash a fighter is (0..1), or -1 when there's none
+func _slash_e(f: Dictionary) -> float:
 	var mv: Dictionary = Moves.MOVES.get(f.move, {}) if f.st == "attack" else {}
 	if not mv.get("slash", false):
-		_slash.erase(f.id)
-		return
+		return -1.0
 	var t := float(f.mt) - 1.0 + alpha   # (the drawn pose is between the last two frames)
-	var t0 := float(mv.startup) - 1.0
-	var dur := float(mv.active) + 1.0
-	if t < t0:
-		_slash.erase(f.id)
+	var t0 := float(mv.startup) - 0.5
+	var dur := float(mv.active) + 2.0
+	if t < t0 or t > t0 + dur:
+		return -1.0
+	return (t - t0) / dur
+
+
+## far: the part of the turn behind the body (drawn before the body), else the near part and the streak (drawn over it)
+func _draw_slash(ci: CanvasItem, f: Dictionary, hand: Transform2D, far := false) -> void:
+	var e := _slash_e(f)
+	if e < 0.0:
+		if not far and (f.st != "attack" or float(f.mt) < float(Moves.MOVES.get(f.move, {}).get("startup", 0))):
+			_slash.erase(f.id)
 		return
-	if t > t0 + dur:
-		return
+	var mv: Dictionary = Moves.MOVES[f.move]
+	var w: float = f.sw if alpha >= 0.999 else lerp_angle(float(f.sw_prev), float(f.sw), alpha)
+	var sl: float = f.sl if alpha >= 0.999 else lerpf(float(f.sl_prev), float(f.sl), alpha)
+	var reach := Effects.reach(f)
 	if not _slash.has(f.id):
-		var w: float = f.sw if alpha >= 0.999 else lerp_angle(float(f.sw_prev), float(f.sw), alpha)
-		var m0 := Sword.frame(hand, w, 1.0, Effects.reach(f))
-		_slash[f.id] = Transform2D(m0.x, m0.y, m0.origin - hand.origin)
-	var e := clampf((t - t0) / dur, 0.0, 1.0)
-	var wide := lerpf(0.75, 1.0, minf(1.0, e / 0.2)) if e < 0.2 else lerpf(1.0, 0.12, pow((e - 0.2) / 0.8, 1.3))
-	var u0: float = lerpf(SLASH_U[0], SLASH_PEAK + 0.1, pow(e, 1.6))   # the tail zips off toward the tip
-	var u1: float = SLASH_U[1]
-	var a := 1.0 if e < 0.7 else 1.0 - (e - 0.7) / 0.3
-	var m: Transform2D = _slash[f.id]
-	m.origin += hand.origin
+		var mf := Sword.frame(hand, w, 1.0, reach)
+		var hilt := mf * Sword.centre(0.0)
+		var tip := mf * Sword.centre(1.0)
+		var lb := (tip - hilt).length()
+		var fwd := (tip - hilt) / maxf(0.001, lb)
+		_slash[f.id] = [fwd, lb, hilt - fwd * SLASH_PIVOT * lb - hand.origin]
+	var fwd: Vector2 = _slash[f.id][0]
+	var lb: float = _slash[f.id][1]
+	var c: Vector2 = hand.origin + _slash[f.id][2]
+	var nrm := Vector2(-fwd.y, fwd.x)
+	if nrm.y < 0.0:
+		nrm = -nrm   # (toward the screen's bottom: the near side of the turn)
+	var t := float(f.mt) - 1.0 + alpha
+	var lead := acos(clampf(sl, 0.0, 1.0)) * (-1.0 if t < float(mv.startup) else 1.0)
+	var late := maxf(0.0, (e - 0.45) / 0.55)
+	var sweep := lerpf(SLASH_SWEEP[0], SLASH_SWEEP[1], minf(1.0, e * 3.0)) * (1.0 - 0.85 * pow(late, 1.3))
+	var a := 1.0 - pow(late, 1.5)
+	var r_out := (SLASH_PIVOT + 1.06) * lb
+	c -= nrm * 2.0   # (the band sits a touch over the blade's line, so its leading end covers it)
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	# the tip's crescent: a band along the outer ellipse, as wide as SLASH_BAND blade lengths at the lead and sharp at the
+	# tail, white fading toward the tail and toward its inner edge; split where the turn crosses behind the body (th > 0)
+	var tail := lead - sweep
+	var cuts := [maxf(tail, 0.0), lead] if far else [tail, minf(lead, 0.0)]
+	if cuts[1] > cuts[0]:
+		var outer := PackedVector2Array()
+		var inner := PackedVector2Array()
+		var cols_o := PackedColorArray()
+		var cols_i := PackedColorArray()
+		for i in SLASH_N + 1:
+			var th: float = lerpf(cuts[0], cuts[1], float(i) / SLASH_N)
+			var u := (th - tail) / maxf(0.001, sweep)   # tail 0 > lead 1
+			var ri := lerpf(r_out, SLASH_PIVOT * lb, smoothstep(0.0, 1.0, u))
+			outer.append(c + fwd * (r_out * cos(th)) - nrm * (r_out * SLASH_K * sin(th)))
+			inner.append(c + fwd * (ri * cos(th)) - nrm * (ri * SLASH_K * sin(th)))
+			var al := a * pow(u, 1.1)
+			cols_o.append(Color(1.0, 1.0, 1.0, al))
+			cols_i.append(Color(1.0, 1.0, 1.0, al * 0.3))
+		inner.reverse()
+		cols_i.reverse()
+		var band := outer + inner
+		if Geometry2D.triangulate_polygon(band).size() > 0:
+			ci.draw_polygon(band, cols_o + cols_i)
+		var edge := PackedColorArray()   # a faint ink hairline along the outer edge, strongest at the lead
+		for i in outer.size():
+			edge.append(Color(Ink.INK, 0.6 * cols_o[i].a))
+		ci.draw_polyline_colors(outer, edge, 1.2, true)
+	if far or Sword.far(f):
+		return
+	# the streak over the blade, hilt to tip: along the blade exactly as it's drawn (edge-on), its width in screen pixels
+	var tw: float = f.tw if alpha >= 0.999 else lerpf(float(f.tw_prev), float(f.tw), alpha)
+	var m := Sword.frame(hand, w, tw * 0.3, reach * sl)
 	var left := PackedVector2Array()
 	var right := PackedVector2Array()
-	for i in SLASH_N + 1:
-		var u := lerpf(u0, u1, float(i) / SLASH_N)
-		var c := Sword.centre(u)
-		var d := Sword.centre(u + 0.01) - c
-		var nrm := Vector2(d.y, -d.x).normalized()
-		var span := (u - u0) / (SLASH_PEAK - u0) if u < SLASH_PEAK else (u1 - u) / (u1 - SLASH_PEAK)
-		var h := SLASH_W * wide * pow(clampf(span, 0.0, 1.0), 0.85)
-		left.append(m * (c + nrm * h))
-		right.append(m * (c - nrm * h))
+	for i in 15:
+		var u := lerpf(-0.14, 1.12, float(i) / 14.0)
+		var p: Vector2 = m * Sword.centre(u)
+		var d: Vector2 = m * Sword.centre(u + 0.01) - p
+		var n := Vector2(-d.y, d.x).normalized()
+		var h := SLASH_CORE * pow(clampf(minf(0.55 + (u + 0.14) / 0.6, (1.12 - u) / 0.55), 0.0, 1.0), 0.7)
+		left.append(p + n * h)
+		right.append(p - n * h)
 	right.reverse()
-	var poly := left + right
-	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
-	Ink.fill(ci, poly, Color(1.0, 1.0, 1.0, a), 0.0)
-	var ring := poly.duplicate()
-	ring.append(poly[0])
-	ci.draw_polyline(ring, Color(Ink.INK, 0.85 * a), 1.3, true)
+	Ink.fill(ci, left + right, Color(1.0, 1.0, 1.0, a * smoothstep(0.04, 0.3, sl)), 0.8)   # (gone as it turns into the screen)
 
 
 ## the fighter's skin colour index (the pause menu's colour switch sets it; view only)

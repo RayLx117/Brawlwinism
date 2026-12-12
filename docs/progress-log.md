@@ -22,8 +22,13 @@ What's done and what's next, newest first. Details and file references for each 
   forearm and hand go behind the head with it (key `far_arm`); more foreshortening over the top for the diagonal.
 - Bug: a side-on (shortened) blade carried into the next swing (any move without `len` keys kept the starting length).
   A swing's first key now defaults to full length, and outside swings the length recovers fast. Test added.
-- Side swipes (`slash`: Sweeping Cut, Sky Draw): while the hit is live the blade is covered by a sharp white diamond with a
-  thin ink edge, held at its first-hit-frame angle, zipping off toward the tip as it fades (fighter_view.gd _draw_slash).
+- Ray's 4th note: the Draw Cut's swing is in the elbows and shoulders, the wrist bending 15° at most (move field `wrist`,
+  clamped in Sword.key_pose; the arm keys re-set so the forearms carry the blade).
+- Side swipes (`slash`, the Sweeping Cut): a white crescent swept round the body on a flat ellipse (the level cut seen from a
+  little above: its leading end follows the blade's side-on length, fading toward the tail, the part behind the body drawn
+  behind it), plus a white streak over the blade from the hilt to the tip with the blade turned edge-on under it; the near
+  half is drawn over every fighter; no ink hairlines or flecks on it (fighter_view.gd _draw_slash). Sky Draw doesn't use it
+  (its blade turns in the plane, full length).
 - Sting replaced by the Sweeping Cut (id still sword_sting): a two-handed horizontal slash drawn side-on with `len`
   (blade level behind the rear hip, round flat at waist height, wrapping behind the lead shoulder, back round to guard);
   new key `far` draws the blade behind the body; the torso turns with it (`sp`, move `twist`). Same reach and numbers.
