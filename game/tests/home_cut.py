@@ -172,7 +172,7 @@ def water():
 	return rects
 
 
-def reeds_birds():
+def reeds():
 	img = load("reeds-birds.webp")
 	k = img.shape[1] / 3840.0
 	reeds = []
@@ -183,11 +183,6 @@ def reeds_birds():
 		a, (cx, cy) = crop_alpha(a)
 		save(a, "reed%02d.png" % i)
 		reeds.append(a.shape[1])
-	for i in range(4):
-		x0 = int((900 - 60 + i * 540) * k)
-		x1 = int((900 + 480 + i * 540) * k)
-		a, _ = crop_alpha(key_green(img[820:1060, x0:x1]))
-		save(a, "bird%d.png" % i)
 
 
 def menu():
@@ -220,6 +215,6 @@ if __name__ == "__main__":
 	mist()
 	shore()
 	write_data(water())
-	reeds_birds()
+	reeds()
 	menu()
 	print("written to", os.path.abspath(OUT))

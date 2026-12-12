@@ -5,7 +5,7 @@ What's done and what's next, newest first. Details and file references for each 
 ## Next (Ray, 2026-12-11)
 
 - Home screen repaint (Ray, 2026-12-12; docs/home-art/README.md): all Gemini art in. Scene, reflection (made from the
-  mountains), mist, painted glints, reeds (bending in slices), birds (3 wing frames), menu underline and pointer, the logo
+  mountains), mist, painted glints, reeds (bending in slices), the birds back to the live bending V strokes (Ray: painted frames too choppy), menu underline and pointer, the logo
   (brush-wipe reveal and punch). The shore: still sand; every 7 s a wave runs up it (foam rim, thin water), slides back
   (lace left behind) and leaves a wet band that dries (home_view.gd _draw_shore; WAVE, REACH). Waiting for Ray's look.
 - The sword (Ray: "build the sword moves", 2026-12-11; design docs/sword-moveset.md): all 11 moves built and every combo

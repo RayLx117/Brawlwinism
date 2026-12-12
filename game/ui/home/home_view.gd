@@ -1,9 +1,9 @@
 extends Node2D
 ## The home screen (the game opens here): misty mountains across a lake under a red-ochre sun with a flock of birds looping
-## round it, reeds in the near corners, the beach along the bottom, and the "Brawlwinism" logo. Every layer is Ray's painting
+## round it, reeds in the near corners, the beach along the bottom, and the "Brawlwinism" logo. Every layer but the birds is Ray's painting
 ## (Gemini sheets in docs/home-art/, cut into ui/home/art/ by tests/home_cut.py); the motion is live: the reflection shimmering
 ## in slices, glints drifting on the lake, mist banks sliding between the ridges, waves running up the still sand and sliding
-## back (a foam rim, lace left behind, the wet band drying), reeds swaying, birds beating their wings.
+## back (a foam rim, lace left behind, the wet band drying), reeds swaying, the birds (brushed live, two bending strokes each) beating their wings.
 ## On opening, the logo is brushed on left to right with a ragged, slanted edge, lands with a small punch, and the menu
 ## fades up (any press skips ahead). UI only: what a row does is up to the host (main.gd).
 
@@ -27,7 +27,6 @@ const REEDS := [preload("res://ui/home/art/reed00.png"), preload("res://ui/home/
 	preload("res://ui/home/art/reed06.png"), preload("res://ui/home/art/reed07.png"), preload("res://ui/home/art/reed08.png"),
 	preload("res://ui/home/art/reed09.png"), preload("res://ui/home/art/reed10.png"), preload("res://ui/home/art/reed11.png")]
 const CATTAILS := [2, 5, 8, 11]   # the reeds with a seed head
-const BIRDS := [preload("res://ui/home/art/bird0.png"), preload("res://ui/home/art/bird1.png"), preload("res://ui/home/art/bird2.png")]   # wings up, level, down
 const UNDERLINES := [preload("res://ui/home/art/under0.png"), preload("res://ui/home/art/under1.png"), preload("res://ui/home/art/under2.png")]
 const TICKS := [preload("res://ui/home/art/tick0.png"), preload("res://ui/home/art/tick1.png"), preload("res://ui/home/art/tick2.png")]
 
@@ -281,18 +280,18 @@ func _draw() -> void:
 			var y1: float = q.y - h * u1
 			draw_primitive(PackedVector2Array([Vector2(q.x - w / 2.0 + o0, y0), Vector2(q.x + w / 2.0 + o0, y0), Vector2(q.x + w / 2.0 + o1, y1), Vector2(q.x - w / 2.0 + o1, y1)]),
 				col, PackedVector2Array([Vector2(0, 1.0 - u0), Vector2(1, 1.0 - u0), Vector2(1, 1.0 - u1), Vector2(0, 1.0 - u1)]), tex)
-	for b in _birds:   # a slow figure-of-eight round the sky by the sun, each bird on its own beat
+	var bird_col := Color8(42, 44, 50, 158)
+	for b in _birds:   # a slow figure-of-eight round the sky by the sun, each bird two bending brush strokes on its own beat
 		var a: float = t * TAU / LOOP + b.ph
 		var x: float = FLOCK[0] + sin(a) * FLOCK[2] + b.off.x + sin(t * 0.5 + b.ph * 3.0) * 8.0
 		var yb: float = FLOCK[1] + sin(2.0 * a) * FLOCK[3] * 0.6 + b.off.y + cos(t * 0.7 + b.ph) * 5.0
 		var dir := 1.0 if cos(a) >= 0.0 else -1.0
 		var wb := sin(t * b.flap + b.fp)
-		var tex: Texture2D = BIRDS[0 if wb > 0.4 else (2 if wb < -0.4 else 1)]
-		var bw: float = b.s * 2.6
-		var bh := bw * tex.get_height() / tex.get_width()
-		draw_set_transform(Vector2(x, yb), 0.0, Vector2(dir, 1.0))
-		draw_texture_rect(tex, Rect2(-bw / 2.0, -bh / 2.0, bw, bh), false, Color(1, 1, 1, 0.65))
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+		var s: float = b.s
+		var tip := -s * (0.15 + 0.55 * wb)
+		var mid_y := yb - s * 0.32 - wb * s * 0.15
+		Ink.fill_stroke(self, Title.brush_path([Vector2(x - s * dir, yb + tip), Vector2(x - s * 0.45 * dir, mid_y), Vector2(x, yb)], 1.7, 0.05, 0.15, 0.0, 530), bird_col, 0.5)
+		Ink.fill_stroke(self, Title.brush_path([Vector2(x, yb), Vector2(x + s * 0.45 * dir, mid_y), Vector2(x + s * 0.9 * dir, yb + tip * 0.9)], 1.5, 0.15, 0.6, 0.0, 531), bird_col, 0.5)
 	_draw_menu()
 
 

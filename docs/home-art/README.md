@@ -114,7 +114,7 @@ exactly B R A W L W I N I S M, nothing else changed."
 
 **All in (2026-12-12):** every sheet came back and is in the game: originals in `gemini/`, cut by
 `python3 game/tests/home_cut.py` into `game/ui/home/art/` (and `art_data.gd`: the glint boxes and the sand's top edge).
-Bird 4 (a doubled bird) isn't used; the green title is the same as the cut-out one. Ray's logo is in (`game/ui/home/title.png`, 1807 x 578, came back already cut out). It's brushed on
+The painted birds were dropped (Ray: too choppy); the birds stay brushed live as bending V strokes; the green title is the same as the cut-out one. Ray's logo is in (`game/ui/home/title.png`, 1807 x 578, came back already cut out). It's brushed on
 left to right with a ragged, slanted edge, then lands with a small punch. A sharper redo at about 3800 px wide would help
 on 4K screens.
 
