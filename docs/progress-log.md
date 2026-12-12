@@ -11,6 +11,17 @@ What's done and what's next, newest first. Details and file references for each 
   critique in chat) are optional, and if any come back, ease stage_art_drowned.py FADE so it still looks the same. Open: a
   thunder sound (needs a recorded file), the name (no water any more).
 
+## 2026-12-12: the pause menu, Ray's fixes
+
+- A section (Practice Tools, Settings) is entered only with ok or a click, never right; hovering its rows doesn't enter it.
+- Resume, Main Menu and Exit Game leave the right side blank.
+- Up / down step at a steady rate (pause_view.gd MOVE_GAP 0.12 s, held or mashed), and the stick holds a direction until
+  it's back past a lower line (controls.gd STICK_FALL), so it can't flicker into a run of presses.
+- Every choice row (video settings, stage, colours) opens a drop-down of its values (an ink card: up / down, ok or a click
+  picks, back / left / a click outside closes it unchanged; it scrolls past 8). Left goes back to the menu on every row but
+  a level's bar (volume, shake), which keeps left / right. Switches flip with ok / a click. Host API: choices,
+  choice_index, set_choice (main.gd; Video.options / index / set_index).
+
 ## 2026-12-12: Ray's sword pass, the Flash Cut and the sprint
 
 - Sprinting (and the ground dash) carries the sword at the hip like the slide, both hands on it (Sword.RUN_HOLD, the

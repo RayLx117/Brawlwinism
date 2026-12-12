@@ -1,7 +1,7 @@
 extends SceneTree
 ## Screenshot tool (tests and previews, never shipped): loads a scene, lets it run some frames, saves the window as a PNG.
 ##   xvfb-run godot --path game --rendering-driver opengl3 --audio-driver Dummy --script res://tests/capture.gd -- \
-##     scene=res://boot/launcher.tscn frames=30 out=/tmp/shot.png [every=N count=K] [pause=N [intab=1]] [dg=1] [cd=1] (every/count: save K frames, N apart;
+##     scene=res://boot/launcher.tscn frames=30 out=/tmp/shot.png [every=N count=K] [pause=N [intab=1] [drop=<row id>]] [dg=1] [cd=1] (every/count: save K frames, N apart;
 ##     pause: the pause menu open, row N picked; cd: card, parry and air dash cooldowns running on the player, the bot dazed)
 
 var args := {}
@@ -37,6 +37,9 @@ func _initialize() -> void:
 		node.pause_view._pick(int(args.pause) if args.pause != "" else 0)
 		if args.has("intab"):   # and enter the picked section (intab=1)
 			node.pause_view._activate_side(node.pause_view.sel)
+		if args.has("drop"):   # and open a choice row's drop-down (drop=<row id>, e.g. vmode)
+			node.pause_view.focus_row(args.drop)
+			node.pause_view._activate_row(node.pause_view.psel)
 
 
 func _process(_delta: float) -> bool:

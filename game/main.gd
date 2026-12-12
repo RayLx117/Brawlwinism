@@ -383,6 +383,41 @@ func step_choice(id: String, d: int) -> void:
 	_save_settings()
 
 
+## a choice row's values for its drop-down: [[name, tint (alpha 0: none)], ...], the one it's on, and picking one
+func choices(id: String) -> Array:
+	if id == "stage":
+		return Stage.played().map(func(m): return [Stage.get_map(m).name, Color(0, 0, 0, 0)])
+	if id.begins_with("v"):
+		return Video.options(video, id).map(func(n): return [n, Color(0, 0, 0, 0)])
+	return Skins.COLOURS.map(func(c): return [c[1], c[2]])
+
+
+func choice_index(id: String) -> int:
+	if id == "stage":
+		return maxi(0, Stage.played().find(sim.map_id))
+	if id.begins_with("v"):
+		return Video.index(video, id)
+	return colours[0 if id == "colour" else 1]
+
+
+func set_choice(id: String, i: int) -> void:
+	if id == "stage":
+		var ids := Stage.played()
+		if ids[clampi(i, 0, ids.size() - 1)] != sim.map_id:
+			set_map(ids[clampi(i, 0, ids.size() - 1)])
+			_save_settings()
+		return
+	if id.begins_with("v"):
+		Video.set_index(video, id, i)
+		_apply_video()
+		_save_settings()
+		return
+	var c := 0 if id == "colour" else 1
+	colours[c] = clampi(i, 0, Skins.COLOURS.size() - 1)
+	fighter_view.colour[c] = colours[c]
+	_save_settings()
+
+
 func level(id: String) -> float:
 	match id:
 		"volume":

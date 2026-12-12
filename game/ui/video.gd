@@ -120,6 +120,55 @@ static func step(v: Dictionary, id: String, d: int) -> void:
 			v.fps = FPS[posmod(FPS.find(v.fps) + d, FPS.size())]
 
 
+## a row's values, by name, for its drop-down, the one it's on now, and setting it to one of them
+static func options(v: Dictionary, id: String) -> Array:
+	match id:
+		"vmode":
+			return MODES.duplicate()
+		"vres":
+			return resolutions(v).map(func(r): return "%d × %d" % [r.x, r.y])
+		"vscreen":
+			var out := []
+			for i in screen_count():
+				out.append("Monitor %d" % (i + 1))
+			return out
+		"vfps":
+			return FPS.map(func(n): return "Unlimited" if n == 0 else "%d" % n)
+	return []
+
+
+static func index(v: Dictionary, id: String) -> int:
+	match id:
+		"vmode":
+			return v.mode
+		"vres":
+			var rs := resolutions(v)
+			var at := 0
+			for i in rs.size():
+				if rs[i].x <= v.res[0]:
+					at = i
+			return at
+		"vscreen":
+			return _screen(v)
+		"vfps":
+			return maxi(0, FPS.find(v.fps))
+	return 0
+
+
+static func set_index(v: Dictionary, id: String, i: int) -> void:
+	match id:
+		"vmode":
+			v.mode = clampi(i, 0, MODES.size() - 1)
+		"vres":
+			var rs := resolutions(v)
+			var r: Vector2i = rs[clampi(i, 0, rs.size() - 1)]
+			v.res = [r.x, r.y]
+		"vscreen":
+			v.screen = clampi(i, 0, screen_count() - 1)
+		"vfps":
+			v.fps = FPS[clampi(i, 0, FPS.size() - 1)]
+
+
 ## whether a row can change now: the resolution only in a window, the monitor only with more than one
 static func enabled(v: Dictionary, id: String) -> bool:
 	match id:

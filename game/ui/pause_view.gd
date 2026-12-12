@@ -1,9 +1,12 @@
 extends Node2D
 ## The pause menu (Esc / Start): a wash of paper over the frozen fight and one ink-bordered sheet split in two. On the left
 ## the menu: Resume, Practice Tools, Settings, Main Menu, Exit Game (asks yes / no first). On the right the picked section's
-## rows (grouped under small headings), previewed while you browse the left and entered with ok / right (back with B / Esc). No bumper tabs, so it never clashes with the card screens' tabs. Keyboard, controller and mouse
-## (hover picks, click activates). Cosmetic and UI only: what a row does is up to the host (main.gd), through act(id),
-## toggle / set_toggle, level / set_level, choice / choice_tint / step_choice and enabled(id).
+## rows (grouped under small headings), previewed while you browse the left and entered only with ok or a click (back with
+## B / Esc / left); a menu row with no section leaves the right blank. A choice opens a drop-down of its values (up / down,
+## ok picks, back closes). Up / down never step faster than MOVE_GAP. No bumper tabs, so it never clashes with the card
+## screens' tabs. Keyboard, controller and mouse (hover picks, click activates). Cosmetic and UI only: what a row does is up
+## to the host (main.gd), through act(id), toggle / set_toggle, level / set_level, choice / choice_tint / choices /
+## choice_index / set_choice and enabled(id).
 
 const Ink = preload("res://art/ink.gd")
 const Type = preload("res://ui/type.gd")
@@ -31,6 +34,12 @@ const OPEN := 0.14         # s: the sheet drops in this fast
 const SWEEP := 0.12        # s: the picked row's underline sweeps in this fast
 const POP_RISE := 0.16     # s: the Controls pop-up rises this fast
 const CPOP := Rect2(130, 330, 1020, 382)
+const MOVE_GAP := 0.12     # s: the least time between two up / down steps (held or mashed), so the pick never races off
+const DROP_X0 := VAL_X0 - 24.0   # a choice's drop-down: its card...
+const DROP_X1 := VAL_X1 + 12.0
+const DROW := 32.0         # ...its rows...
+const DROP_MAX := 8        # ...at most this many shown (it scrolls)
+const DROP_OPEN := 0.09    # s: it opens this fast
 const CROW := 24.0
 const CONTROLS := [   # [what it does, keyboard, controller]
 	["Move", "A D  or  ← →", "Left stick / D-pad"],
@@ -55,8 +64,8 @@ var side := [
 	["Exit Game", "quit", "exit"],
 ]
 ## each section's rows: [label, id, kind]; "head" a small heading (never picked); "act" runs host.act(id) ("controls" opens the
-## Controls pop-up); "toggle" flips host.toggle(id); "level" steps host.level(id) (0..1) by a tenth with left / right (ok and a
-## click step it up, wrapping; a click on the bar sets it there); "choice" steps host.step_choice(id, d)
+## Controls pop-up); "toggle" flips host.toggle(id) (ok / a click); "level" steps host.level(id) (0..1) by a tenth with left /
+## right (ok and a click step it up, wrapping; a click on the bar sets it there); "choice" opens its drop-down (host.choices)
 const TABS := {
 	"practice": [
 		["Round", "", "head"],
@@ -101,6 +110,8 @@ var _ct := 0.0
 var _confirm := false      # the Exit Game yes / no card is up...
 var _yes := false          # ...and Yes is picked (No is, by default)
 var _last_mouse := Vector2(-999, -999)
+var _gap := 0.0            # s until up / down may step again
+var _drop := {}            # the open drop-down: { id, row, sel, top (first row shown), list: [[name, tint], ...], t }
 
 
 func _ready() -> void:
@@ -116,6 +127,8 @@ func open() -> void:
 	_sel_t = 0.0
 	_controls = false
 	_confirm = false
+	_drop = {}
+	_gap = 0.0
 	_k = {}
 	for rows in TABS.values():
 		for it in rows:
@@ -129,6 +142,7 @@ func close() -> void:
 	visible = false
 	_controls = false
 	_confirm = false
+	_drop = {}
 
 
 ## open with the focus on a section row (back from the card screens: on Select Cards / Bot's Cards)
@@ -160,6 +174,16 @@ func _pickable(it: Array) -> bool:
 
 ## one drawn frame of menu input: ui = the presses since the last frame (controls.gd take_ui())
 func step(ui: Dictionary, delta: float) -> void:
+	ui = ui.duplicate()
+	_gap -= delta
+	for a in ["up", "down"]:   # a steady rate: a step only once MOVE_GAP has passed since the last
+		if ui.has(a):
+			if _gap > 0.0:
+				ui.erase(a)
+			else:
+				_gap = MOVE_GAP
+	if not _drop.is_empty():
+		_drop.t += delta
 	_t += delta
 	_sel_t += delta
 	_ct += delta
@@ -176,6 +200,8 @@ func step(ui: Dictionary, delta: float) -> void:
 			_answer(_yes)
 		elif ui.has("back") or ui.has("pause"):
 			_answer(false)
+	elif not _drop.is_empty():
+		_step_drop(ui)
 	elif in_tab:
 		_step_tab(ui)
 	elif ui.has("pause") or ui.has("back"):
@@ -186,17 +212,18 @@ func step(ui: Dictionary, delta: float) -> void:
 			_pick((sel + n - 1) % n)
 		if ui.has("down"):
 			_pick((sel + 1) % n)
-		if ui.has("ok") or (ui.has("right") and side[sel][2] == "tab"):
+		if ui.has("ok"):   # (only ok enters a section: right does nothing here)
 			_activate_side(sel)
 	queue_redraw()
 
 
 func _step_tab(ui: Dictionary) -> void:
-	if ui.has("pause") or ui.has("back"):
+	var rs := rows()
+	var lvl: bool = rs[psel][2] == "level" and _pickable(rs[psel])
+	if ui.has("pause") or ui.has("back") or (ui.has("left") and not lvl):   # (left goes back, except on a level's bar)
 		in_tab = false
 		_sel_t = 0.0
 		return
-	var rs := rows()
 	if ui.has("up"):
 		_pick_row(_next_row(-1))
 	if ui.has("down"):
@@ -206,16 +233,70 @@ func _step_tab(ui: Dictionary) -> void:
 		return
 	if ui.has("ok"):
 		_activate_row(psel)
-	for d in [-1, 1]:
-		if not ui.has("left" if d < 0 else "right"):
-			continue
-		match it[2]:
-			"toggle":
-				host.set_toggle(it[1], d > 0)
-			"choice":
-				host.step_choice(it[1], d)
-			"level":
+	if it[2] == "level":
+		for d in [-1, 1]:
+			if ui.has("left" if d < 0 else "right"):
 				host.set_level(it[1], host.level(it[1]) + 0.1 * d)
+
+
+## the open drop-down: up / down pick, ok sets it, back / left closes it as it was
+func _step_drop(ui: Dictionary) -> void:
+	if ui.has("pause") or ui.has("back") or ui.has("left"):
+		_drop = {}
+		return
+	if ui.has("up"):
+		_drop_pick(_drop.sel - 1)
+	if ui.has("down"):
+		_drop_pick(_drop.sel + 1)
+	if ui.has("ok"):
+		_drop_set(_drop.sel)
+
+
+func _drop_pick(i: int) -> void:
+	var n: int = _drop.list.size()
+	_drop.sel = clampi(i, 0, n - 1)
+	_drop.top = clampi(_drop.top, _drop.sel - DROP_MAX + 1, _drop.sel)
+
+
+func _drop_set(i: int) -> void:
+	var id: String = _drop.id
+	_drop = {}
+	if i != host.choice_index(id):
+		host.set_choice(id, i)
+
+
+func _open_drop(i: int) -> void:
+	var it: Array = rows()[i]
+	if not host.has_method("choices"):   # (a host without lists: step it on)
+		host.step_choice(it[1], 1)
+		return
+	var list: Array = host.choices(it[1])
+	if list.is_empty():
+		return
+	var at := clampi(int(host.choice_index(it[1])), 0, list.size() - 1)
+	_drop = { "id": it[1], "row": i, "sel": at, "top": clampi(at - DROP_MAX / 2, 0, maxi(0, list.size() - DROP_MAX)), "list": list,
+		"t": 0.0 }
+
+
+## the drop-down's card (under its row, or over it when there's no room below)
+func _drop_rect() -> Rect2:
+	var n := mini(DROP_MAX, _drop.list.size())
+	var h := n * DROW + 16.0
+	var y := ROW0 + float(_drop.row) * PROW
+	var top := y + 18.0
+	if top + h > Y1 - 12.0:
+		top = y - 18.0 - h
+	return Rect2(DROP_X0, top, DROP_X1 - DROP_X0, h)
+
+
+## the drop-down row at p (its index in the list), -1 off the rows
+func _drop_at(p: Vector2) -> int:
+	var r := _drop_rect()
+	if not r.has_point(p):
+		return -1
+	var k := int(floor((p.y - r.position.y - 8.0) / DROW))
+	var i: int = _drop.top + k
+	return i if k >= 0 and k < mini(DROP_MAX, _drop.list.size()) and i < _drop.list.size() else -1
 
 
 ## the next row that can change, d rows on (wrapping)
@@ -288,7 +369,7 @@ func _activate_row(i: int) -> void:
 		"toggle":
 			host.set_toggle(it[1], not host.toggle(it[1]))
 		"choice":
-			host.step_choice(it[1], 1)
+			_open_drop(i)
 		"level":
 			var lv: float = host.level(it[1]) + 0.1
 			host.set_level(it[1], 0.0 if lv > 1.05 else lv)
@@ -302,7 +383,7 @@ func _side_at(p: Vector2) -> int:
 
 
 func _row_at(p: Vector2) -> int:
-	if p.x < DIV_X or p.x > X1:
+	if p.x < DIV_X or p.x > X1 or side[sel][2] != "tab":
 		return -1
 	var i := roundi((p.y - ROW0) / PROW)
 	return i if i >= 0 and i < rows().size() and absf(p.y - (ROW0 + i * PROW)) < PROW * 0.5 else -1
@@ -318,25 +399,37 @@ func _input(e: InputEvent) -> void:
 			var at := _confirm_at(p)
 			if at >= 0:
 				_yes = at == 1
+		elif p.distance_to(_last_mouse) > 3.0 and not _drop.is_empty():
+			_last_mouse = p
+			var k := _drop_at(p)
+			if k >= 0:
+				_drop.sel = k
 		elif p.distance_to(_last_mouse) > 3.0 and not _controls:   # only real movement picks, so a resting cursor can't fight the keys
 			_last_mouse = p
-			var i := _side_at(p)
+			var i := _side_at(p) if not in_tab else -1   # (in a section the menu only answers a click)
 			if i >= 0:
-				in_tab = false
 				_pick(i)
-			else:
+			elif in_tab:   # (outside a section its rows only answer a click)
 				var j := _row_at(p)
 				if j >= 0 and _pickable(rows()[j]):
-					if not in_tab:
-						in_tab = true
-						_sel_t = 0.0
 					_pick_row(j)
+	elif e is InputEventMouseButton and e.pressed and not _drop.is_empty() and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		get_viewport().set_input_as_handled()
+		var n: int = _drop.list.size()
+		_drop.top = clampi(_drop.top + (1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, maxi(0, n - DROP_MAX))
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		get_viewport().set_input_as_handled()
 		if _controls:
 			_controls = false
 			return
 		var mp := get_local_mouse_position()
+		if not _drop.is_empty():   # a value picks it; anywhere else closes the list as it was
+			var k := _drop_at(mp)
+			if k >= 0:
+				_drop_set(k)
+			elif not _drop_rect().has_point(mp):
+				_drop = {}
+			return
 		if _confirm:
 			var at := _confirm_at(mp)
 			if at >= 0:
@@ -350,15 +443,15 @@ func _input(e: InputEvent) -> void:
 			_pick(i)
 			_activate_side(i)
 			return
+		if side[sel][2] != "tab":
+			return
 		var j := _row_at(mp)
 		if j < 0 or not _pickable(rows()[j]):
 			return
 		in_tab = true
 		_pick_row(j)
 		var it: Array = rows()[j]
-		if it[2] == "choice" and mp.x < (VAL_X0 + VAL_X1) * 0.5:   # the left half steps back
-			host.step_choice(it[1], -1)
-		elif it[2] == "level" and mp.x >= LEVEL_X - 8.0:   # on the bar: set it there
+		if it[2] == "level" and mp.x >= LEVEL_X - 8.0:   # on the bar: set it there
 			host.set_level(it[1], clampf((mp.x - LEVEL_X + 6.0) / (LEVEL_STEP * 10.0), 0.0, 1.0))
 		else:
 			_activate_row(j)
@@ -377,7 +470,9 @@ func _draw() -> void:
 		Vector2(DIV_X + 1, Y1 - 30)]), 3.0, 0.05, 0.5, 0.5, 405), Color(Ink.INK, 0.45 * e))
 	_draw_side(e)
 	_draw_tab(e)
-	var hint := "B / Esc: back" if in_tab else "Esc: resume"
+	if not _drop.is_empty():
+		_draw_drop(e)
+	var hint := "B / Esc: close" if not _drop.is_empty() else ("B / Esc / ←: back" if in_tab else "Esc: resume")
 	MI.text(self, Type.italic(500), hint, Vector2(X1 - 30, Y1 - 18), 15, Color(Ink.INK, 0.5 * e), 1)
 	draw_set_transform(Vector2.ZERO)
 	if _controls:
@@ -437,6 +532,8 @@ func _draw_side(e: float) -> void:
 
 ## the picked section on the right: its title and rows (faded while the menu has the focus)
 func _draw_tab(e: float) -> void:
+	if side[sel][2] != "tab":   # a menu row with no section: the right stays blank
+		return
 	var f := e * (1.0 if in_tab else 0.6)
 	var name := ""
 	for it in side:
@@ -469,27 +566,67 @@ func _draw_tab(e: float) -> void:
 			"level":
 				_level_bar(y, host.level(it[1]), a)
 			"choice":
-				_choice(y, host.choice(it[1]), host.choice_tint(it[1]), on, a, 530 + i)
+				_choice(y, host.choice(it[1]), host.choice_tint(it[1]), on, a, 530 + i, not _drop.is_empty() and _drop.row == i)
 
 
-## a choice: ‹ its name › (and a dab of the colour before the name, for the skin colours)
-func _choice(y: float, name: String, tint: Color, on: bool, e: float, seed: int) -> void:
+## a choice: its value on a faint brush rule, with a small ink chevron at the right that opens the drop-down (and a dab of
+## the colour before the name, for the skin colours)
+func _choice(y: float, name: String, tint: Color, on: bool, e: float, seed: int, open := false) -> void:
 	var col := Ink.INK if on else MI.DIM
 	var font := Type.italic(600)
-	MI.text(self, font, "‹", Vector2(VAL_X0, y + 8), 25, Color(col, col.a * e))
-	MI.text(self, font, "›", Vector2(VAL_X1, y + 8), 25, Color(col, col.a * e), 1)
-	var mid := (VAL_X0 + VAL_X1) * 0.5 + 2.0
+	Ink.fill_stroke(self, Ink.brush_path(PackedVector2Array([Vector2(VAL_X0 - 6, y + 14), Vector2(VAL_X1 + 4, y + 13)]), 1.4, 0.1, 0.5, 0.3, seed),
+		Color(Ink.INK, (0.35 if on else 0.16) * e))
+	var cx := VAL_X1 - 3.0   # the chevron: down (up while its list is open)
+	var dy := -3.0 if open else 3.0
+	Ink.fill_stroke(self, Ink.brush_path(PackedVector2Array([Vector2(cx - 6, y - dy), Vector2(cx, y + dy), Vector2(cx + 6, y - dy)]), 2.2, 0.15, 0.6, 0.6, seed + 7),
+		Color(col, col.a * e))
+	var mid := (VAL_X0 + VAL_X1 - 16.0) * 0.5
+	_value(y, name, tint, mid, Color(col, col.a * e), seed)
+
+
+## a value's name centred at mid (the colour's dab before it)
+func _value(y: float, name: String, tint: Color, mid: float, col: Color, seed: int, size := 18) -> void:
+	var font := Type.italic(600)
 	if tint.a > 0.0:
 		mid += 10.0
-		var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var r := RandomNumberGenerator.new()   # the dab: a wobbly wash of the colour, before the name
 		r.seed = seed
 		var dab := PackedVector2Array()
 		for j in 14:
 			var ang := TAU * j / 14.0
 			dab.append(Vector2(mid - w * 0.5 - 14.0, y) + Vector2(cos(ang), sin(ang)) * (6.5 + r.randf() * 1.6))
-		draw_colored_polygon(dab, Color(tint, 0.85 * e))
-	MI.text(self, font, name, Vector2(mid, y + 7), 18, Color(col, col.a * e), 0)
+		draw_colored_polygon(dab, Color(tint, 0.85 * col.a))
+	MI.text(self, font, name, Vector2(mid, y + 7), size, col, 0)
+
+
+## the open drop-down: an ink card under its row, its values listed (the picked one underlined, the one it's on now
+## ticked), faint marks over the top or bottom edge when it scrolls
+func _draw_drop(e: float) -> void:
+	var u := MI.pop(minf(1.0, _drop.t / DROP_OPEN))
+	var r := _drop_rect()
+	var a := e * minf(1.0, _drop.t / DROP_OPEN)
+	draw_set_transform(Vector2(r.get_center().x * (1.0 - u), r.position.y * (1.0 - u)), 0.0, Vector2(u, u))
+	MI.card(self, r, 601 + int(_drop.row), a)
+	var now := int(host.choice_index(_drop.id))
+	var n: int = _drop.list.size()
+	var mid := r.get_center().x
+	for k in mini(DROP_MAX, n):
+		var i: int = _drop.top + k
+		var y := r.position.y + 8.0 + (k + 0.5) * DROW
+		var on: bool = i == _drop.sel
+		var it: Array = _drop.list[i]
+		var col := Ink.INK if on else MI.DIM
+		_value(y, str(it[0]), it[1], mid, Color(col, col.a * a), 610 + i, 19)
+		if on:
+			var w := Type.italic(600).get_string_size(str(it[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+			MI.underline(self, mid - w * 0.5, w, y, 1.0, 640 + i)
+		if i == now:
+			MI.tick(self, r.position.x + 18.0, y, 680 + i, Color(Ink.INK, 0.7 * a))
+	for edge in [[_drop.top > 0, r.position.y + 6.0], [_drop.top + DROP_MAX < n, r.end.y - 6.0]]:   # more above / below
+		if edge[0]:
+			MI.text(self, Type.italic(700), "· · ·", Vector2(mid, edge[1] + 5.0), 16, Color(Ink.INK, 0.45 * a), 0)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## a level: ten slanted ink dashes, solid up to the level and faint past it, growing taller to the right

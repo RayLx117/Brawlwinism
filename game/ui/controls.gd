@@ -25,8 +25,9 @@ const MOUSE := { MOUSE_BUTTON_LEFT: ["attack"], MOUSE_BUTTON_RIGHT: ["ability"] 
 const BITS := { "left": In.LEFT, "right": In.RIGHT, "up": In.UP, "down": In.DOWN, "jump": In.JUMP, "attack": In.ATTACK,
 	"shift": In.SHIFT, "ability": In.ABILITY, "snipe": In.SNIPE }
 const STICK_DEAD := 0.35
+const STICK_FALL := 0.15   # a held direction lets go only this far back inside its line
 const TRIGGER := 0.4
-const REPEAT := [0.4, 0.11]   # s: a stick held in a direction steps a menu again after the first, then this often
+const REPEAT := [0.4, 0.13]   # s: a stick held in a direction steps a menu again after the first, then this often
 
 var _held := {}        # action -> how many sources hold it
 var _pressed := {}     # actions pressed since the last packet
@@ -94,10 +95,16 @@ func _poll_pads(dt := 0.0) -> void:
 		var v := Vector2(_axis(d, JOY_AXIS_LEFT_X), _axis(d, JOY_AXIS_LEFT_Y))
 		if v.length() > STICK_DEAD:
 			stick = v
-			if v.x < -STICK_DEAD: now["left"] = true
-			if v.x > STICK_DEAD: now["right"] = true
-			if v.y < -0.5: now["up"] = true
-			if v.y > 0.5: now["down"] = true
+		# a direction held stays held until the stick comes back past a lower line (so a stick resting near the line can't
+		# flicker into a run of presses and send a menu racing)
+		var hx := STICK_DEAD - (STICK_FALL if _pad_axes.has("left") else 0.0)
+		if v.x < -hx: now["left"] = true
+		hx = STICK_DEAD - (STICK_FALL if _pad_axes.has("right") else 0.0)
+		if v.x > hx: now["right"] = true
+		var hy := 0.5 - (STICK_FALL if _pad_axes.has("up") else 0.0)
+		if v.y < -hy: now["up"] = true
+		hy = 0.5 - (STICK_FALL if _pad_axes.has("down") else 0.0)
+		if v.y > hy: now["down"] = true
 		if _axis(d, JOY_AXIS_TRIGGER_LEFT) > TRIGGER or _axis(d, JOY_AXIS_TRIGGER_RIGHT) > TRIGGER:
 			now["shift"] = true
 	for a in now:
