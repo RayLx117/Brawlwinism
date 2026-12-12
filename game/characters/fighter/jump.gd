@@ -7,6 +7,7 @@ const Moves = preload("res://weapons/fists/moves.gd")
 const State = preload("res://characters/fighter/state.gd")
 const Dash = preload("res://characters/fighter/dash.gd")
 const Attack = preload("res://characters/fighter/attack.gd")
+const NoScope = preload("res://cards/no_scope_shot.gd")
 
 
 static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int) -> void:
@@ -19,7 +20,7 @@ static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int
 		return
 	var can := false
 	match f.st:
-		"free", "dash", "slide":
+		"free", "dash", "slide", "snipe":   # (No Scope: jumping with the rifle out)
 			can = true
 		"airdash":   # a double jump out of an air dash, once it's under way
 			can = f.st_t >= State.F_AIR_DASH_CANCEL
@@ -34,6 +35,8 @@ static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int
 	var wall: bool = not f.ground and f.coyote <= 0 and f.wall_coyote > 0
 	if not grounded and not wall and f.jumps <= 0:
 		return
+	if f.st == "snipe" and not grounded and not wall and int(f.snipe.get("t", 0)) > NoScope.TRICK_BY:
+		return   # No Scope: the 360 only early in the shot (its somersault comes round before the shot); none after
 	f.jbuf = 0
 	if f.st == "dash":
 		f.vx = f.dash_v.x * T.DASH_END_SPEED   # a dash-jump keeps the run
@@ -43,7 +46,8 @@ static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int
 	elif f.st in ["airdash", "chase"]:
 		Dash.end_airdash(f)   # keeps the dash's sideways speed
 		f.float_t = 0
-	State.set_state(f, "free")
+	if f.st != "snipe":
+		State.set_state(f, "free")
 	f.fastfall = false
 	if wall:   # wall jump: holding toward the wall climbs it, anything else kicks off it
 		var wd: int = -f.wall_n   # the way the wall is
@@ -68,6 +72,8 @@ static func jump(sim: Dictionary, f: Dictionary, inp: PackedInt32Array, dir: int
 		f.jumps -= 1
 		f.vy = -T.DOUBLE_JUMP_V
 		f.flip = T.F(T.FLIP_TIME)
+		if f.st == "snipe" and not f.snipe.fired:
+			f.snipe.trick = true   # the 360 no scope: a double jump before the shot hits harder (cards/no_scope_shot.gd)
 		State.event(sim, "djump", f)
 
 

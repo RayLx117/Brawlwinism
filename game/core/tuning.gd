@@ -17,6 +17,7 @@ const WALK_TIME := 0.1          # ...for this long, then it opens into the run (
 const GROUND_ACCEL := 3200.0    # speeding up toward the target speed
 const GROUND_TURN := 5200.0     # pushing against your own motion (skid and turn)
 const GROUND_FRICTION := 3600.0 # no input: stops from a full run in under 0.1 s
+const SNIPE_WALK := 200.0       # No Scope: walking with the rifle up (px/s)
 const CROUCH_SPEED := 110.0
 const CROUCH_ACCEL := 2000.0
 

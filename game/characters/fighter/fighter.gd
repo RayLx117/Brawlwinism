@@ -100,7 +100,8 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 			f.parry_cd = f.parry_cd_was
 			State.event(sim, "parry_cancel", f)
 			Dash.try_dash(sim, f, Dash.snap8(a) if not f.ground else a, true)
-	var locked: bool = f.st in ["hitstun", "parried", "parry", "parrylock", "land", "snipe"]
+	var locked: bool = f.st in ["hitstun", "parried", "parry", "parrylock", "land"]
+	var aiming: bool = f.st == "snipe"   # No Scope's rifle out: free to move and jump, but no attacks, dashes or parries
 	var dir := 0 if locked else In.dir_x(inp)
 	var down := not locked and In.held(inp, In.DOWN)
 	var up := not locked and In.held(inp, In.UP)
@@ -110,7 +111,7 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 	if not locked:
 		if In.pressed(inp, In.JUMP):
 			f.jbuf = T.F(T.JUMP_BUFFER)
-		if In.pressed(inp, In.ATTACK):
+		if In.pressed(inp, In.ATTACK) and not aiming:
 			f.abuf = State.ATTACK_BUFFER
 	else:
 		f.jbuf = 0
@@ -121,7 +122,9 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 	# ---- Shift: a dash with a direction, a parry without one. Both cancel a normal attack. Just after landing a hit, Shift
 	# and a direction is the chase dash instead (any of 8 ways, even from the ground)
 	var chase_aim := In.aim(inp) if not locked else Vector2.ZERO
-	if not locked and In.pressed(inp, In.SHIFT) and chase_aim.length() > 0.1 and Dash.can_chase(f, Dash.snap8(chase_aim)):
+	if aiming:
+		pass
+	elif not locked and In.pressed(inp, In.SHIFT) and chase_aim.length() > 0.1 and Dash.can_chase(f, Dash.snap8(chase_aim)):
 		Dash.chase(sim, f, Dash.snap8(chase_aim))
 	elif not locked and not (f.st in ["airdash", "chase"]) and In.pressed(inp, In.SHIFT):
 		if f.ground:
@@ -233,19 +236,19 @@ static func step(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> void:
 
 	# ---- fast fall: down in the air, once near the top of the jump or coming down; or a tap of down to cancel an aerial
 	# that hit, once its hit frames are over
-	if not f.ground and In.pressed(inp, In.DOWN) and not locked and Attack.cancel_ok(f):
+	if not f.ground and In.pressed(inp, In.DOWN) and not locked and not aiming and Attack.cancel_ok(f):
 		State.set_state(f, "free")
 		f.vy = maxf(f.vy, 0.0)
 	# ---- drop-through platforms: standing on one, a press of down drops you through it; holding down in the air you fall
 	# through them (the fast fall waits a moment, so a drop starts as a plain fall)
-	if f.st == "free" and f.ground and not locked and In.pressed(inp, In.DOWN) and Stage.is_platform(map, f.x, f.y):
+	if f.st in ["free", "snipe"] and f.ground and not locked and In.pressed(inp, In.DOWN) and Stage.is_platform(map, f.x, f.y):
 		f.ground = false
 		f.coyote = 0
 		f.drop = State.F_DROP
 		State.event(sim, "drop", f)
 	elif not f.ground and down:
 		f.drop = maxi(f.drop, 1)
-	if f.st == "free" and not f.ground and down and not f.fastfall and f.vy > T.FAST_FALL_FROM and f.drop <= State.F_DROP - T.F(T.DROP_FALL_WAIT):
+	if f.st in ["free", "snipe"] and not f.ground and down and not f.fastfall and f.vy > T.FAST_FALL_FROM and f.drop <= State.F_DROP - T.F(T.DROP_FALL_WAIT):
 		f.fastfall = true
 		if f.float_t <= 0:   # (straight out of a dodge or a hit float it builds up from the speed you have: no snap)
 			f.vy = maxf(f.vy, T.FAST_FALL_KICK)

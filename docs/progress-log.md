@@ -11,6 +11,18 @@ What's done and what's next, newest first. Details and file references for each 
   critique in chat) are optional, and if any come back, ease stage_art_drowned.py FADE so it still looks the same. Open: a
   thunder sound (needs a recorded file), the name (no water any more).
 
+## 2026-12-12: No Scope, Ray's pass
+
+- Free to move with the rifle out: an aiming walk on the ground (tuning SNIPE_WALK; kneels only when still), full air
+  control, jumps, fast fall, drop-through; no attacks, dashes or parries. Facing stays on the target.
+- The 360: a double jump while aiming somersaults with the rifle (the spin turns it all); allowed only up to TRICK_BY
+  (frame 18 of 42) so it has come round before the shot; it hits for 110% damage and 125% launch (TRICK_DMG, TRICK_KB).
+- The shot line is the hitbox: from the very back of the stock straight down the barrel and out of the muzzle, using the
+  arms as drawn (the arm fit moved to Rig.fit_arms, so the sim's rifle sits where it's painted); drawn under the fighters,
+  so it runs behind the rifle. The muzzle flash sits on the bore (BORE).
+- A big exit splat out of the target's back (fx_view EXIT_SPLAT: a dense stamp and 70 drops, 95 for the 360, that land
+  on the stage).
+
 ## 2026-12-12: the pause menu, Ray's fixes
 
 - A section (Practice Tools, Settings) is entered only with ok or a click, never right; hovering its rows doesn't enter it.

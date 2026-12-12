@@ -164,6 +164,28 @@ static func arm_ik(tl: float, t: Vector2) -> Vector2:
 	return best
 
 
+## the painted body is stockier than the sim's skeleton: on screen the arms hang from higher up the chest (the shoulder at the
+## top of the painted chest, not low in it) and a little shorter, keeping every angle. Hitboxes stay on the sim's bones; only No
+## Scope's shot uses it (it flies down the rifle as drawn). (Ray 2026-12-10: the cross looked long and came out of the lower torso.)
+const ARM_RAISE := 4.0   # rig units up the chest
+const ARM_LEN := 0.88    # share of the sim's arm lengths
+
+static func fit_arms(b: Dictionary) -> void:
+	if not b.has("chest"):
+		return
+	var up_chest: Vector2 = (b.chest as Transform2D).basis_xform(Vector2(0, -ARM_RAISE))
+	for a in ["fa", "ba"]:
+		var up: Transform2D = b[a + "_up"]
+		var lo: Transform2D = b[a + "_lo"]
+		var hd: Transform2D = b[a + "_hd"]
+		up.origin += up_chest
+		lo.origin = up.origin + up.basis_xform(Vector2(0, LEN_UPPER_ARM * ARM_LEN))
+		hd.origin = lo.origin + lo.basis_xform(Vector2(0, LEN_FOREARM * ARM_LEN))
+		b[a + "_up"] = up
+		b[a + "_lo"] = lo
+		b[a + "_hd"] = hd
+
+
 # ---------------------------------------------------------------- hurtboxes
 ## ovals riding each part, in that part's own space: [cx, cy, rx, ry]
 const HURT := {

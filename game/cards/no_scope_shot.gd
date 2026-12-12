@@ -2,8 +2,11 @@ extends RefCounted
 ## No Scope (passive card), ported from the prototype: when an enemy is ragdolled and the card is ready, a red crosshair marks
 ## them; X whips out a sniper and shoots them, through the ragdoll (an exception: ragdolls can't normally be hit).
 ## The shot takes ANIM: the rifle whipped from over the back (WHIP), swung onto the target and tracking their torso right up to
-## the shot (it's on them to time a parry), then the shot; the rifle stays up HOLD more. The shot is a line straight through
-## their torso and on across the screen: that line is the hitbox. On the ground the shooter drops to one knee.
+## the shot (it's on them to time a parry), then the shot; the rifle stays up HOLD more. The shot is a line out of the muzzle
+## along the barrel, through their torso and on across the screen: that line is the hitbox. The shooter is free to move all
+## the while (an aiming walk on the ground, kneeling when still; full air control; jumps). A double jump before the shot is
+## the 360: the somersault turns the rifle with the body and hits harder (TRICK_DMG, TRICK_KB); it's only allowed early
+## (TRICK_BY), so it has come round before the shot.
 ## The kb / pop are half a full horizontal kill, scaled by their damage as usual; the shot restarts their ragdoll, added to how
 ## they're already flying. Sim side (rollback-ready: frames, all state in f.snipe and f.card_cd); drawn by no_scope_view.gd.
 ## Card cooldowns live here too (f.card_cd: id -> [frames left, full length]); the HUD shows them as badges.
@@ -25,14 +28,19 @@ const ANIM := 42           # frames from the press to the shot
 const WHIP := 19           # the whip over the back
 const HOLD := 15           # the rifle stays up after the shot
 const RANGE := 2600.0
+const TRICK_DMG := 1.1     # a double jump before the shot (the 360): this much more damage...
+const TRICK_KB := 1.25     # ...and this much more launch
+const TRICK_BY := 18       # frames into the shot: the last a double jump can come, so its somersault (the rifle turning with
+                           # the body) has come all the way round before the shot (ANIM); none after it till the rifle's away
+const BORE := 1.3          # the barrel's line above the grip (rifle units; the muzzle's middle in the art)
 const SCALE := 1.35        # the rifle's size (px per rifle unit)
 ## how it's held once shouldered: the trigger hand GRIP_DOWN px below the eye line; FORE where the far hand holds the handguard
-## (rifle units); REACH how straight the far arm is; STOCK where the stock is cut short at the shoulder; MAG where the near fist
+## (rifle units); REACH how straight the far arm is; STOCK the back of the stock as cut short at the shoulder; MAG where the near fist
 ## holds it (rifle units)
 const GRIP_DOWN := 3.0
 const FORE := Vector2(25.0, 6.5)
 const REACH := 0.97
-const STOCK := -9.0
+const STOCK := -11.0
 const MAG := Vector2(13.5, 6.0)
 const MUZZLE := 92.0
 const BACK := 2.55         # the whip starts with the lead arm here against the torso, back behind the shoulder
@@ -95,7 +103,7 @@ static func try_fire(sim: Dictionary, f: Dictionary, inp: PackedInt32Array) -> b
 	start_cd(f, ID, CD)
 	State.set_state(f, "snipe")
 	f.abuf = 0
-	f.snipe = { "t": 0, "at": aim_of(o), "tid": o.id, "fired": false }
+	f.snipe = { "t": 0, "at": aim_of(o), "tid": o.id, "fired": false, "ft": -1, "trick": false }
 	f.facing = int(signf(f.snipe.at.x - f.x)) if f.snipe.at.x != f.x else f.facing
 	State.event(sim, "snipe_draw", f)
 	return true
@@ -116,34 +124,45 @@ static func step(sim: Dictionary, f: Dictionary) -> void:
 		S.at = aim_of(o)
 		if absf(S.at.x - f.x) > 1.0:
 			f.facing = int(signf(S.at.x - f.x))
-	if not S.fired and S.t >= ANIM:
+	# (a safety: mid-somersault the shot waits for the barrel to come back round; TRICK_BY keeps that from happening)
+	var spinning: bool = f.flip > 0 and (f.rot < PI or absf(wrapf(f.rot, -PI, PI)) > 0.12)
+	if not S.fired and S.t >= ANIM and not spinning:
 		S.fired = true
+		S.ft = S.t
 		_shoot(sim, f, o if alive else {})
-	if S.t >= ANIM + HOLD:
+	if S.fired and S.t >= S.ft + HOLD:
 		f.snipe = {}
 		State.set_state(f, "free")
 
 
 static func _shoot(sim: Dictionary, f: Dictionary, o: Dictionary) -> void:
 	var S: Dictionary = f.snipe
-	var fr := rifle_frame(f.R, f)
-	var at: Vector2 = S.at
-	# the round starts at the back of the (cut) stock, on the barrel's line, so a target pressed right up against the shooter
-	# still gets shot forward, never backward out of the muzzle
-	var origin: Vector2 = fr.h + (fr.u * STOCK - fr.p) * SCALE
-	var u := (at - origin).normalized() if at.distance_to(origin) > 0.5 else Vector2(f.facing, 0.0)
+	# the round flies straight down the barrel of the rifle as it's drawn (the painted arms hang higher than the sim's: Rig.fit_arms),
+	# from the very back of the (cut) stock, so a target pressed right up against the shooter still gets shot forward
+	var B: Dictionary = f.R.duplicate()
+	Rig.fit_arms(B)
+	var fr := rifle_frame(B, f)
+	var u: Vector2 = fr.u
+	var line: Vector2 = fr.h - (fr.p as Vector2) * BORE * SCALE   # the barrel's line at the grip
+	var origin: Vector2 = line + u * STOCK * SCALE
 	var hit = null
+	var out = null   # where it comes out of their back
 	if not o.is_empty():
 		var shapes := Rig.hurt_shapes(o.R)
 		var d := 0.0
 		while d <= RANGE:
 			var q := origin + u * d
-			if Rig.hurt_hit(shapes, q, 6.0):
+			if hit == null and Rig.hurt_hit(shapes, q, 6.0):
 				hit = q
+			elif hit != null and not Rig.hurt_hit(shapes, q, 0.0):
+				out = q
 				break
 			d += 6.0
+		if hit != null and out == null:
+			out = hit
 	sim.events.append({ "type": "snipe", "f": f.id, "x0": origin.x, "y0": origin.y, "x1": origin.x + u.x * RANGE, "y1": origin.y + u.y * RANGE,
-		"hit": hit != null, "hx": hit.x if hit != null else 0.0, "hy": hit.y if hit != null else 0.0, "ux": u.x, "uy": u.y })
+		"hit": hit != null, "hx": hit.x if hit != null else 0.0, "hy": hit.y if hit != null else 0.0, "ux": u.x, "uy": u.y,
+		"ex": out.x if out != null else 0.0, "ey": out.y if out != null else 0.0, "trick": S.trick, "parried": hit != null and o.st == "parry" })
 	if hit == null:
 		return
 	var dir := signf(u.x) if u.x != 0.0 else float(f.facing)
@@ -153,12 +172,18 @@ static func _shoot(sim: Dictionary, f: Dictionary, o: Dictionary) -> void:
 		o.parry_ready = 18
 		Effects.proc(sim, o, "parried", hit)
 		return
-	Effects.add_damage(sim, o, DMG, f.id, hit)
-	var ls := Ragdoll.kill_scale(o.damage, Ragdoll.cap(o))
+	var boost: float = TRICK_KB if S.trick else 1.0
+	Effects.add_damage(sim, o, DMG * (TRICK_DMG if S.trick else 1.0), f.id, hit)
+	var ls := Ragdoll.kill_scale(o.damage, Ragdoll.cap(o)) * boost
 	var rag: bool = o.st == "ragdoll"
 	Ragdoll.start(sim, o, (o.vx if rag else 0.0) + dir * KB * ls, minf(o.vy if rag else 0.0, 0.0) - POP * ls, dir * SPIN, Ragdoll.rag_time(o.damage, Ragdoll.cap(o)), false)
 	o.combo = 0
 	Effects.proc(sim, f, "No Scope", hit)
+
+
+## kneeling for the shot: on the ground and standing still (moving, it's an aiming walk)
+static func kneeling(f: Dictionary) -> bool:
+	return f.ground and absf(f.vx) < 40.0
 
 
 # ---- the rifle's frame and the pose (shared with the view)
@@ -181,6 +206,18 @@ static func hold(R: Dictionary, at: Vector2) -> Dictionary:
 	return { "h": s + u * a + p * GRIP_DOWN, "u": u }
 
 
+## the aim's way along the barrel in rig R: from the shoulder to the target as the body stands upright, turned with the body's
+## spin (a somersault turns the rifle with it: the 360)
+static func aim_u(R: Dictionary, f: Dictionary, at: Vector2) -> Vector2:
+	var a: float = float(f.rot) * f.facing
+	if a == 0.0 or not R.has("centre"):
+		return hold(R, at).u
+	var c: Vector2 = R.centre
+	var s0 := c + (shoulder(R) - c).rotated(-a)
+	var u0 := (at - s0).normalized() if at.distance_to(s0) > 0.5 else Vector2(1, 0)
+	return u0.rotated(a)
+
+
 ## whichever side of the barrel faces down, so the scope stays on top
 static func _down(u: Vector2) -> Vector2:
 	var p := Vector2(-u.y, u.x)
@@ -195,18 +232,19 @@ static func rifle_frame(R: Dictionary, f: Dictionary) -> Dictionary:
 	var u := lo.y.normalized()
 	var S: Dictionary = f.snipe
 	if not S.is_empty():
-		var h := hold(R, S.at)
+		var aim := aim_u(R, f, S.at)
 		var e := clampf((float(S.t) - WHIP * 0.55) / (WHIP * 0.45 + 3.0), 0.0, 1.0)
 		var k := e * e * (3.0 - 2.0 * e)
 		var a0 := u.angle()
-		u = Vector2.from_angle(a0 + wrapf((h.u as Vector2).angle() - a0, -PI, PI) * k)
+		u = Vector2.from_angle(a0 + wrapf(aim.angle() - a0, -PI, PI) * k)
 	var p := _down(u)
 	var g := fist - (u * MAG.x + p * MAG.y) * SCALE
 	return { "h": g, "u": u, "p": p, "m": g + u * MUZZLE * SCALE - p * SCALE }
 
 
-## the pose while the rifle is out: whipped over the back, then shouldered on the aim; on one knee on the ground. tg: the pose it
-## would have had; build: builds a rig from a pose (fighter.gd's, passed in so this file needn't know the body)
+## the pose while the rifle is out: whipped over the back, then shouldered on the aim; on one knee when still on the ground (the
+## legs walk, jump and somersault as usual otherwise). tg: the pose it would have had; build: builds an upright rig (no spin)
+## from a pose (fighter.gd's, passed in so this file needn't know the body): the arms aim as if upright and the spin turns it all
 static func pose(f: Dictionary, tg: Dictionary, build: Callable) -> Dictionary:
 	var S: Dictionary = f.snipe
 	var out := tg.duplicate()
@@ -214,13 +252,14 @@ static func pose(f: Dictionary, tg: Dictionary, build: Callable) -> Dictionary:
 	var at: Vector2 = S.at
 	var phi := atan2(sy - at.y, maxf(1.0, absf(at.x - f.x)))   # how far above level the target is
 	# the chest turns to face the target (within what a body can do); the arms then hold the rifle the same way every time
-	out.tl = clampf((KNEEL.tl if f.ground else 0.1) - phi, -1.1, 0.9)
+	var kneel := kneeling(f)
+	out.tl = clampf((KNEEL.tl if kneel else 0.1) - phi, -1.1, 0.9)
 	out.hp = 0.0
 	out.ab = 0.0
 	out.ch = 0.0
 	out.hd = 0.08
 	out.sp = 0.0
-	if f.ground:   # down on one knee: front foot planted forward with its knee up, back knee on the floor, shin flat behind
+	if kneel:   # down on one knee: front foot planted forward with its knee up, back knee on the floor, shin flat behind
 		var fl := Rig.leg_ik(KNEEL.fx, KNEEL.fy)
 		out.fl1 = fl.x
 		out.fl2 = fl.y
@@ -231,7 +270,7 @@ static func pose(f: Dictionary, tg: Dictionary, build: Callable) -> Dictionary:
 		out.dx = 0.0
 	var aim_abs := -PI / 2.0 - phi
 	var hold_a: float = aim_abs - out.tl
-	var kick := 0.25 * maxf(0.0, 1.0 - float(S.t - ANIM) / 7.2) if S.fired else 0.0
+	var kick := 0.25 * maxf(0.0, 1.0 - float(S.t - S.ft) / 7.2) if S.fired else 0.0
 	# both hands placed by IK on the shouldered rifle: the near fist on the mag, the far arm out nearly straight to the handguard
 	var R: Dictionary = build.call(out)
 	var h := hold(R, at)

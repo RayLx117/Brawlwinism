@@ -40,6 +40,10 @@ const DROPS := [3, 5, 8, 14]            # impact drops for light, medium, heavy,
 const DROP_FLY := 2.0                    # s a drop that never meets a surface keeps falling before it's dropped
 const KICK := [1.5, 2.5, 4.0, 9.0]       # camera kick (px) along the hit
 const MAX_DROPS := 260
+## No Scope's exit splat: drops (normal, the 360), the cone's half-angle, speeds (px/s), an upward toss (px/s), sizes (px)
+## and a second, denser stamp blown out the back (dots, reach px, sizes px, life s)
+const EXIT_SPLAT := { "n": [70, 95], "spread": 0.6, "v": [300.0, 1300.0], "lift": 260.0, "r": [1.4, 4.6],
+	"dots": 40, "reach": 56.0, "dot_r": [1.5, 4.5], "life": 0.32 }
 ## sword swing hairlines: n points from `from` (0 guard, 1 tip) along the blade; each line lasts a life picked in this range per
 ## swing (s), so they trail different lengths; width (px), alpha, speed (px/s) where a line starts to show / is at full
 ## strength, sub = samples per sim frame
@@ -104,6 +108,9 @@ func on_frame(events: Array) -> void:
 				_parry(e)
 			"ko":
 				_ko(e)
+			"snipe":
+				if e.hit and not e.parried:
+					_exit_splat(e)
 	for f in sim.fighters:
 		_track(f)
 
@@ -360,6 +367,24 @@ func burst(p: Vector2, dir: Vector2, w: int) -> void:
 		_drop(p, Vector2.from_angle(a) * _rng.randf_range(160.0, 340.0 + 60.0 * w), _rng.randf_range(1.0, 2.0 + 0.6 * w))
 	if camera != null:
 		camera.kick(dir, KICK[w])
+
+
+## No Scope's round coming out of the target's back: a kill-sized stamp there and a big spray of drops on along the shot, landing
+## on whatever surfaces it reaches (bigger still for the 360, a double jump before the shot)
+func _exit_splat(e: Dictionary) -> void:
+	var p := Vector2(e.ex, e.ey)
+	var u := Vector2(e.ux, e.uy)
+	burst(p, u, 3)
+	var dots := []
+	for i in EXIT_SPLAT.dots:
+		dots.append([u.angle() + _rng.randf_range(-EXIT_SPLAT.spread, EXIT_SPLAT.spread), _rng.randf_range(6.0, EXIT_SPLAT.reach),
+			_rng.randf_range(EXIT_SPLAT.dot_r[0], EXIT_SPLAT.dot_r[1])])
+	_stamps.append({ "p": p + u * 6.0, "w": 3, "t": 0.0, "life": EXIT_SPLAT.life, "dots": dots })
+	var n: int = EXIT_SPLAT.n[1 if e.trick else 0]
+	for i in n:
+		var a := u.angle() + _rng.randf_range(-EXIT_SPLAT.spread, EXIT_SPLAT.spread) * (0.35 + 0.65 * _rng.randf())
+		var v := Vector2.from_angle(a) * _rng.randf_range(EXIT_SPLAT.v[0], EXIT_SPLAT.v[1]) + Vector2(0.0, -EXIT_SPLAT.lift * _rng.randf())
+		_drop(p + u * _rng.randf_range(0.0, 10.0), v, _rng.randf_range(EXIT_SPLAT.r[0], EXIT_SPLAT.r[1]))
 
 
 ## a flying ink drop (the oldest go once there are MAX_DROPS)

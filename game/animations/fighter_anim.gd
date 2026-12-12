@@ -150,6 +150,8 @@ static func source(f: Dictionary) -> String:
 			return "free_a" + ("_ff" if f.fastfall else "") + ("_w" if f.wall_slide else "") + ("_k" if f.wall_kick > 0 else "")
 		"hitstun":
 			return "hit_%d_%d_%d" % [int(f.hurt > 0), f.hurt_kind, f.combo]
+		"snipe":   # (kneeling, standing and the air each ease into the next)
+			return "snipe_k" if NoScope.kneeling(f) else ("snipe_g" if f.ground else "snipe_a")
 	return f.st
 
 
@@ -224,11 +226,17 @@ static func animate(f: Dictionary) -> void:
 			target.hd = 0.2
 		"parried":
 			target = Poses.parried(target, f.st_t * T.DT)
-		"snipe":   # No Scope: the rifle whipped over the back and shouldered on the target (the sword put away meanwhile)
+		"snipe":   # No Scope: the rifle whipped over the back and shouldered on the target (the sword put away meanwhile); the
+			# legs walk and jump as usual, and a double jump somersaults with the rifle up (the 360: spin turns it all)
+			if f.flip > 0:
+				var e := flip_e(f)
+				target = Poses.air(f.arc, f.drift, 1.0 - smoothstep(0.0, FLIP_PUSH, e))
+				target = Poses.mix(target, Poses.TUCK, smoothstep(FLIP_TUCK[0], FLIP_TUCK[1], e) * (1.0 - smoothstep(FLIP_OPEN[0], FLIP_OPEN[1], e)))
 			if not (f.snipe as Dictionary).is_empty():
 				target = NoScope.pose(f, target, func(q: Dictionary) -> Dictionary:
 					var g := f.duplicate()
 					g.pose = q
+					g.rot = 0.0   # (aimed as if upright)
 					return preload("res://characters/fighter/body.gd").build_rig(g))
 				rate = 45.0
 		"hitstun":
@@ -333,7 +341,7 @@ static func _attack_body(f: Dictionary, mv: Dictionary, base: Dictionary, feet :
 ## whole-body turns: the somersaults on the double jump and the air dodge; otherwise settling upright
 static func spin(f: Dictionary) -> void:
 	var dt := T.DT
-	if f.st == "free" and f.flip > 0:
+	if f.st in ["free", "snipe"] and f.flip > 0:
 		var u := clampf((flip_e(f) - FLIP_SPIN[0]) / (FLIP_SPIN[1] - FLIP_SPIN[0]), 0.0, 1.0)
 		f.rot = TAU * (0.5 * u * u * (3.0 - 2.0 * u) + 0.5 * (1.0 - pow(1.0 - u, 2.4)))   # gets going quickly, settles softly
 	elif f.st == "chase":   # the lunge leans along the chase's line: head first up or across, diving head first down

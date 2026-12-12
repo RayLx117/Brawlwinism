@@ -106,6 +106,8 @@ func _ready() -> void:
 	no_scope_view = NoScopeView.new()
 	no_scope_view.sim = sim
 	world.add_child(no_scope_view)
+	world.add_child(no_scope_view.line_layer)
+	world.move_child(no_scope_view.line_layer, fighter_view.get_index())   # (the shot's line under the fighters)
 	practice_view = PracticeView.new()
 	practice_view.sim = sim
 	world.add_child(practice_view)

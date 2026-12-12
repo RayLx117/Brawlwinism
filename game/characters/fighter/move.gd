@@ -51,11 +51,11 @@ static func move(sim: Dictionary, f: Dictionary, map: Dictionary, dir: int) -> v
 				f.vx = toward(f.vx, 0.0, T.KNOCK_FRICTION * dt) if f.ground else f.vx * pow(T.KNOCK_AIR_DRAG, dt) + f.steer * T.KNOCK_STEER * dt
 		"land":
 			f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)
-		"snipe":   # No Scope: down on one knee on the ground; drifting on through the air
+		"snipe":   # No Scope: free to move while aiming (an aiming walk on the ground, full air control), facing the target
 			if f.ground:
-				f.vx = toward(f.vx, 0.0, T.GROUND_FRICTION * dt)
+				f.vx = toward(f.vx, dir * T.SNIPE_WALK, (T.GROUND_ACCEL if dir * f.vx >= 0.0 and dir != 0 else T.GROUND_FRICTION) * dt)
 			else:
-				air_control(f, 0, false)
+				air_control(f, dir, false)
 		"attack":
 			var mv: Dictionary = Moves.MOVES[f.move]
 			if f.ground:
